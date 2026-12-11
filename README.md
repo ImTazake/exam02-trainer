@@ -8,11 +8,15 @@ Online: https://imtazake.github.io/exam02-trainer/
 
 **Idiomas:** português e inglês (botão PT/EN no canto superior direito). A primeira visita segue o idioma do browser. Os textos da interface estão em `src/i18n.js` e os passos em inglês em `src/exercises/steps.en.js`; os enunciados traduzidos estão em `src/exercises/subjects.pt.js`. Em português o painel mostra a tradução, com um botão para ver o original em inglês (o do exame real); em inglês mostra só o original.
 
-**grademe:** corre os testes fixos de cada exercício e mais 15 aleatórios, diferentes de cada vez (`src/exercises/random.js`), por isso não dá para decorar os testes. Nos exercícios que podem usar `malloc`/`free`, a memória é vigiada (`src/guard.js`): `free` duas vezes ou de um ponteiro inválido dá FAILURE; escrever para lá do fim de um bloco dá FAILURE no treino mas no exame é só um aviso (a moulinette muitas vezes não o apanha); um leak só aparece como aviso no treino (não conta para a nota). Um bloco novo vem cheio de lixo, por isso esquecer o `'\0'` nota-se logo.
+**grademe:** corre os testes fixos de cada exercício e mais 15 aleatórios, diferentes de cada vez (`src/exercises/random.js`), por isso não dá para decorar os testes. Nos exercícios que podem usar `malloc`/`free`, a memória é vigiada (`src/guard.js`): `free` duas vezes ou de um ponteiro inválido dá FAILURE; escrever para lá do fim de um bloco dá FAILURE no treino mas no exame é só um aviso (a moulinette muitas vezes não o apanha); um leak só aparece como aviso no treino (não conta para a nota). Um bloco novo vem cheio de lixo, por isso esquecer o `'\0'` nota-se logo. No treino, quando um teste falha, aparece uma dica com a causa provável (falta o `\n`, espaços, maiúsculas, número de argumentos errado, string vazia, limites do int...; `src/hints.js`).
 
-**Treino:** botão «aleatório» para um exercício do mesmo nível (os que ainda não passaste e os que falhaste mais saem mais vezes). Depois de passares um exercício aparece uma solução de referência no fim do enunciado (`src/solutions/`, escritas ao estilo da Norm e só com as funções permitidas).
+**Treino:** botão «aleatório» para um exercício do mesmo nível (os que ainda não passaste e os que falhaste mais saem mais vezes). Depois de passares um exercício aparece uma solução de referência no fim do enunciado (`src/solutions/`, escritas ao estilo da Norm e só com as funções permitidas). Cada exercício tem um cronómetro que pára quando passas; o melhor tempo fica guardado.
 
-**Página inicial:** além do progresso por nível, mostra os exercícios «a rever» (os que mais falhaste, no treino e nos exames), o histórico de exames e botões para exportar e importar o progresso num ficheiro JSON.
+**Página inicial:** além do progresso por nível, mostra os exercícios «para relembrar» (revisão espaçada: um exercício passado volta ao fim de 1, 3, 7, 14, 30 e 60 dias), os mais falhados (no treino e nos exames), o histórico de exames e botões para exportar e importar o progresso num ficheiro JSON.
+
+**Terminal:** imita o do exame. O código fica em `~/rendu/<exercício>/` e o enunciado em `~/subjects/<exercício>/subject.en.txt` (e `subject.pt.txt`); há `cd`, `ls`, `cat`, `pwd`, e `examshell` mostra o estado do exame e onde estão os ficheiros.
+
+**Tema:** escuro ou claro (botão ao lado de PT/EN); a primeira visita segue o tema do sistema.
 
 **Offline:** um service worker (`src/sw.template.js`, gerado para `dist/sw.js` no build) guarda o site e o compilador no browser. A partir da segunda visita abre logo e funciona sem internet; o site também se pode instalar como app.
 

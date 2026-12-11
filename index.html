@@ -6,7 +6,15 @@
   <title>Exam Rank 02 — treino</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <meta name="theme-color" content="#0d1117" />
+  <meta name="theme-color" content="#0b0e13" />
+  <script>
+    // Apply the saved (or system) theme before the page paints.
+    try {
+      const saved = JSON.parse(localStorage.getItem('theme'));
+      const theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.dataset.theme = theme;
+    } catch { document.documentElement.dataset.theme = 'dark'; }
+  </script>
 </head>
 <body>
   <header class="top">
@@ -28,6 +36,7 @@
     <div class="exam-only exam-bar" id="exam-bar"></div>
     <div class="top-right">
       <div id="status" class="status"></div>
+      <button id="theme" class="btn ghost theme-btn" type="button"></button>
       <div class="seg lang" role="group" aria-label="Language / Idioma"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div>
     </div>
   </header>

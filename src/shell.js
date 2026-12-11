@@ -6,6 +6,7 @@ import { compile, run, runCollect } from './toolchain.js';
 import { t } from './i18n.js';
 import { GUARD_H, GUARD_C, readGuard } from './guard.js';
 import { randomTests } from './exercises/random.js';
+import { hintsFor } from './hints.js';
 
 // Random tests added to the fixed ones on every grademe (see exercises/random.js).
 const RANDOM_TESTS = 15;
@@ -18,7 +19,7 @@ const C = {
 const EXAM_FLAGS = ['-Wall', '-Wextra', '-Werror'];
 // gcc (used in the exam) accepts old-style `int (*cmp)()` calls under -Werror; recent clang does not.
 const GCC_COMPAT = ['-Wno-deprecated-non-prototype'];
-const COMMANDS = ['help', 'ls', 'cat', 'pwd', 'clear', 'echo', 'rm', 'gcc', 'cc', 'clang', 'grademe', 'subject'];
+const COMMANDS = ['help', 'ls', 'cat', 'cd', 'pwd', 'clear', 'echo', 'rm', 'gcc', 'cc', 'clang', 'grademe', 'examshell'];
 
 /** Split a command line into words and operators, honouring quotes like bash. */
 export function tokenize(line) {
@@ -92,13 +93,18 @@ export class Shell {
    * @param opts.onGrade(exercise, passed)  called after grademe
    * @param opts.strict()    true in exam mode: grademe hides the test details
    * @param opts.canGrade()  a message if grademe is not allowed right now, else null
+   * @param opts.status()    lines describing the exam/practice state, for `examshell`
    */
-  constructor(term, { workspace, onGrade, strict, canGrade }) {
+  constructor(term, { workspace, onGrade, strict, canGrade, status }) {
     this.term = term;
     this.workspace = workspace;
     this.onGrade = onGrade;
     this.strict = strict;
     this.canGrade = canGrade;
+    this.status = status;
+    // Current directory, from the home directory. '@' stands for the current exercise's name,
+    // so ~/rendu/@ follows the exercise when it changes.
+    this.dir = ['rendu', '@'];
     this.buffer = '';
     this.cursor = 0;
     this.history = [];
@@ -108,7 +114,61 @@ export class Shell {
     term.onData((d) => this.input(d));
   }
 
-  get cwd() { return `~/rendu/${this.workspace().exercise.id}`; }
+  get cwd() { return ['~', ...this.dir].join('/').replace('@', this.workspace().exercise.id); }
+  get inRendu() { return this.dir.join('/') === 'rendu/@'; }
+
+  // ---------- a small file tree ----------
+  // ~/rendu/<id>/      the exercise's files (the editor's file, main.c, a.out, ...)
+  // ~/subjects/<id>/   subject.en.txt (and subject.pt.txt), as in the exam
+
+  /** The node at a path (array from ~): { dir: names[] } or { file: {data, exec} }, or null. */
+  node(path) {
+    const { files, exercise } = this.workspace();
+    const key = path.join('/');
+    const has = !exercise.lobby;
+    if (key === '') return { dir: ['rendu', 'subjects'] };
+    if (key === 'rendu') return { dir: has ? [exercise.id] : [] };
+    if (key === 'subjects') return { dir: has && exercise.original ? [exercise.id] : [] };
+    if (key === 'rendu/@') return has ? { dir: [...files.keys()] } : null;
+    if (key === 'subjects/@') return has && exercise.original ? { dir: Object.keys(this.subjectFiles()) } : null;
+    if (path.length === 3 && path[0] === 'rendu' && path[1] === '@') return files.has(path[2]) ? { file: files.get(path[2]) } : null;
+    if (path.length === 3 && path[0] === 'subjects' && path[1] === '@') {
+      const text = this.subjectFiles()[path[2]];
+      return text === undefined ? null : { file: { data: text, exec: false } };
+    }
+    return null;
+  }
+
+  subjectFiles() {
+    const { exercise } = this.workspace();
+    const out = {};
+    if (exercise.original) out['subject.en.txt'] = exercise.original;
+    if (exercise.originalPt) out['subject.pt.txt'] = exercise.originalPt;
+    return out;
+  }
+
+  /** A path typed by the user, as an array from ~ (not checked to exist). */
+  resolve(p) {
+    const id = this.workspace().exercise.id;
+    let path;
+    if (p === '~' || p.startsWith('~/')) { path = []; p = p.slice(1); }
+    else if (p.startsWith('/home/student')) { path = []; p = p.slice('/home/student'.length); }
+    else if (p.startsWith('/')) return null;
+    else path = [...this.dir];
+    for (const part of p.split('/')) {
+      if (part === '' || part === '.') continue;
+      if (part === '..') path.pop();
+      else path.push(path.length === 1 && (path[0] === 'rendu' || path[0] === 'subjects') && part === id ? '@' : part);
+    }
+    return path;
+  }
+
+  /** The node for a typed path, with the path. */
+  lookup(p) {
+    const path = this.resolve(p);
+    return { path, node: path ? this.node(path) : null };
+  }
+
   get promptText() { return `${C.green}student${C.reset}:${C.blue}${this.cwd}${C.reset}$ `; }
   get promptLen() { return `student:${this.cwd}$ `.length; }
 
@@ -186,13 +246,19 @@ export class Shell {
     const m = before.match(/(\S*)$/);
     const prefix = m[1];
     const isFirst = before.trim() === prefix;
-    const names = [...this.workspace().files.keys()];
-    const pool = isFirst
-      ? [...COMMANDS, ...names.filter((n) => this.workspace().files.get(n).exec).map((n) => './' + n)]
-      : names;
+    const slash = prefix.lastIndexOf('/');
+    const base = slash >= 0 ? prefix.slice(0, slash + 1) : '';
+    const { node, path } = this.lookup(base || '.');
+    const id = this.workspace().exercise.id;
+    const names = (node?.dir ?? []).map((n) => {
+      const child = this.node([...path, n === id && path.length === 1 ? '@' : n]);
+      return base + n + (child?.dir ? '/' : '');
+    });
+    const execs = this.inRendu ? [...this.workspace().files].filter(([, f]) => f.exec).map(([n]) => './' + n) : [];
+    const pool = isFirst && !base ? [...COMMANDS, ...execs] : isFirst && base === './' ? execs : names;
     const hits = pool.filter((n) => n.startsWith(prefix));
     if (hits.length === 1) {
-      const add = hits[0].slice(prefix.length) + ' ';
+      const add = hits[0].slice(prefix.length) + (hits[0].endsWith('/') ? '' : ' ');
       this.buffer = before + add + this.buffer.slice(this.cursor);
       this.cursor += add.length;
       this.redraw();
@@ -275,31 +341,53 @@ export class Shell {
         this.term.clear();
         return 0;
       case 'pwd':
-        this.out(`/home/student/rendu/${exercise.id}\n`, filter);
+        this.out(`${this.cwd.replace('~', '/home/student')}\n`, filter);
         return 0;
       case 'echo': {
         const n = args[0] === '-n';
         this.out(args.slice(n ? 1 : 0).join(' ') + (n ? '' : '\n'), filter);
         return 0;
       }
-      case 'ls': {
-        const names = [...files.keys()].sort();
-        const fmt = names.map((n) => (files.get(n).exec ? `${C.green}${C.bold}${n}${C.reset}` : n));
-        if (names.length) this.out(fmt.join('  ') + '\n', filter);
+      case 'cd': {
+        const target = args.find((a) => !a.startsWith('-')) ?? '~';
+        const { path, node } = this.lookup(target);
+        if (!node) { this.println(`bash: cd: ${target}: No such file or directory`); return 1; }
+        if (!node.dir) { this.println(`bash: cd: ${target}: Not a directory`); return 1; }
+        this.dir = path;
         return 0;
+      }
+      case 'ls': {
+        const targets = args.filter((a) => !a.startsWith('-'));
+        let status = 0;
+        for (const target of targets.length ? targets : ['.']) {
+          const { path, node } = this.lookup(target);
+          if (!node) { this.println(`ls: cannot access '${target}': No such file or directory`); status = 2; continue; }
+          if (targets.length > 1) this.out(`${target}:\n`, filter);
+          if (node.file) { this.out(`${target}\n`, filter); continue; }
+          const id = this.workspace().exercise.id;
+          const fmt = [...node.dir].sort().map((n) => {
+            const child = this.node([...path, n === id && path.length === 1 ? '@' : n]);
+            if (child?.dir) return `${C.blue}${C.bold}${n}${C.reset}`;
+            return child?.file.exec ? `${C.green}${C.bold}${n}${C.reset}` : n;
+          });
+          if (fmt.length) this.out(fmt.join('  ') + '\n', filter);
+        }
+        return status;
       }
       case 'cat': {
         const e = args.includes('-e');
         let status = 0;
         for (const f of args.filter((a) => a !== '-e')) {
-          const file = files.get(f);
-          if (!file) { this.println(`cat: ${f}: No such file or directory`); status = 1; continue; }
-          if (file.exec) { this.println(`cat: ${f}: ${t('sh.binary')}`); continue; }
-          this.out(e || filter === 'cat-e' ? catE(file.data) : file.data, null);
+          const { node } = this.lookup(f);
+          if (!node) { this.println(`cat: ${f}: No such file or directory`); status = 1; continue; }
+          if (node.dir) { this.println(`cat: ${f}: Is a directory`); status = 1; continue; }
+          if (node.file.exec) { this.println(`cat: ${f}: ${t('sh.binary')}`); continue; }
+          this.out(e || filter === 'cat-e' ? catE(node.file.data) : node.file.data, null);
         }
         return status;
       }
       case 'rm': {
+        if (!this.inRendu) { this.println(t('sh.notInRendu', exercise.id)); return 1; }
         for (const f of args.filter((a) => !a.startsWith('-'))) {
           if (f === exercise.file) { this.println(`rm: ${f}: ${t('sh.rmEditor')}`); return 1; }
           if (!files.delete(f)) { this.println(`rm: ${f}: No such file or directory`); return 1; }
@@ -307,20 +395,25 @@ export class Shell {
         return 0;
       }
       case 'subject':
-        this.println(t('sh.subject'));
+        this.println(t('sh.subject', exercise.id));
+        return 0;
+      case 'examshell':
+        this.println(`${C.bold}${C.cyan}== ${t('es.title')} ==${C.reset}`);
+        for (const line of this.status?.() ?? []) this.println(line);
         return 0;
       case 'vim': case 'vi': case 'nano': case 'emacs':
         this.println(t('sh.editor'));
         return 0;
       case 'gcc': case 'cc': case 'clang':
+        if (!this.inRendu) { this.println(t('sh.notInRendu', exercise.id)); return 1; }
         return this.gcc(args);
       case 'grademe':
         return this.grademe();
-      case 'cd':
-        this.println(t('sh.cd'));
-        return 1;
       default:
-        if (name.startsWith('./')) return this.runProgram(name.slice(2), args, filter);
+        if (name.startsWith('./')) {
+          if (!this.inRendu) { this.println(t('sh.notInRendu', exercise.id)); return 127; }
+          return this.runProgram(name.slice(2), args, filter);
+        }
         this.println(`bash: ${name}: command not found`);
         return 127;
     }
@@ -443,7 +536,10 @@ export class Shell {
         if (!strict) {
           this.println(`${C.red}✗ ${t('sh.test', i + 1)}${i >= fixed ? ` ${t('sh.random')}` : ''}${C.reset}: ${problem}`);
           this.println(`  ${t('sh.args')} ${showArgs(args)}`);
-          if (res.status === 'exit' && problem === t('sh.diffOut')) this.showDiff(expected, res.stdout);
+          const diff = res.status === 'exit' && problem === t('sh.diffOut');
+          if (diff) this.showDiff(expected, res.stdout);
+          const hints = hintsFor({ expected: diff ? expected : undefined, got: diff ? res.stdout : undefined, args, exercise });
+          for (const h of hints) this.println(`  ${C.yellow}${t('hint.label')}:${C.reset} ${h}`);
         }
         break;
       }

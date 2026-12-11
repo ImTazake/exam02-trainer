@@ -7,6 +7,8 @@ import '@xterm/xterm/css/xterm.css';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { EditorView, basicSetup } from 'codemirror';
+import { syntaxHighlighting, HighlightStyle } from '@codemirror/language';
+import { tags } from '@lezer/highlight';
 import { EditorState, Compartment, Prec } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
 import { indentWithTab } from '@codemirror/commands';
@@ -68,6 +70,45 @@ function workspaceFor(ex) {
 
 // ---------- editor ----------
 const vimMode = new Compartment();
+const themeComp = new Compartment();
+let theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+
+const DARK_EDITOR = [oneDark, Prec.highest(EditorView.theme({
+  '&': { backgroundColor: '#0f1319', color: '#d8dee9' },
+  '.cm-gutters': { backgroundColor: '#0f1319', color: '#4b5565', border: 'none', paddingLeft: '6px' },
+  '.cm-activeLine': { backgroundColor: 'rgba(255, 255, 255, 0.035)' },
+  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: '#9aa4b5' },
+  '.cm-content': { caretColor: '#00babc', padding: '10px 0' },
+  '.cm-cursor': { borderLeftColor: '#00babc', borderLeftWidth: '2px' },
+  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': { backgroundColor: 'rgba(0, 186, 188, 0.22) !important' },
+  '.cm-foldGutter span': { color: '#4b5565' },
+  '&.cm-focused': { outline: 'none' },
+}, { dark: true }))];
+
+const LIGHT_HIGHLIGHT = HighlightStyle.define([
+  { tag: [tags.keyword, tags.controlKeyword, tags.modifier], color: '#a626a4' },
+  { tag: [tags.typeName, tags.standard(tags.typeName)], color: '#b25c00' },
+  { tag: [tags.string, tags.character], color: '#2e7d32' },
+  { tag: tags.number, color: '#b25c00' },
+  { tag: [tags.comment, tags.lineComment, tags.blockComment], color: '#8a94a3', fontStyle: 'italic' },
+  { tag: [tags.function(tags.variableName), tags.function(tags.definition(tags.variableName))], color: '#1f5fbf' },
+  { tag: [tags.processingInstruction, tags.meta], color: '#a626a4' },
+  { tag: [tags.operator, tags.punctuation, tags.bracket], color: '#3a4350' },
+  { tag: tags.variableName, color: '#161b22' },
+  { tag: tags.propertyName, color: '#0b6e70' },
+]);
+const LIGHT_EDITOR = [syntaxHighlighting(LIGHT_HIGHLIGHT), Prec.highest(EditorView.theme({
+  '&': { backgroundColor: '#ffffff', color: '#161b22' },
+  '.cm-gutters': { backgroundColor: '#ffffff', color: '#a0a8b5', border: 'none', paddingLeft: '6px' },
+  '.cm-activeLine': { backgroundColor: 'rgba(0, 137, 139, 0.05)' },
+  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: '#3a4350' },
+  '.cm-content': { caretColor: '#00898b', padding: '10px 0' },
+  '.cm-cursor': { borderLeftColor: '#00898b', borderLeftWidth: '2px' },
+  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': { backgroundColor: 'rgba(0, 137, 139, 0.18) !important' },
+  '.cm-foldGutter span': { color: '#a0a8b5' },
+  '&.cm-focused': { outline: 'none' },
+}, { dark: false }))];
+const editorTheme = (th) => (th === 'light' ? LIGHT_EDITOR : DARK_EDITOR);
 const readOnly = new Compartment();
 let vimOn = store.get('vim', false);
 let loading = false;
@@ -81,18 +122,7 @@ const editor = new EditorView({
       basicSetup,
       keymap.of([indentWithTab]),
       cpp(),
-      oneDark,
-      Prec.highest(EditorView.theme({
-        '&': { backgroundColor: '#0f1319', color: '#d8dee9' },
-        '.cm-gutters': { backgroundColor: '#0f1319', color: '#4b5565', border: 'none', paddingLeft: '6px' },
-        '.cm-activeLine': { backgroundColor: 'rgba(255, 255, 255, 0.035)' },
-        '.cm-activeLineGutter': { backgroundColor: 'transparent', color: '#9aa4b5' },
-        '.cm-content': { caretColor: '#00babc', padding: '10px 0' },
-        '.cm-cursor': { borderLeftColor: '#00babc', borderLeftWidth: '2px' },
-        '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': { backgroundColor: 'rgba(0, 186, 188, 0.22) !important' },
-        '.cm-foldGutter span': { color: '#4b5565' },
-        '&.cm-focused': { outline: 'none' },
-      }, { dark: true })),
+      themeComp.of(editorTheme(theme)),
       EditorState.tabSize.of(4),
       EditorView.updateListener.of((u) => {
         if (!u.docChanged || loading) return;
@@ -132,9 +162,30 @@ updateVimButton();
 $('#reset').onclick = () => {
   if (!confirm(t('confirm.reset'))) return;
   editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: trainEx.starter } });
+  startAttempt(trainEx.id);
+  renderTimer();
 };
 
 // ---------- terminal ----------
+const TERM_THEMES = {
+  dark: {
+    background: '#080a0e', foreground: '#d8dee9', cursor: '#00babc', cursorAccent: '#080a0e',
+    selectionBackground: 'rgba(0, 186, 188, 0.3)',
+    black: '#1b212b', red: '#f85149', green: '#3fb950', yellow: '#e3a23b', blue: '#58a6ff',
+    magenta: '#bc8cff', cyan: '#2ee6d6', white: '#d8dee9',
+    brightBlack: '#5d6778', brightRed: '#ff7b72', brightGreen: '#56d364', brightYellow: '#f2cc60',
+    brightBlue: '#79c0ff', brightMagenta: '#d2a8ff', brightCyan: '#56f0e3', brightWhite: '#ffffff',
+  },
+  light: {
+    background: '#fbfcfd', foreground: '#1f2630', cursor: '#00898b', cursorAccent: '#fbfcfd',
+    selectionBackground: 'rgba(0, 137, 139, 0.22)',
+    black: '#1f2630', red: '#cf222e', green: '#1a7f37', yellow: '#9a6700', blue: '#0969da',
+    magenta: '#8250df', cyan: '#00797b', white: '#6e7781',
+    brightBlack: '#6e7781', brightRed: '#a40e26', brightGreen: '#116329', brightYellow: '#7d4e00',
+    brightBlue: '#0550ae', brightMagenta: '#6639ba', brightCyan: '#005c5e', brightWhite: '#1f2630',
+  },
+};
+const termTheme = (th) => TERM_THEMES[th];
 const TERM_FONT = "'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace";
 const term = new Terminal({
   convertEol: true,
@@ -144,14 +195,7 @@ const term = new Terminal({
   lineHeight: 1.25,
   fontWeight: 'normal',
   fontWeightBold: '700',
-  theme: {
-    background: '#080a0e', foreground: '#d8dee9', cursor: '#00babc', cursorAccent: '#080a0e',
-    selectionBackground: 'rgba(0, 186, 188, 0.3)',
-    black: '#1b212b', red: '#f85149', green: '#3fb950', yellow: '#e3a23b', blue: '#58a6ff',
-    magenta: '#bc8cff', cyan: '#2ee6d6', white: '#d8dee9',
-    brightBlack: '#5d6778', brightRed: '#ff7b72', brightGreen: '#56d364', brightYellow: '#f2cc60',
-    brightBlue: '#79c0ff', brightMagenta: '#d2a8ff', brightCyan: '#56f0e3', brightWhite: '#ffffff',
-  },
+  theme: termTheme(theme),
 });
 const fit = new FitAddon();
 term.loadAddon(fit);
@@ -175,9 +219,49 @@ const shell = new Shell(term, {
     return null;
   },
   onGrade: (ex, ok) => (app === 'exam' ? examGraded(ok) : trainingGraded(ex, ok)),
+  status: examshellStatus,
 });
 
+/** What `examshell` prints: the mode, the exercise and where its files are. */
+function examshellStatus() {
+  const ex = currentExercise();
+  if (app === 'exam') {
+    checkClock();
+    if (!exam.state) return [t('es.lobby')];
+    if (exam.finished) return [t('es.over')];
+    const cur = exam.current;
+    return [
+      t('es.exam', cur.level, LEVELS.length, ex.id, formatClock(exam.remaining()), exam.state.points),
+      `${t('es.subject')}: ~/subjects/${ex.id}/subject.en.txt`,
+      `${t('es.rendu')}: ~/rendu/${ex.id}/${ex.file}`,
+      t('es.grade'),
+    ];
+  }
+  return [
+    t('es.train', ex.id, ex.level),
+    `${t('es.subject')}: ~/subjects/${ex.id}/subject.en.txt`,
+    `${t('es.rendu')}: ~/rendu/${ex.id}/${ex.file}`,
+    t('es.grade'),
+  ];
+}
+
 $('#grade').onclick = () => { shell.typeAndRun('grademe'); term.focus(); };
+
+function setTheme(next) {
+  theme = next;
+  store.set('theme', theme);
+  document.documentElement.dataset.theme = theme;
+  editor.dispatch({ effects: themeComp.reconfigure(editorTheme(theme)) });
+  term.options.theme = termTheme(theme);
+  renderThemeButton();
+}
+function renderThemeButton() {
+  $('#theme').innerHTML = icon(theme === 'light' ? 'moon' : 'sun', 16);
+  $('#theme').title = t(theme === 'light' ? 'theme.toDark' : 'theme.toLight');
+  $('#theme').setAttribute('aria-label', $('#theme').title);
+  document.querySelector('meta[name=theme-color]').content = theme === 'light' ? '#f4f6f9' : '#0b0e13';
+}
+$('#theme').onclick = () => setTheme(theme === 'light' ? 'dark' : 'light');
 
 /** Print a line above the prompt when the shell is idle (e.g. from a timer or a button). */
 function announce(text) {
@@ -187,24 +271,78 @@ function announce(text) {
 }
 
 // ---------- training ----------
+// Time on the current practice exercise: counts while the exercise is open and the page is visible,
+// and stops at the first grademe that passes. The best time is kept in best:<id>.
+let attempt = { id: null, ms: 0, passedMs: null };
+let lastTick = Date.now();
+function startAttempt(id) { attempt = { id, ms: 0, passedMs: null }; }
+const formatMs = (ms) => {
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+};
+function tickTimer() {
+  const now = Date.now();
+  const dt = Math.min(now - lastTick, 5000); // a sleeping laptop does not count
+  lastTick = now;
+  if (view !== 'work' || app !== 'train' || document.hidden || attempt.passedMs !== null) return;
+  if (attempt.id !== trainEx.id) startAttempt(trainEx.id);
+  attempt.ms += dt;
+  renderTimer();
+}
+function renderTimer() {
+  const el = $('#ex-timer');
+  if (!el) return;
+  if (attempt.id !== trainEx.id) startAttempt(trainEx.id);
+  const passed = attempt.passedMs !== null;
+  el.classList.toggle('ok', passed);
+  el.innerHTML = `${icon(passed ? 'check' : 'timer', 13)}${formatMs(passed ? attempt.passedMs : attempt.ms)}`;
+}
+
+// Spaced review: after each pass the exercise comes back after 1, 3, 7, 14, 30, 60 days.
+const REVIEW_DAYS = [1, 3, 7, 14, 30, 60];
+const DAY = 86_400_000;
+const reviewOf = (id) => store.get(`rev:${id}`);
+function reviewDue(id, now = Date.now()) {
+  const r = reviewOf(id);
+  if (!r) return false;
+  return now - r.at >= REVIEW_DAYS[Math.min(r.n, REVIEW_DAYS.length) - 1] * DAY;
+}
+function recordReview(id) {
+  const r = reviewOf(id);
+  const n = !r ? 1 : reviewDue(id) ? r.n + 1 : r.n;
+  store.set(`rev:${id}`, { at: Date.now(), n });
+}
+// Exercises passed before reviews existed start their schedule now.
+for (const e of exercises) if (store.get(`done:${e.id}`) && !reviewOf(e.id)) store.set(`rev:${e.id}`, { at: Date.now(), n: 1 });
+
 function trainingGraded(ex, ok) {
   if (!ok) {
     store.set(`fails:${ex.id}`, store.get(`fails:${ex.id}`, 0) + 1);
     return;
   }
+  if (attempt.id === ex.id && attempt.passedMs === null) {
+    attempt.passedMs = attempt.ms;
+    const best = store.get(`best:${ex.id}`);
+    const record = best === null || attempt.ms < best;
+    if (record) store.set(`best:${ex.id}`, attempt.ms);
+    shell.println(`${ANSI.cyan}${t('term.time', formatMs(attempt.ms))}${ANSI.reset} ${record ? `${ANSI.green}${t('term.record')}${ANSI.reset}` : t('term.bestWas', formatMs(best))}`);
+    renderTimer();
+  }
+  recordReview(ex.id);
   const first = !store.get(`done:${ex.id}`);
   store.set(`done:${ex.id}`, true);
   renderSelect();
-  if (first && SOLUTIONS[ex.id]) {
-    shell.println(`${ANSI.cyan}${t('term.solution')}${ANSI.reset}`);
-    if (sideMode === 'subject') renderSide();
-  }
+  if (first && SOLUTIONS[ex.id]) shell.println(`${ANSI.cyan}${t('term.solution')}${ANSI.reset}`);
+  renderSide();
 }
 
 /** A random exercise of a level: ones not passed yet and ones failed often come up more. */
 function pickRandom(level, avoid) {
   const pool = exercises.filter((e) => e.level === level && e.id !== avoid);
-  const weight = (e) => (store.get(`done:${e.id}`) ? 1 : 3) + Math.min(store.get(`fails:${e.id}`, 0), 5);
+  const weight = (e) => (store.get(`done:${e.id}`) ? 1 : 3) + Math.min(store.get(`fails:${e.id}`, 0), 5) + (reviewDue(e.id) ? 3 : 0);
   let r = Math.random() * pool.reduce((sum, e) => sum + weight(e), 0);
   for (const e of pool) if ((r -= weight(e)) < 0) return e.id;
   return pool.at(-1).id;
@@ -223,7 +361,7 @@ function renderSelect() {
     for (const ex of exercises.filter((e) => e.level === level)) {
       const o = document.createElement('option');
       o.value = ex.id;
-      o.textContent = `${store.get(`done:${ex.id}`) ? '✓ ' : ''}${ex.id}`;
+      o.textContent = `${reviewDue(ex.id) ? '↻ ' : store.get(`done:${ex.id}`) ? '✓ ' : ''}${ex.id}`;
       group.append(o);
     }
     sel.append(group);
@@ -278,26 +416,32 @@ function solutionHtml(ex) {
 }
 
 /** Exercise title with level, file and allowed functions. */
-function exHead(ex, { showDone = false } = {}) {
+function exHead(ex, { showDone = false, timer = false } = {}) {
   const fns = ex.allowed.startsWith('(') ? `<span class="tag">${t('tag.noFunctions')}</span>`
     : ex.allowed.split(/,\s*/).map((f) => `<span class="tag"><code>${f}</code></span>`).join('');
   const done = showDone && store.get(`done:${ex.id}`) ? `<span class="badge ok">${icon('check', 12)} ${t('tag.passed')}</span>` : '';
   return `<div class="ex-head">
     <div class="ex-title"><h1>${ex.id}</h1>${done}</div>
     <div class="tags"><span class="tag level">${t('level', ex.level)}</span>
-      <span class="tag">${icon('file', 13)}<b>${ex.file}</b></span>${fns}</div></div>`;
+      <span class="tag">${icon('file', 13)}<b>${ex.file}</b></span>${fns}${timer ? timerTags(ex) : ''}</div></div>`;
+}
+
+function timerTags(ex) {
+  const best = store.get(`best:${ex.id}`);
+  return `<span class="tag timer" id="ex-timer" title="${t('timer.title')}"></span>${best === null ? '' : `<span class="tag">${icon('trophy', 13)}${t('timer.best', formatMs(best))}</span>`}`;
 }
 
 function renderTrainingSide(side) {
   const ex = trainEx;
   if (sideMode === 'subject') {
-    side.innerHTML = `${exHead(ex, { showDone: true })}${subjectHtml(ex)}${solutionHtml(ex)}`;
+    side.innerHTML = `${exHead(ex, { showDone: true, timer: true })}${subjectHtml(ex)}${solutionHtml(ex)}`;
+    renderTimer();
     return;
   }
   const steps = lang === 'en' && ex.stepsEn ? ex.stepsEn : ex.steps;
   const s = steps[step];
   side.innerHTML = `
-    ${exHead(ex, { showDone: true })}
+    ${exHead(ex, { showDone: true, timer: true })}
     <div class="steps-nav">${steps.map((_, i) => `<span class="dot ${i <= step ? 'on' : ''}"></span>`).join('')}</div>
     <div class="step">
       <div class="kicker">${t('step.kicker', step + 1, steps.length)}</div>
@@ -308,6 +452,7 @@ function renderTrainingSide(side) {
       <button class="btn" id="prev" ${step === 0 ? 'disabled' : ''}>${t('step.prev')}</button>
       <button class="btn primary" id="next" ${step === steps.length - 1 ? 'disabled' : ''}>${t('step.next')}</button>
     </div>`;
+  renderTimer();
   $('#prev').onclick = () => { step--; renderSide(); };
   $('#next').onclick = () => { step++; renderSide(); };
 }
@@ -320,6 +465,7 @@ function examGraded(ok) {
     if (next) {
       const ex = byId[next];
       shell.println(`${ANSI.bold}${t('term.nextEx', ex.level, `${ANSI.cyan}${ex.id}${ANSI.reset}`)}`);
+      shell.println(`${ANSI.dim}${t('term.examFiles', ex.id, ex.file)}${ANSI.reset}`);
     } else {
       shell.println(`${ANSI.green}${ANSI.bold}${t('term.allDone', LEVELS.length)}${ANSI.reset}`);
     }
@@ -451,7 +597,7 @@ function startExam() {
   exam.start();
   const ex = byId[exam.current.id];
   openCurrent();
-  announce(`${ANSI.bold}${t('term.examStart', `${ANSI.cyan}${ex.id}${ANSI.reset}`)}${ANSI.reset}`);
+  announce(`${ANSI.bold}${t('term.examStart', `${ANSI.cyan}${ex.id}${ANSI.reset}`)}${ANSI.reset}\n${ANSI.dim}${t('term.examFiles', ex.id, ex.file)}${ANSI.reset}`);
   editor.focus();
 }
 
@@ -642,15 +788,25 @@ hello$
     </div>`;
 }
 
-/** Exercises failed most often, in practice and in exams. */
+/** Exercises due for review, and the ones failed most often (in practice and in exams). */
 function reviewHtml() {
+  const now = Date.now();
+  const due = exercises.filter((e) => reviewDue(e.id, now)).sort((a, b) => reviewOf(a.id).at - reviewOf(b.id).at).slice(0, 12);
   const fails = Object.fromEntries(exercises.map((e) => [e.id, store.get(`fails:${e.id}`, 0)]));
   for (const exam of examHistory()) for (const e of exam.log) if (fails[e.id] !== undefined) fails[e.id] += e.fails;
   const top = exercises.filter((e) => fails[e.id] > 0).sort((a, b) => fails[b.id] - fails[a.id]).slice(0, 10);
-  if (!top.length) return '';
-  const chips = top.map((e) => `<a class="chip ${store.get(`done:${e.id}`) ? 'done' : ''}" href="#treino/${e.id}">${e.id} <small>${t('home.fails', fails[e.id])}</small></a>`).join('');
-  return `<section class="block review"><div class="section-head"><h2>${icon('target', 19)}${t('home.review')}</h2><span>${t('home.reviewText')}</span></div>
-    <div class="panel pad"><div class="chips">${chips}</div></div></section>`;
+  const parts = [];
+  if (due.length) {
+    const chips = due.map((e) => `<a class="chip" href="#treino/${e.id}">${e.id} <small>${t('home.ago', Math.floor((now - reviewOf(e.id).at) / DAY))}</small></a>`).join('');
+    parts.push(`<section class="block recall"><div class="section-head"><h2>${icon('repeat', 19)}${t('home.recall')}</h2><span>${t('home.recallText')}</span></div>
+    <div class="panel pad"><div class="chips">${chips}</div></div></section>`);
+  }
+  if (top.length) {
+    const chips = top.map((e) => `<a class="chip ${store.get(`done:${e.id}`) ? 'done' : ''}" href="#treino/${e.id}">${e.id} <small>${t('home.fails', fails[e.id])}</small></a>`).join('');
+    parts.push(`<section class="block review"><div class="section-head"><h2>${icon('target', 19)}${t('home.mostFailed')}</h2><span>${t('home.reviewText')}</span></div>
+    <div class="panel pad"><div class="chips">${chips}</div></div></section>`);
+  }
+  return parts.join('');
 }
 
 function historyHtml() {
@@ -667,7 +823,7 @@ function historyHtml() {
 }
 
 // ---------- export / import ----------
-const OUR_KEY = /^(app|current|vim|lang|subjectLang|exam|examHistory)$|^(code|examcode|done|fails):/;
+const OUR_KEY = /^(app|current|vim|lang|theme|subjectLang|exam|examHistory)$|^(code|examcode|done|fails|best|rev):/;
 
 function exportProgress() {
   const data = {};
@@ -711,7 +867,8 @@ function renderStaticText() {
   $('#random').innerHTML = `${icon('dice', 15)}<span>${t('btn.random')}</span>`;
   $('#random').title = t('btn.random.title');
   $('#grade').innerHTML = `${icon('play', 12)}grademe`;
-  $('#term-head').innerHTML = `${icon('terminal', 13)}${t('term.title')}<span class="hint">help · gcc · ./a.out · grademe</span>`;
+  $('#term-head').innerHTML = `${icon('terminal', 13)}${t('term.title')}<span class="hint">help · gcc · ./a.out · examshell · grademe</span>`;
+  renderThemeButton();
   document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
 }
 document.querySelectorAll('.lang button').forEach((b) => { b.onclick = () => setLang(b.dataset.lang); });
@@ -726,6 +883,7 @@ onLangChange(() => {
 $('#home').addEventListener('click', (e) => { if (e.target.closest('a')) window.scrollTo(0, 0); });
 
 setInterval(() => {
+  tickTimer();
   checkClock();
   if (view === 'work' && app === 'exam') renderExamBar();
 }, 1000);
