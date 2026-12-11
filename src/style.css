@@ -165,9 +165,9 @@ body:not(.exam) .exam-only { display: none !important; }
 @keyframes fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ---------- workspace ---------- */
-main { flex: 1; display: grid; grid-template-columns: minmax(320px, 42%) minmax(0, 1fr); min-height: 0; }
+main { flex: 1; display: grid; grid-template-columns: var(--side-w, minmax(320px, 42%)) minmax(0, 1fr); min-height: 0; }
 .side { overflow: auto; padding: 22px 26px 40px; border-right: 1px solid var(--line); background: var(--bg); container-type: inline-size; }
-.work { display: grid; grid-template-rows: auto 1fr 38%; grid-template-columns: minmax(0, 1fr); min-height: 0; min-width: 0; background: var(--bg-2); }
+.work { display: grid; grid-template-rows: auto minmax(0, 1fr) var(--term-h, 38%); position: relative; grid-template-columns: minmax(0, 1fr); min-height: 0; min-width: 0; background: var(--bg-2); }
 
 .toolbar { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 10px 0 0; border-bottom: 1px solid var(--line); background: var(--bg-2); }
 .toolbar .btn { flex: none; }
@@ -182,10 +182,22 @@ main { flex: 1; display: grid; grid-template-columns: minmax(320px, 42%) minmax(
 .spacer { flex: 1; }
 
 .editor { min-height: 0; overflow: hidden; }
+/* drag handles between the panes (desktop only) */
+.gutter { position: absolute; z-index: 6; outline: none; touch-action: none; }
+.gutter::after { content: ''; position: absolute; background: var(--accent); opacity: 0; transition: opacity 0.15s; }
+.gutter:hover::after, .gutter:focus-visible::after, .gutter.dragging::after { opacity: 1; transition-delay: 0.1s; }
+.gutter-v { top: 0; bottom: 0; left: -5px; width: 9px; cursor: col-resize; }
+.gutter-v::after { top: 0; bottom: 0; left: 3px; width: 3px; }
+.gutter-h { left: 0; right: 0; top: -5px; height: 9px; cursor: row-resize; }
+.gutter-h::after { left: 0; right: 0; top: 3px; height: 3px; }
+body.resizing { user-select: none; }
+body.resizing.col { cursor: col-resize; }
+body.resizing.row { cursor: row-resize; }
+body.resizing .editor, body.resizing #terminal { pointer-events: none; }
 .editor .cm-editor { height: 100%; }
 .editor .cm-scroller { font-family: var(--mono); font-size: 13.5px; line-height: 1.6; font-variant-ligatures: none; }
 
-.term-wrap { display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); background: var(--term-bg); }
+.term-wrap { position: relative; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); background: var(--term-bg); }
 .pane-head {
   flex: none; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px;
   border-bottom: 1px solid var(--line-soft); color: var(--muted); font: 600 11px var(--font); letter-spacing: 0.08em; text-transform: uppercase;
@@ -431,6 +443,7 @@ a.feature:hover { transform: translateY(-2px); }
   .ctx, .exam-bar { order: 5; width: 100%; flex-wrap: wrap; }
   .ctx .select { flex: 1; }
   .ctx select { width: 100%; min-width: 0; }
+  .gutter { display: none; }
   .tabs .tab .full { display: inline; }
   .tabs .tab .short { display: none; }
   body:not(.home-view) { height: auto; min-height: 100%; }

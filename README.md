@@ -14,6 +14,8 @@ Online: https://imtazake.github.io/exam02-trainer/
 
 **Treino:** botão «aleatório» para um exercício do mesmo nível (os que ainda não passaste e os que falhaste mais saem mais vezes). O `grademe` também corre com Ctrl+Enter (⌘+Enter no Mac). O botão «próximo» leva ao exercício seguinte que ainda não fizeste (primeiro no mesmo nível, depois nos seguintes; com todos feitos, a um que esteja para rever ou, se não houver, ao que praticaste menos vezes). No modo aprender, o último passo tem um botão «próximo: <exercício>» para esse exercício. Depois de passares um exercício aparece uma solução de referência no fim do enunciado (`src/solutions/`, escritas ao estilo da Norm e só com as funções permitidas). Cada exercício tem um cronómetro que pára quando passas; o melhor tempo fica guardado. No modo «aprender passo a passo» não há cronómetro: o tempo lá não conta e passar com ajuda não bate recordes.
 
+**Tamanho das partes (no computador):** a barra entre o enunciado e o editor e a barra entre o editor e o terminal arrastam-se com o rato (ou com as setas, depois de as selecionar com Tab). O tamanho fica guardado; duplo clique numa barra repõe o original.
+
 **Página inicial:** além do progresso por nível, mostra os exercícios «para relembrar» (revisão espaçada: um exercício passado volta ao fim de 1, 3, 7, 14, 30 e 60 dias), os mais falhados (no treino e nos exames), o histórico de exames e botões para exportar e importar o progresso num ficheiro JSON.
 
 **Terminal:** imita o do exame. O código fica em `~/rendu/<exercício>/` e o enunciado em `~/subjects/<exercício>/subject.en.txt` (e `subject.pt.txt`); há `cd`, `ls`, `cat`, `pwd`, e `examshell` mostra o estado do exame e onde estão os ficheiros.

@@ -816,6 +816,7 @@ function route() {
   }
   document.body.classList.toggle('home-view', view === 'home');
   if (view === 'work') {
+    applyPaneSizes();
     requestAnimationFrame(() => fit.fit());
     // say the mode whenever the terminal is shown in a different one than it last said
     // (the exam never mentions the practice exercise)
@@ -1002,11 +1003,76 @@ $('#home').addEventListener('change', (e) => {
   if (e.target.id === 'import-file' && e.target.files[0]) importProgress(e.target.files[0]);
 });
 
+// ---------- resizable panes ----------
+// Two drag handles (desktop only): subject | editor, and editor / terminal.
+// Sizes are kept in pixels and clamped so no pane gets too small to use.
+const PANES = {
+  side: { el: '#gutter-side', key: 'pane:side', prop: '--side-w', min: 300, minRest: 420 },
+  term: { el: '#gutter-term', key: 'pane:term', prop: '--term-h', min: 90, minRest: 140 },
+};
+function paneLimit(which) {
+  if (which === 'side') return $('main').clientWidth - PANES.side.minRest;
+  return $('.work').clientHeight - $('.toolbar').offsetHeight - PANES.term.minRest;
+}
+function setPane(which, px, save) {
+  const p = PANES[which];
+  const max = paneLimit(which);
+  if (px == null || max <= p.min) { $(which === 'side' ? 'main' : '.work').style.removeProperty(p.prop); return; }
+  px = Math.round(Math.max(p.min, Math.min(max, px)));
+  $(which === 'side' ? 'main' : '.work').style.setProperty(p.prop, `${px}px`);
+  if (save) store.set(p.key, px);
+}
+function applyPaneSizes() {
+  if (matchMedia('(max-width: 900px)').matches) return;
+  for (const which of Object.keys(PANES)) {
+    const px = store.get(PANES[which].key);
+    if (px != null) setPane(which, px, false);
+  }
+}
+function currentPane(which) {
+  return which === 'side' ? $('#side').getBoundingClientRect().width : $('.term-wrap').getBoundingClientRect().height;
+}
+for (const which of Object.keys(PANES)) {
+  const g = $(PANES[which].el);
+  const col = which === 'side';
+  const at = (e) => (col ? e.clientX - $('main').getBoundingClientRect().left : $('.work').getBoundingClientRect().bottom - e.clientY);
+  g.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    g.setPointerCapture(e.pointerId);
+    g.classList.add('dragging');
+    document.body.classList.add('resizing', col ? 'col' : 'row');
+  });
+  g.addEventListener('pointermove', (e) => {
+    if (g.hasPointerCapture(e.pointerId)) setPane(which, at(e), false);
+  });
+  const end = (e) => {
+    if (!g.classList.contains('dragging')) return;
+    g.classList.remove('dragging');
+    document.body.classList.remove('resizing', 'col', 'row');
+    store.set(PANES[which].key, Math.round(currentPane(which)));
+  };
+  g.addEventListener('pointerup', end);
+  g.addEventListener('lostpointercapture', end);
+  g.addEventListener('dblclick', () => {
+    localStorage.removeItem(PANES[which].key);
+    setPane(which, null, false);
+  });
+  g.addEventListener('keydown', (e) => {
+    const keys = col ? { ArrowLeft: -1, ArrowRight: 1 } : { ArrowUp: 1, ArrowDown: -1 };
+    if (!(e.key in keys)) return;
+    e.preventDefault();
+    setPane(which, currentPane(which) + keys[e.key] * (e.shiftKey ? 80 : 20), true);
+  });
+}
+window.addEventListener('resize', applyPaneSizes);
+
 // ---------- language ----------
 function renderStaticText() {
   $('a.brand').title = t('nav.home');
   document.querySelectorAll('.sw').forEach((b) => { b.textContent = t(b.dataset.app === 'exam' ? 'nav.exam' : 'nav.train'); });
   document.querySelectorAll('.tab').forEach((b) => { b.innerHTML = b.dataset.mode === 'learn' ? `${icon('bulb', 15)}<span class="full">${t('tab.learn')}</span><span class="short">${t('tab.learnShort')}</span>` : t(`tab.${b.dataset.mode}`); });
+  for (const [id, k] of [['#gutter-side', 'split.side'], ['#gutter-term', 'split.term']]) { $(id).title = t(k); $(id).setAttribute('aria-label', t(k)); }
   $('#vim').title = t('btn.vim.title');
   $('#reset').innerHTML = `${icon('reset', 13)}<span>${t('btn.reset')}</span>`;
   $('#reset').title = t('btn.reset.title');

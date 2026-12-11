@@ -162,6 +162,25 @@ await test('enunciados: no computador o texto é igual ao original (58)', async 
   }
 });
 
+await test('computador: as barras mudam o tamanho das partes e ficam guardadas', async (newPage) => {
+  const p = await newPage({ viewport: { width: 1500, height: 900 } });
+  await open(p, '#treino/inter');
+  const size = () => p.evaluate(() => [document.querySelector('#side').getBoundingClientRect().width, document.querySelector('.term-wrap').getBoundingClientRect().height].map(Math.round));
+  const drag = async (sel, x, y) => {
+    const g = await p.locator(sel).boundingBox();
+    await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await p.mouse.down();
+    await p.mouse.move(x, y, { steps: 4 }); await p.mouse.up();
+  };
+  const [side0, term0] = await size();
+  await drag('#gutter-side', 450, 400);
+  await drag('#gutter-term', 1000, 350);
+  assert(JSON.stringify(await size()) === '[450,550]', `depois de arrastar: ${await size()}`);
+  await p.reload(); await p.waitForTimeout(500);
+  assert(JSON.stringify(await size()) === '[450,550]', `depois de recarregar: ${await size()}`);
+  await p.locator('#gutter-side').dblclick(); await p.locator('#gutter-term').dblclick();
+  assert(JSON.stringify(await size()) === JSON.stringify([side0, term0]), `o duplo clique não repôs: ${await size()}`);
+});
+
 await test('telemóvel: nada sai do ecrã', async (newPage) => {
   const p = await newPage({ ...devices['iPhone 13'] });
   for (const hash of ['', '#treino/inter', '#aprender/flood_fill', '#exame']) {
