@@ -250,15 +250,26 @@ document.querySelectorAll('.tab').forEach((t) => {
 
 const escapeHtml = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-/** The original subject (as in the exam) with the Portuguese summary folded below it. */
+/**
+ * The exam subject. In Portuguese the translation is shown, with a toggle to the English original
+ * (the one the real exam uses); in English, the original.
+ */
 function subjectHtml(ex) {
   if (!ex.original) return ex.subject;
-  const original = `<pre class="subject">${escapeHtml(ex.original)}</pre>`;
-  // The original is in English; the Portuguese summary is only offered in Portuguese.
-  if (lang !== 'pt') return original;
-  return `${original}
-    <details class="fold summary"><summary>${t('summary')}</summary><div class="fold-body">${ex.subject}</div></details>`;
+  const pre = (text) => `<pre class="subject">${escapeHtml(text)}</pre>`;
+  if (lang !== 'pt' || !ex.originalPt) return pre(ex.original);
+  const sl = store.get('subjectLang', 'pt');
+  const btn = (v, label) => `<button class="${sl === v ? 'active' : ''}" data-subject-lang="${v}">${label}</button>`;
+  return `<div class="subject-bar"><div class="seg small">${btn('pt', t('subject.pt'))}${btn('en', t('subject.en'))}</div></div>
+    ${pre(sl === 'en' ? ex.original : ex.originalPt)}`;
 }
+
+$('#side').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-subject-lang]');
+  if (!b) return;
+  store.set('subjectLang', b.dataset.subjectLang);
+  renderSide();
+});
 
 function solutionHtml(ex) {
   if (!SOLUTIONS[ex.id] || !store.get(`done:${ex.id}`)) return '';
@@ -656,7 +667,7 @@ function historyHtml() {
 }
 
 // ---------- export / import ----------
-const OUR_KEY = /^(app|current|vim|lang|exam|examHistory)$|^(code|examcode|done|fails):/;
+const OUR_KEY = /^(app|current|vim|lang|subjectLang|exam|examHistory)$|^(code|examcode|done|fails):/;
 
 function exportProgress() {
   const data = {};

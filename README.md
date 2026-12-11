@@ -6,11 +6,11 @@ Online: https://imtazake.github.io/exam02-trainer/
 
 **Página inicial:** apresenta o site e mostra o progresso por nível (os exercícios passados no treino). Os endereços são `#treino/<id>`, `#aprender/<id>` e `#exame`, por isso dá para partilhar o link de um exercício.
 
-**Idiomas:** português e inglês (botão PT/EN no canto superior direito). A primeira visita segue o idioma do browser. Os textos da interface estão em `src/i18n.js` e os passos em inglês em `src/exercises/steps.en.js`; em inglês o painel mostra só o enunciado original.
+**Idiomas:** português e inglês (botão PT/EN no canto superior direito). A primeira visita segue o idioma do browser. Os textos da interface estão em `src/i18n.js` e os passos em inglês em `src/exercises/steps.en.js`; os enunciados traduzidos estão em `src/exercises/subjects.pt.js`. Em português o painel mostra a tradução, com um botão para ver o original em inglês (o do exame real); em inglês mostra só o original.
 
 **grademe:** corre os testes fixos de cada exercício e mais 15 aleatórios, diferentes de cada vez (`src/exercises/random.js`), por isso não dá para decorar os testes. Nos exercícios que podem usar `malloc`/`free`, a memória é vigiada (`src/guard.js`): `free` duas vezes ou de um ponteiro inválido dá FAILURE; escrever para lá do fim de um bloco dá FAILURE no treino mas no exame é só um aviso (a moulinette muitas vezes não o apanha); um leak só aparece como aviso no treino (não conta para a nota). Um bloco novo vem cheio de lixo, por isso esquecer o `'\0'` nota-se logo.
 
-**Treino:** botão «🎲 aleatório» para um exercício do mesmo nível (os que ainda não passaste e os que falhaste mais saem mais vezes). Depois de passares um exercício aparece uma solução de referência no fim do enunciado (`src/solutions/`, escritas ao estilo da Norm e só com as funções permitidas).
+**Treino:** botão «aleatório» para um exercício do mesmo nível (os que ainda não passaste e os que falhaste mais saem mais vezes). Depois de passares um exercício aparece uma solução de referência no fim do enunciado (`src/solutions/`, escritas ao estilo da Norm e só com as funções permitidas).
 
 **Página inicial:** além do progresso por nível, mostra os exercícios «a rever» (os que mais falhaste, no treino e nos exames), o histórico de exames e botões para exportar e importar o progresso num ficheiro JSON.
 
@@ -37,7 +37,7 @@ A primeira visita descarrega o compilador (~100 MB; ~50 MB com compressão do se
 
 ## Exercícios
 
-Os 58 exercícios do Exam Rank 02 (12 + 20 + 15 + 11), cada um com o enunciado original (`src/exercises/subjects.js`), um resumo em português, passos para aprender e testes.
+Os 58 exercícios do Exam Rank 02 (12 + 20 + 15 + 11), cada um com o enunciado original (`src/exercises/subjects.js`) e a sua tradução (`src/exercises/subjects.pt.js`), um resumo em português, passos para aprender e testes.
 
 ## Adicionar um exercício
 
@@ -49,7 +49,7 @@ No ficheiro do nível (`src/exercises/level1.js` a `level4.js`), junta um objeto
 - `steps` (os passos do modo aprender: `{ title, body }`);
 - `extraFiles` (opcional): ficheiros dados no diretório, como o `ft_list.h`.
 
-O enunciado original junta-se com `python3 tools/add-subject.py <id> <ficheiro.txt>`, a solução de referência vai para `src/solutions/<id>.c` e o gerador de testes aleatórios para `src/exercises/random.js`. Os passos em inglês vão para `src/exercises/steps.en.js`.
+O enunciado original junta-se com `python3 tools/add-subject.py <id> <ficheiro.txt>`, a solução de referência vai para `src/solutions/<id>.c` e o gerador de testes aleatórios para `src/exercises/random.js`. Os passos em inglês vão para `src/exercises/steps.en.js` e a tradução do enunciado para `src/exercises/subjects.pt.js` (os exemplos ficam iguais aos do original).
 
 ## Verificar os testes
 

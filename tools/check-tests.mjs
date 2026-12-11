@@ -20,6 +20,12 @@ for (const ex of exercises) {
     console.log(`FAIL L${ex.level} ${ex.id}: ${ex.steps.length} passos em PT, ${ex.stepsEn?.length ?? 0} em EN`);
     bad++;
   }
+  // the Portuguese subject must keep every example line ($> ...) of the original
+  const examples = (s) => (s ?? '').split('\n').filter((l) => l.startsWith('$>'));
+  if (ex.original && (!ex.originalPt || examples(ex.original).some((l) => !examples(ex.originalPt).includes(l)))) {
+    console.log(`FAIL L${ex.level} ${ex.id}: falta a tradução ou um exemplo em subjects.pt.js`);
+    bad++;
+  }
   const src = join(SOL, `${ex.id}.c`);
   if (!existsSync(src)) { console.log(`skip L${ex.level} ${ex.id} (sem solução de referência)`); continue; }
   // the reference solution may only call the functions the subject allows

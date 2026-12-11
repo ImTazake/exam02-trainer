@@ -16,14 +16,17 @@ import level2 from './level2.js';
 import level3 from './level3.js';
 import level4 from './level4.js';
 import subjects from './subjects.js';
+import subjectsPt from './subjects.pt.js';
 import stepsEn from './steps.en.js';
 
 // original: the exam's own subject text, when we have it (see tools/add-subject.py).
+// originalPt: its Portuguese translation (subjects.pt.js), with the same examples.
 // stepsEn: the steps in English (steps.en.js), shown when the interface is in English.
 export const exercises = [...level1, ...level2, ...level3, ...level4]
   .map((e) => ({
     ...e,
     original: subjects[e.id] ?? null,
+    originalPt: subjectsPt[e.id] ?? null,
     // guard: grademe checks heap use (src/guard.js) when the subject allows malloc or free
     guard: /\b(malloc|free)\b/.test(e.allowed),
     stepsEn: stepsEn[e.id]?.map(([title, body]) => ({ title, body })) ?? null,

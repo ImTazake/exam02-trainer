@@ -49,6 +49,8 @@ const D = {
     // side panel
     'meta': (lvl, file, allowed) => `Nível ${lvl} · ficheiro <code>${file}</code> · funções permitidas: <code>${allowed}</code>`,
     'summary': 'Resumo em português',
+    'subject.pt': 'Português',
+    'subject.en': 'Original (inglês)',
     'step.of': (i, n, title) => `Passo ${i} de ${n} — ${title}`,
     'step.prev': '← anterior',
     'step.next': 'próximo passo →',
@@ -222,6 +224,8 @@ const D = {
 
     'meta': (lvl, file, allowed) => `Level ${lvl} · file <code>${file}</code> · allowed functions: <code>${allowed}</code>`,
     'summary': 'Summary in Portuguese',
+    'subject.pt': 'Portuguese',
+    'subject.en': 'Original (English)',
     'step.of': (i, n, title) => `Step ${i} of ${n} — ${title}`,
     'step.prev': '← previous',
     'step.next': 'next step →',

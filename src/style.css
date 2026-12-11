@@ -187,6 +187,8 @@ main { flex: 1; display: grid; grid-template-columns: minmax(320px, 42%) 1fr; mi
 /* the original subject is 80 columns wide: size the font so 80 columns fit the panel */
 .side pre.subject { font-size: clamp(9px, calc((100cqw - 30px) / 49), 12.5px); white-space: pre; padding: 14px 15px; }
 .side p { margin: 10px 0; }
+.subject-bar { display: flex; justify-content: flex-end; margin: 14px 0 -4px; }
+.seg.small button { height: 24px; padding: 0 10px; font-size: 12px; }
 details.fold { margin: 10px 0; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--bg-2); }
 details.fold > summary {
   list-style: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer;
