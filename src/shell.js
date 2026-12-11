@@ -3,6 +3,7 @@
 // and ./program runs the result in a Web Worker.
 
 import { compile, run, runCollect } from './toolchain.js';
+import { toLP64 } from './lp64.js';
 
 const C = {
   reset: '\x1b[0m', bold: '\x1b[1m', dim: '\x1b[2m',
@@ -80,12 +81,16 @@ export class Shell {
   /**
    * @param term   xterm Terminal
    * @param opts.workspace()  -> { files: Map<name, {data, exec}>, exercise }
-   * @param opts.onGrade(exercise, passed)
+   * @param opts.onGrade(exercise, passed)  called after grademe
+   * @param opts.strict()    true in exam mode: grademe hides the test details
+   * @param opts.canGrade()  a message if grademe is not allowed right now, else null
    */
-  constructor(term, { workspace, onGrade }) {
+  constructor(term, { workspace, onGrade, strict, canGrade }) {
     this.term = term;
     this.workspace = workspace;
     this.onGrade = onGrade;
+    this.strict = strict;
+    this.canGrade = canGrade;
     this.buffer = '';
     this.cursor = 0;
     this.history = [];
@@ -323,7 +328,8 @@ export class Shell {
 
   sources() {
     const src = {};
-    for (const [n, f] of this.workspace().files) if (!f.exec) src[n] = f.data;
+    // toLP64: make `long` 64-bit like on the exam machines (see lp64.js).
+    for (const [n, f] of this.workspace().files) if (!f.exec) src[n] = /\.[ch]$/.test(n) ? toLP64(f.data) : f.data;
     return src;
   }
 
@@ -350,28 +356,46 @@ export class Shell {
     const file = this.workspace().files.get(name);
     if (!file) { this.println(`bash: ./${name}: No such file or directory`); return 127; }
     if (!file.exec) { this.println(`bash: ./${name}: Permission denied`); return 126; }
+    let atLineStart = true;
     const { promise, kill } = run(file.data, [name, ...args], {
       timeoutMs: 5000,
-      onOutput: (fd, bytes) => this.write(filter === 'cat-e' && fd === 1 ? catE(bytes) : bytes),
+      onOutput: (fd, bytes) => {
+        const shown = filter === 'cat-e' && fd === 1 ? catE(bytes) : bytes;
+        if (shown.length) atLineStart = (typeof shown === 'string' ? shown.at(-1) === '\n' : shown.at(-1) === 10);
+        this.write(shown);
+      },
     });
     this.killCurrent = kill;
     const r = await promise;
-    if (r.status === 'timeout') { this.println(`\n${C.yellow}Programa parado ao fim de 5 s (ciclo infinito?)${C.reset}`); return 124; }
+    const nl = atLineStart ? '' : '\n';
+    if (r.status === 'timeout') { this.println(`${nl}${C.yellow}Programa parado ao fim de 5 s (ciclo infinito?)${C.reset}`); return 124; }
     if (r.status === 'killed') { this.println(); return 130; }
-    if (r.status === 'crash') { this.println(`\n${C.red}${crashText(r.message)}${C.reset}`); return 139; }
+    if (r.status === 'crash') { this.println(`${nl}${C.red}${crashText(r.message)}${C.reset}`); return 139; }
     return r.code;
   }
 
+  /** Grade the current exercise. In strict (exam) mode only SUCCESS/FAILURE is shown. */
   async grademe() {
+    const blocked = this.canGrade?.();
+    if (blocked) { this.println(blocked); return 1; }
     const { files, exercise } = this.workspace();
+    const strict = !!this.strict?.();
+    const finish = (ok, passed) => {
+      const total = exercise.tests.length;
+      if (strict) this.println(ok ? `${C.green}${C.bold}>>>>>>>>>> SUCCESS <<<<<<<<<<${C.reset}` : `${C.red}${C.bold}>>>>>>>>>> FAILURE <<<<<<<<<<${C.reset}`);
+      else this.println(ok
+        ? `${C.green}${C.bold}SUCCESS${C.reset} — ${passed}/${total} testes`
+        : `${C.red}${C.bold}FAILURE${C.reset} — passou ${passed}/${total}`);
+      this.onGrade?.(exercise, ok);
+      return ok ? 0 : 1;
+    };
     this.println(`${C.bold}== grademe: ${exercise.id} ==${C.reset}`);
-    const src = { [exercise.file]: files.get(exercise.file).data };
+    const src = { [exercise.file]: toLP64(files.get(exercise.file).data) };
     const inputs = [exercise.file];
     if (exercise.kind === 'function') {
       if (/\bmain\s*\(/.test(src[exercise.file])) {
-        this.println(`${C.red}FAIL${C.reset}: o ficheiro não deve ter uma função main.`);
-        this.onGrade?.(exercise, false);
-        return 1;
+        this.println(`${C.red}✗${C.reset} o ficheiro ${exercise.file} não deve ter uma função main.`);
+        return finish(false, 0);
       }
       src['__grade_main.c'] = exercise.testMain;
       inputs.push('__grade_main.c');
@@ -381,12 +405,12 @@ export class Shell {
     this.write('\r\x1b[K');
     if (r.code !== 0 || !r.produced.__grade) {
       this.write(r.stderr);
-      this.println(`${C.red}FAIL${C.reset}: não compila.`);
-      this.onGrade?.(exercise, false);
-      return 1;
+      this.println(`${C.red}✗${C.reset} não compila.`);
+      return finish(false, 0);
     }
     const wasm = r.produced.__grade;
     let passed = 0;
+    if (strict) this.write(`${C.dim}a correr os testes...${C.reset}`);
     for (const [i, args] of exercise.tests.entries()) {
       const expected = exercise.ref(args);
       const res = await runCollect(wasm, [exercise.id, ...args], 3000);
@@ -395,20 +419,18 @@ export class Shell {
       else if (res.status === 'crash') problem = crashText(res.message);
       else if (res.stdout !== expected) problem = 'saída diferente';
       if (problem) {
-        this.println(`${C.red}✗ teste ${i + 1}${C.reset}: ${problem}`);
-        this.println(`  argumentos: ${showArgs(args)}`);
-        if (res.status === 'exit') this.showDiff(expected, res.stdout);
+        if (!strict) {
+          this.println(`${C.red}✗ teste ${i + 1}${C.reset}: ${problem}`);
+          this.println(`  argumentos: ${showArgs(args)}`);
+          if (res.status === 'exit') this.showDiff(expected, res.stdout);
+        }
         break;
       }
       passed++;
-      this.println(`${C.green}✓${C.reset} teste ${i + 1} ${C.dim}${showArgs(args)}${C.reset}`);
+      if (!strict) this.println(`${C.green}✓${C.reset} teste ${i + 1} ${C.dim}${showArgs(args)}${C.reset}`);
     }
-    const ok = passed === exercise.tests.length;
-    this.onGrade?.(exercise, ok);
-    this.println(ok
-      ? `${C.green}${C.bold}SUCCESS${C.reset} — ${passed}/${exercise.tests.length} testes`
-      : `${C.red}${C.bold}FAILURE${C.reset} — passou ${passed}/${exercise.tests.length}`);
-    return ok ? 0 : 1;
+    if (strict) this.write('\r\x1b[K');
+    return finish(passed === exercise.tests.length, passed);
   }
 
   /** Show expected vs. obtained (as cat -e), around the first line that differs. */

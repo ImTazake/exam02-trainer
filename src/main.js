@@ -10,58 +10,86 @@ import { cpp } from '@codemirror/lang-cpp';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { vim } from '@replit/codemirror-vim';
 
-import { exercises, byId } from './exercises.js';
+import { exercises, byId, LEVELS } from './exercises/index.js';
 import { Shell } from './shell.js';
 import { onCompilerProgress, warmUp } from './toolchain.js';
+import { Exam, EXAM_MS, PENALTY_MIN, POINTS, formatClock, formatDuration } from './exam.js';
 
 const $ = (s) => document.querySelector(s);
 const store = {
   get: (k, d = null) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
   set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
 };
+const ANSI = { dim: '\x1b[2m', bold: '\x1b[1m', green: '\x1b[32m', red: '\x1b[31m', yellow: '\x1b[33m', cyan: '\x1b[36m', reset: '\x1b[0m' };
 
 // ---------- state ----------
-let exercise = byId[store.get('current', 'first_word')] || exercises[0];
-let mode = 'subject';
+let app = store.get('app', 'train'); // 'train' | 'exam'
+let trainEx = byId[store.get('current', 'first_word')] || exercises[0];
+let sideMode = 'subject'; // training side panel: 'subject' | 'learn'
 let step = 0;
-const workspaces = new Map(); // exercise id -> Map(name -> {data, exec})
+const exam = new Exam();
+
+// Placeholder shown in exam mode before an exam starts or after it ends.
+const LOBBY = { id: 'exame', file: 'nada.c', kind: 'program', tests: [], lobby: true };
+
+function currentExercise() {
+  if (app === 'train') return trainEx;
+  return exam.running ? byId[exam.current.id] : LOBBY;
+}
+
+const workspaces = new Map(); // `${app}:${id}` -> Map(name -> {data, exec})
+const codeKey = (ex) => `${app === 'exam' ? 'examcode' : 'code'}:${ex.id}`;
 
 function workspaceFor(ex) {
-  if (!workspaces.has(ex.id)) {
+  const key = `${app}:${ex.id}`;
+  if (!workspaces.has(key)) {
     const files = new Map();
-    files.set(ex.file, { data: store.get(`code:${ex.id}`, ex.starter), exec: false });
-    if (ex.kind === 'function') files.set('main.c', { data: ex.testMain, exec: false });
-    workspaces.set(ex.id, files);
+    if (!ex.lobby) {
+      const initial = app === 'exam' ? '' : ex.starter;
+      files.set(ex.file, { data: store.get(codeKey(ex), initial), exec: false });
+      if (ex.kind === 'function') files.set('main.c', { data: ex.testMain, exec: false });
+    }
+    workspaces.set(key, files);
   }
-  return workspaces.get(ex.id);
+  return workspaces.get(key);
 }
 
 // ---------- editor ----------
 const vimMode = new Compartment();
+const readOnly = new Compartment();
 let vimOn = store.get('vim', false);
+let loading = false;
 const editor = new EditorView({
   parent: $('#editor'),
   state: EditorState.create({
     doc: '',
     extensions: [
       vimMode.of(vimOn ? vim() : []),
+      readOnly.of([]),
       basicSetup,
       keymap.of([indentWithTab]),
       cpp(),
       oneDark,
       EditorState.tabSize.of(4),
       EditorView.updateListener.of((u) => {
-        if (!u.docChanged) return;
+        if (!u.docChanged || loading) return;
+        const ex = currentExercise();
+        if (ex.lobby) return;
         const code = u.state.doc.toString();
-        workspaceFor(exercise).get(exercise.file).data = code;
-        store.set(`code:${exercise.id}`, code);
+        workspaceFor(ex).get(ex.file).data = code;
+        store.set(codeKey(ex), code);
       }),
     ],
   }),
 });
 
-function setEditorText(text) {
-  editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: text } });
+function loadEditor(text, locked) {
+  loading = true;
+  editor.dispatch({
+    changes: { from: 0, to: editor.state.doc.length, insert: text },
+    effects: readOnly.reconfigure(locked ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []),
+  });
+  loading = false;
 }
 
 $('#vim').onclick = () => {
@@ -78,7 +106,8 @@ function updateVimButton() {
 updateVimButton();
 
 $('#reset').onclick = () => {
-  if (confirm('Repor o código inicial? Perdes o que escreveste neste exercício.')) setEditorText(exercise.starter);
+  if (!confirm('Repor o código inicial? Perdes o que escreveste neste exercício.')) return;
+  editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: trainEx.starter } });
 };
 
 // ---------- terminal ----------
@@ -97,74 +126,276 @@ new ResizeObserver(() => fit.fit()).observe($('.term-wrap'));
 fit.fit();
 
 const shell = new Shell(term, {
-  workspace: () => ({ files: workspaceFor(exercise), exercise }),
-  onGrade: (ex, ok) => {
-    if (ok) { store.set(`done:${ex.id}`, true); renderSelect(); }
+  workspace: () => {
+    const ex = currentExercise();
+    return { files: workspaceFor(ex), exercise: ex };
   },
+  strict: () => app === 'exam',
+  canGrade: () => {
+    if (app === 'train') return null;
+    checkClock();
+    if (!exam.state) return 'Ainda não começaste o exame: carrega em "Começar exame" no painel da esquerda.';
+    if (exam.finished) return 'O exame terminou. Vê o relatório no painel da esquerda.';
+    return null;
+  },
+  onGrade: (ex, ok) => (app === 'exam' ? examGraded(ok) : trainingGraded(ex, ok)),
 });
 
 $('#grade').onclick = () => { shell.typeAndRun('grademe'); term.focus(); };
 
-// ---------- side panel ----------
+/** Print a line above the prompt when the shell is idle (e.g. from a timer or a button). */
+function announce(text) {
+  if (shell.busy) { shell.println(text); return; }
+  term.write(`\r\x1b[K${text}\n`);
+  shell.prompt();
+}
+
+// ---------- training ----------
+function trainingGraded(ex, ok) {
+  if (ok) { store.set(`done:${ex.id}`, true); renderSelect(); }
+}
+
 function renderSelect() {
   const sel = $('#exercise');
   sel.innerHTML = '';
-  for (const ex of exercises) {
-    const o = document.createElement('option');
-    o.value = ex.id;
-    o.textContent = `${store.get(`done:${ex.id}`) ? '✓ ' : ''}Nível ${ex.level} · ${ex.id}`;
-    sel.append(o);
+  for (const level of LEVELS) {
+    const group = document.createElement('optgroup');
+    group.label = `Nível ${level}`;
+    for (const ex of exercises.filter((e) => e.level === level)) {
+      const o = document.createElement('option');
+      o.value = ex.id;
+      o.textContent = `${store.get(`done:${ex.id}`) ? '✓ ' : ''}${ex.id}`;
+      group.append(o);
+    }
+    sel.append(group);
   }
-  sel.value = exercise.id;
+  sel.value = trainEx.id;
 }
 
-function renderSide() {
-  const side = $('#side');
-  const meta = `<div class="meta">Nível ${exercise.level} · ficheiro <code>${exercise.file}</code> · funções permitidas: <code>${exercise.allowed}</code></div>`;
-  if (mode === 'subject') {
-    side.innerHTML = `<h1>${exercise.id}</h1>${meta}${exercise.subject}`;
-    return;
-  }
-  const steps = exercise.steps;
-  const s = steps[step];
-  side.innerHTML = `
-    <h1>${exercise.id}</h1>${meta}
-    <div class="steps-nav">${steps.map((_, i) => `<span class="dot ${i <= step ? 'on' : ''}"></span>`).join('')}</div>
-    <div class="step">
-      <h2>Passo ${step + 1} de ${steps.length} — ${s.title}</h2>
-      ${s.body}
-    </div>
-    <div class="step-buttons">
-      <button class="btn" id="prev" ${step === 0 ? 'disabled' : ''}>← anterior</button>
-      <button class="btn primary" id="next" ${step === steps.length - 1 ? 'disabled' : ''}>próximo passo →</button>
-    </div>`;
-  $('#prev').onclick = () => { step--; renderSide(); };
-  $('#next').onclick = () => { step++; renderSide(); };
-}
+$('#exercise').onchange = (e) => {
+  trainEx = byId[e.target.value];
+  store.set('current', trainEx.id);
+  step = 0;
+  openCurrent();
+  announce(`${ANSI.dim}exercício: ${trainEx.id}${ANSI.reset}`);
+};
 
 document.querySelectorAll('.tab').forEach((t) => {
   t.onclick = () => {
-    mode = t.dataset.mode;
+    sideMode = t.dataset.mode;
     document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
     renderSide();
   };
 });
 
-function openExercise(ex) {
-  exercise = ex;
-  step = 0;
-  store.set('current', ex.id);
-  $('#filename').textContent = `~/rendu/${ex.id}/${ex.file}`;
-  setEditorText(workspaceFor(ex).get(ex.file).data);
-  renderSelect();
-  renderSide();
+const meta = (ex) => `<div class="meta">Nível ${ex.level} · ficheiro <code>${ex.file}</code> · funções permitidas: <code>${ex.allowed}</code></div>`;
+
+function renderTrainingSide(side) {
+  const ex = trainEx;
+  if (sideMode === 'subject') {
+    side.innerHTML = `<h1>${ex.id}</h1>${meta(ex)}${ex.subject}`;
+    return;
+  }
+  const s = ex.steps[step];
+  side.innerHTML = `
+    <h1>${ex.id}</h1>${meta(ex)}
+    <div class="steps-nav">${ex.steps.map((_, i) => `<span class="dot ${i <= step ? 'on' : ''}"></span>`).join('')}</div>
+    <div class="step">
+      <h2>Passo ${step + 1} de ${ex.steps.length} — ${s.title}</h2>
+      ${s.body}
+    </div>
+    <div class="step-buttons">
+      <button class="btn" id="prev" ${step === 0 ? 'disabled' : ''}>← anterior</button>
+      <button class="btn primary" id="next" ${step === ex.steps.length - 1 ? 'disabled' : ''}>próximo passo →</button>
+    </div>`;
+  $('#prev').onclick = () => { step--; renderSide(); };
+  $('#next').onclick = () => { step++; renderSide(); };
 }
 
-$('#exercise').onchange = (e) => {
-  openExercise(byId[e.target.value]);
-  term.write(`\r\x1b[K\x1b[2mexercício: ${exercise.id}\x1b[0m\n`);
-  shell.prompt();
-};
+// ---------- exam ----------
+function examGraded(ok) {
+  if (ok) {
+    const next = exam.pass();
+    shell.println(`${ANSI.green}+${POINTS} pontos${ANSI.reset} (total: ${exam.state.points})`);
+    if (next) {
+      const ex = byId[next];
+      shell.println(`${ANSI.bold}Nível ${ex.level}:${ANSI.reset} o teu novo exercício é ${ANSI.cyan}${ex.id}${ANSI.reset}. O enunciado está à esquerda.`);
+    } else {
+      shell.println(`${ANSI.green}${ANSI.bold}Completaste os ${LEVELS.length} níveis! Exame terminado.${ANSI.reset}`);
+    }
+    openCurrent();
+  } else {
+    const min = exam.fail();
+    shell.println(`${ANSI.yellow}Penalização: −${min} min no cronómetro.${ANSI.reset} Continuas no mesmo exercício.`);
+    flash(`−${min} min`);
+    if (exam.finished) {
+      shell.println(`${ANSI.red}${ANSI.bold}Tempo esgotado. Exame terminado.${ANSI.reset}`);
+      openCurrent();
+    }
+  }
+  renderExamBar();
+}
+
+function checkClock() {
+  if (exam.running && exam.remaining() <= 0) {
+    exam.finish('time');
+    if (app === 'exam') {
+      announce(`${ANSI.red}${ANSI.bold}Tempo esgotado. Exame terminado.${ANSI.reset}`);
+      openCurrent();
+    }
+  }
+}
+
+let flashText = null;
+function flash(text) {
+  flashText = text;
+  renderExamBar();
+  setTimeout(() => { flashText = null; renderExamBar(); }, 3000);
+}
+
+function renderExamBar() {
+  const bar = $('#exam-bar');
+  const ms = exam.remaining();
+  if (!exam.state) {
+    bar.innerHTML = `<span class="clock">${formatClock(EXAM_MS)}</span><span class="pill">pronto a começar</span>`;
+    return;
+  }
+  const cur = exam.current;
+  const pills = [
+    `<span class="clock ${ms < 15 * 60_000 ? 'low' : ''}">${formatClock(ms)}</span>`,
+    `<span class="pill">nível <b>${exam.finished ? '—' : `${cur.level}/${LEVELS.length}`}</b></span>`,
+    `<span class="pill"><b>${exam.state.points}</b> pontos</span>`,
+  ];
+  if (exam.running) {
+    pills.push(`<span class="pill">falhas neste exercício: <b>${cur.fails}</b></span>`);
+    if (flashText) pills.push(`<span class="flash">${flashText}</span>`);
+    pills.push(`<button class="btn" id="quit">terminar</button>`);
+  } else {
+    pills.push(`<span class="pill">exame terminado</span>`);
+  }
+  bar.innerHTML = pills.join('');
+  const quit = $('#quit');
+  if (quit) quit.onclick = () => {
+    if (!confirm('Terminar o exame agora? Ficas com os pontos que já tens.')) return;
+    exam.finish('quit');
+    announce(`${ANSI.yellow}Exame terminado por ti.${ANSI.reset}`);
+    openCurrent();
+  };
+}
+
+function renderExamSide(side) {
+  if (!exam.state) {
+    side.innerHTML = `
+      <h1>Modo exame</h1>
+      <div class="card">
+        <h2>Regras</h2>
+        <ul>
+          <li>Tens <b>3 horas</b>.</li>
+          <li>Recebes um exercício aleatório do nível 1. Escreves a solução no editor e corres <code>grademe</code>.</li>
+          <li>Se passar: <b>+${POINTS} pontos</b> e passas ao nível seguinte (${LEVELS.length} níveis, ${POINTS * LEVELS.length} pontos no total).</li>
+          <li>Se falhar: continuas no mesmo exercício e perdes tempo no cronómetro:
+            −${PENALTY_MIN.slice(0, -1).join(', −')} e depois −${PENALTY_MIN.at(-1)} min por cada falha seguinte.</li>
+          <li>O <code>grademe</code> só diz SUCCESS ou FAILURE; não mostra os testes.</li>
+          <li>Não há passos nem soluções. O editor começa vazio.</li>
+        </ul>
+        <button class="btn primary big-btn" id="start">Começar exame</button>
+      </div>
+      <p class="meta">O exame fica guardado no browser: se fechares a página, continua onde estava (e o tempo continua a contar).</p>`;
+    $('#start').onclick = startExam;
+    return;
+  }
+  if (exam.running) {
+    const ex = byId[exam.current.id];
+    side.innerHTML = `<h1>${ex.id}</h1>${meta(ex)}${ex.subject}`;
+    return;
+  }
+  side.innerHTML = renderReport();
+  $('#again').onclick = () => {
+    exam.clear();
+    for (const k of [...workspaces.keys()]) if (k.startsWith('exam:')) workspaces.delete(k);
+    openCurrent();
+  };
+}
+
+function renderReport() {
+  const st = exam.state;
+  const reason = { done: `Completaste os ${LEVELS.length} níveis.`, time: 'O tempo acabou.', quit: 'Terminaste o exame antes do tempo.' }[st.finished.reason];
+  const used = st.finished.at - st.startedAt;
+  const rows = st.log.map((e) => {
+    const end = e.passedAt ?? st.finished.at;
+    return `<tr>
+      <td>${e.level}</td><td><code>${e.id}</code></td>
+      <td>${e.passedAt ? '<span class="ok">✓ passou</span>' : '<span class="ko">✗ por acabar</span>'}</td>
+      <td>${e.fails}</td><td>${e.penaltyMs ? `−${formatDuration(e.penaltyMs)}` : '—'}</td>
+      <td>${formatDuration(end - e.startedAt)}</td></tr>`;
+  }).join('');
+  return `
+    <h1>Relatório do exame</h1>
+    <div class="card">
+      <div class="score">${st.points} / ${POINTS * LEVELS.length}</div>
+      <p>${reason} Tempo usado: ${formatDuration(used)}, penalizações: ${formatDuration(st.penaltyMs)}.</p>
+      <div class="table-wrap"><table class="report">
+        <tr><th>Nível</th><th>Exercício</th><th>Resultado</th><th>Falhas</th><th>Penaliz.</th><th>Tempo</th></tr>
+        ${rows}
+      </table></div>
+    </div>
+    <p class="meta">Para perceberes um exercício que falhaste, abre-o no modo <b>Treino</b>: aí o grademe mostra o teste que falhou e há passos.</p>
+    <button class="btn primary big-btn" id="again">Novo exame</button>`;
+}
+
+function startExam() {
+  exam.clear();
+  for (const k of [...workspaces.keys()]) if (k.startsWith('exam:')) workspaces.delete(k);
+  exam.start();
+  const ex = byId[exam.current.id];
+  openCurrent();
+  announce(`${ANSI.bold}Exame começou.${ANSI.reset} Nível 1: o teu exercício é ${ANSI.cyan}${ex.id}${ANSI.reset}. Boa sorte!`);
+  editor.focus();
+}
+
+// ---------- layout ----------
+function renderSide() {
+  const side = $('#side');
+  if (app === 'train') renderTrainingSide(side);
+  else renderExamSide(side);
+}
+
+function openCurrent() {
+  const ex = currentExercise();
+  if (ex.lobby) {
+    $('#filename').textContent = '';
+    const msg = exam.finished ? '// O exame terminou. Vê o relatório à esquerda.\n' : '// Começa o exame no painel da esquerda.\n';
+    loadEditor(msg, true);
+  } else {
+    $('#filename').textContent = `~/rendu/${ex.id}/${ex.file}`;
+    loadEditor(workspaceFor(ex).get(ex.file).data, false);
+  }
+  renderSelect();
+  renderSide();
+  renderExamBar();
+}
+
+function setApp(next) {
+  if (shell.busy) return;
+  app = next;
+  store.set('app', app);
+  document.body.classList.toggle('exam', app === 'exam');
+  document.querySelectorAll('.sw').forEach((b) => b.classList.toggle('active', b.dataset.app === app));
+  openCurrent();
+}
+
+document.querySelectorAll('.sw').forEach((b) => {
+  b.onclick = () => {
+    if (b.dataset.app === app) return;
+    setApp(b.dataset.app);
+    announce(`${ANSI.dim}modo: ${app === 'exam' ? 'exame' : 'treino'}${ANSI.reset}`);
+  };
+});
+
+setInterval(() => {
+  checkClock();
+  if (app === 'exam') renderExamBar();
+}, 1000);
 
 // ---------- boot ----------
 const status = $('#status');
@@ -174,7 +405,8 @@ onCompilerProgress((pct) => {
 status.textContent = 'a carregar o compilador…';
 warmUp().then(() => { status.textContent = 'compilador pronto'; });
 
-openExercise(exercise);
+setApp(app);
+checkClock();
 term.write('\x1b[1mExam Rank 02 — treino\x1b[0m\n');
 term.write('Escreve o código no editor e usa este terminal para compilar e testar.\n');
 term.write('Escreve \x1b[36mhelp\x1b[0m para ver os comandos.\n\n');

@@ -1,0 +1,21 @@
+// All exercises. Subjects and explanations are written for this project.
+//
+// Each exercise:
+//   id, level, file, allowed        name, exam level, file to hand in, allowed functions
+//   kind                            'program' (has its own main) or 'function'
+//   prototype                       (functions) the prototype to implement
+//   subject                         HTML shown in the side panel
+//   starter                         initial code in training mode (exam mode starts empty)
+//   testMain                        (functions) a main.c that calls the function and prints
+//   tests                           list of argument lists given to the program / test main
+//   ref(args)                       the expected stdout for those arguments
+//   steps                           [{ title, body }] for the "learn step by step" mode
+import level1 from './level1.js';
+import level2 from './level2.js';
+import level3 from './level3.js';
+import level4 from './level4.js';
+
+export const exercises = [...level1, ...level2, ...level3, ...level4];
+export const byId = Object.fromEntries(exercises.map((e) => [e.id, e]));
+export const byLevel = (n) => exercises.filter((e) => e.level === n);
+export const LEVELS = [1, 2, 3, 4];

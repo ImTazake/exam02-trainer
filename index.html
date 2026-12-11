@@ -7,12 +7,19 @@
 </head>
 <body>
   <header>
-    <div class="brand">Exam Rank 02 <span>treino</span></div>
-    <select id="exercise"></select>
-    <div class="tabs" role="tablist">
-      <button class="tab active" data-mode="subject">Enunciado</button>
-      <button class="tab" data-mode="learn">Aprender passo a passo</button>
+    <div class="brand">Exam Rank 02</div>
+    <div class="switch" role="tablist">
+      <button class="sw" data-app="train">Treino</button>
+      <button class="sw" data-app="exam">Exame</button>
     </div>
+    <div class="train-only">
+      <select id="exercise"></select>
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-mode="subject">Enunciado</button>
+        <button class="tab" data-mode="learn">Aprender passo a passo</button>
+      </div>
+    </div>
+    <div class="exam-only exam-bar" id="exam-bar"></div>
     <div id="status" class="status"></div>
   </header>
   <main>
@@ -22,7 +29,7 @@
         <span id="filename" class="filename"></span>
         <span class="spacer"></span>
         <button id="vim" class="btn ghost" title="Atalhos do vim no editor">vim: off</button>
-        <button id="reset" class="btn ghost" title="Repor o código inicial">repor</button>
+        <button id="reset" class="btn ghost train-only" title="Repor o código inicial">repor</button>
         <button id="grade" class="btn primary">grademe</button>
       </div>
       <div id="editor" class="editor"></div>
