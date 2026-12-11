@@ -99,15 +99,17 @@ export class Shell {
    * @param opts.strict()    true in exam mode: grademe hides the test details
    * @param opts.canGrade()  a message if grademe is not allowed right now, else null
    * @param opts.status()    lines describing the exam/practice state, for `examshell`
+   * @param opts.beforeGrade()  called when grademe starts (the editor re-indents the code)
    * @param opts.onTrace(trace)  stores the trace of a failed grademe, returns its file name
    * @param opts.traces()    the stored traces: [{ name, text }]
    */
-  constructor(term, { workspace, onGrade, strict, canGrade, status, onTrace, traces }) {
+  constructor(term, { workspace, onGrade, strict, canGrade, beforeGrade, status, onTrace, traces }) {
     this.term = term;
     this.workspace = workspace;
     this.onGrade = onGrade;
     this.strict = strict;
     this.canGrade = canGrade;
+    this.beforeGrade = beforeGrade;
     this.status = status;
     this.onTrace = onTrace;
     this.traces = traces;
@@ -485,6 +487,7 @@ export class Shell {
   async grademe() {
     const blocked = this.canGrade?.();
     if (blocked) { this.println(blocked); return 1; }
+    this.beforeGrade?.();
     const { files, exercise } = this.workspace();
     const strict = !!this.strict?.();
     const fixed = exercise.tests.length;

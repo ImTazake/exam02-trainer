@@ -11,12 +11,13 @@ import { syntaxHighlighting, HighlightStyle, indentUnit } from '@codemirror/lang
 import { tags } from '@lezer/highlight';
 import { EditorState, Compartment, Prec } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
-import { indentWithTab } from '@codemirror/commands';
+import { indentWithTab, indentMore, indentLess, insertNewlineAndIndent } from '@codemirror/commands';
 import { cpp } from '@codemirror/lang-cpp';
 import { oneDark } from '@codemirror/theme-one-dark';
 
 import { exercises, byId, LEVELS, loadSteps } from './exercises/index.js';
 import { Shell } from './shell.js';
+import { reindent } from './reindent.js';
 import { traceText, traceHtml, traceCommand } from './trace.js';
 import { icon } from './icons.js';
 import { onCompilerProgress, warmUp } from './toolchain.js';
@@ -124,6 +125,8 @@ const editor = new EditorView({
       cpp(),
       themeComp.of(editorTheme(theme)),
       EditorState.tabSize.of(4),
+      // phone keyboards send Enter as text input, not as a key: indent the new line there too
+      EditorView.inputHandler.of((view, from, to, text) => (text === '\n' ? insertNewlineAndIndent(view) : false)),
       indentUnit.of('\t'), // Tab and auto-indent insert a real tab, 4 columns wide (as the Norm and vim at the exam)
       EditorView.updateListener.of((u) => {
         if (!u.docChanged || loading) return;
@@ -227,6 +230,7 @@ const shell = new Shell(term, {
   },
   onGrade: (ex, ok) => (app === 'exam' ? examGraded(ok) : trainingGraded(ex, ok)),
   status: examshellStatus,
+  beforeGrade: () => formatCode(),
   onTrace: saveTrace,
   traces: () => loadTraces().map((tr) => ({ name: traceName(tr), text: traceText(tr) })),
 });
@@ -1100,6 +1104,36 @@ $('#home').addEventListener('click', (e) => {
 });
 $('#home').addEventListener('change', (e) => {
   if (e.target.id === 'import-file' && e.target.files[0]) importProgress(e.target.files[0]);
+});
+
+// ---------- formatting ----------
+// grademe re-indents the code first (src/reindent.js): only the lines whose indentation
+// changes are touched, so the cursor stays put, and Ctrl+Z undoes it in one step.
+function formatCode() {
+  if (currentExercise().lobby || editor.state.readOnly) return;
+  const doc = editor.state.doc;
+  const lines = reindent(doc.toString()).split('\n');
+  const changes = [];
+  for (let i = 0; i < lines.length && i < doc.lines; i++) {
+    const line = doc.line(i + 1);
+    if (line.text !== lines[i]) changes.push({ from: line.from, to: line.to, insert: lines[i] });
+  }
+  if (changes.length) editor.dispatch({ changes, userEvent: 'format' });
+}
+
+// Phones have no Tab key and the symbols of C are a few screens away on their keyboards:
+// a row of keys above the editor (shown on touch screens only, see the CSS).
+const KEYS = ['⇥', '⇤', '{', '}', '(', ')', '[', ']', ';', '"', "'", '*', '&', '=', '<', '>', '!', '|', '+', '-', '_', '\\', '%', ','];
+$('#keybar').innerHTML = KEYS.map((k) => `<button type="button" data-k="${k.replace('"', '&quot;')}">${k}</button>`).join('');
+// pointerdown is cancelled so the editor keeps the focus (and the phone keyboard stays open)
+$('#keybar').addEventListener('pointerdown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+$('#keybar').addEventListener('click', (e) => {
+  const k = e.target.closest('button')?.dataset.k;
+  if (!k || editor.state.readOnly) return;
+  if (k === '⇥') indentMore(editor);
+  else if (k === '⇤') indentLess(editor);
+  else editor.dispatch(editor.state.replaceSelection(k), { scrollIntoView: true, userEvent: 'input.type' });
+  editor.focus();
 });
 
 // ---------- resizable panes ----------

@@ -228,6 +228,21 @@ main { flex: 1; display: grid; grid-template-columns: var(--side-w, minmax(320px
 .spacer { flex: 1; }
 
 .editor { min-height: 0; overflow: hidden; }
+/* row of C symbols for phones and tablets (touch screens only) */
+.keybar { display: none; }
+@media (pointer: coarse) {
+  .keybar {
+    display: flex; gap: 6px; padding: 6px 8px; overflow-x: auto; scrollbar-width: none;
+    background: var(--bg-2); border-bottom: 1px solid var(--line);
+  }
+  .keybar::-webkit-scrollbar { display: none; }
+  .work { grid-template-rows: auto auto minmax(0, 1fr) var(--term-h, 38%); }
+  .keybar button {
+    flex: none; min-width: 36px; height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px;
+    background: var(--surface); color: var(--text); font: 600 15px var(--mono); touch-action: manipulation;
+  }
+  .keybar button:active { background: var(--accent-soft); border-color: var(--accent); }
+}
 /* drag handles between the panes (desktop only) */
 .gutter { position: absolute; z-index: 6; outline: none; touch-action: none; }
 .gutter::after { content: ''; position: absolute; background: var(--accent); opacity: 0; transition: opacity 0.15s; }
@@ -500,6 +515,7 @@ a.feature:hover { transform: translateY(-2px); }
   .editor { height: 55vh; }
   .term-wrap { height: 45vh; }
   .toolbar { position: sticky; top: 0; z-index: 2; }
+  .keybar { position: sticky; top: 44px; z-index: 2; }
   .file-tab { padding: 0 12px; }
   .hero { grid-template-columns: 1fr; padding: 36px 0 32px; gap: 28px; }
   .hero h1 { font-size: 34px; }

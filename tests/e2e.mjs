@@ -162,6 +162,34 @@ await test('enunciados: no computador o texto é igual ao original (58)', async 
   }
 });
 
+await test('grademe indenta o código antes de corrigir', async (newPage) => {
+  const p = await newPage();
+  await open(p, '#treino/first_word');
+  await compilerReady(p);
+  const messy = FIRST_WORD.split('\n').map((l, i) => (i % 2 ? '   ' : '') + l.trimStart()).join('\n');
+  await setCode(p, messy);
+  await p.keyboard.press('Control+Enter');
+  await p.waitForFunction(() => /SUCCESS|FAILURE/.test(document.querySelector('.xterm-rows').textContent), null, { timeout: 60_000 });
+  assert((await terminal(p)).includes('SUCCESS'), 'o grademe não passou');
+  const code = await p.evaluate(() => JSON.parse(localStorage['code:first_word'] ?? 'null'));
+  const want = FIRST_WORD.replace(/^( {4})+/gm, (m) => '\t'.repeat(m.length / 4));
+  assert(code === want, `código depois do grademe:\n${code}`);
+});
+
+await test('telemóvel: Enter indenta e a barra de teclas escreve no editor', async (newPage) => {
+  const p = await newPage({ ...devices['iPhone 13'] });
+  await open(p, '#treino/ft_swap');
+  await p.tap('.cm-content');
+  await p.keyboard.press('Control+A'); await p.keyboard.press('Delete');
+  await p.keyboard.insertText('void f(void)'); await p.keyboard.press('Enter');
+  await p.tap('#keybar [data-k="{"]'); await p.keyboard.press('Enter');
+  await p.keyboard.insertText('if (1)'); await p.keyboard.press('Enter');
+  await p.keyboard.insertText('return'); await p.tap('#keybar [data-k=";"]');
+  await p.waitForTimeout(200);
+  const code = await p.evaluate(() => JSON.parse(localStorage['code:ft_swap'] ?? 'null'));
+  assert(code === 'void f(void)\n{\n\tif (1)\n\t\treturn;', `código: ${JSON.stringify(code)}`);
+});
+
 await test('computador: a lista de exercícios procura e escolhe com o teclado', async (newPage) => {
   const p = await newPage({ viewport: { width: 1400, height: 850 } });
   await open(p, '#treino/first_word');
