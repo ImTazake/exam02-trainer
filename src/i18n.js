@@ -55,7 +55,7 @@ const D = {
     'step.of': (i, n, title) => `Passo ${i} de ${n} — ${title}`,
     'step.prev': '← anterior',
     'step.next': 'próximo passo →',
-    'step.nextEx': (id) => `próximo exercício: ${id} →`,
+    'step.nextEx': (id) => `próximo: ${id} →`,
     'step.loading': 'A carregar os passos…',
 
     // terminal announcements (main.js)
@@ -291,7 +291,7 @@ const D = {
     'step.of': (i, n, title) => `Step ${i} of ${n} — ${title}`,
     'step.prev': '← previous',
     'step.next': 'next step →',
-    'step.nextEx': (id) => `next exercise: ${id} →`,
+    'step.nextEx': (id) => `next: ${id} →`,
     'step.loading': 'Loading the steps…',
 
     'term.banner': [
