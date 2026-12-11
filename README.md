@@ -8,6 +8,14 @@ Online: https://imtazake.github.io/exam02-trainer/
 
 **Idiomas:** português e inglês (botão PT/EN no canto superior direito). A primeira visita segue o idioma do browser. Os textos da interface estão em `src/i18n.js` e os passos em inglês em `src/exercises/steps.en.js`; em inglês o painel mostra só o enunciado original.
 
+**grademe:** corre os testes fixos de cada exercício e mais 15 aleatórios, diferentes de cada vez (`src/exercises/random.js`), por isso não dá para decorar os testes. Nos exercícios que podem usar `malloc`/`free`, a memória é vigiada (`src/guard.js`): escrever para lá do fim de um bloco, `free` duas vezes ou de um ponteiro inválido dá FAILURE; um leak só aparece como aviso no treino (não conta para a nota). Um bloco novo vem cheio de lixo, por isso esquecer o `'\0'` nota-se logo.
+
+**Treino:** botão «🎲 aleatório» para um exercício do mesmo nível (os que ainda não passaste e os que falhaste mais saem mais vezes). Depois de passares um exercício aparece uma solução de referência no fim do enunciado (`src/solutions/`, escritas ao estilo da Norm e só com as funções permitidas).
+
+**Página inicial:** além do progresso por nível, mostra os exercícios «a rever» (os que mais falhaste, no treino e nos exames), o histórico de exames e botões para exportar e importar o progresso num ficheiro JSON.
+
+**Offline:** um service worker (`src/sw.template.js`, gerado para `dist/sw.js` no build) guarda o site e o compilador no browser. A partir da segunda visita abre logo e funciona sem internet; o site também se pode instalar como app.
+
 **Modo exame:** 3 horas, um exercício aleatório por nível, +25 pontos por cada um que passa (4 níveis, 100 pontos). Cada falha tira tempo ao cronómetro (−2, −4, −8 e depois −15 min) e continuas no mesmo exercício. As regras estão em `src/exam.js`.
 
 Tudo corre no browser, sem servidor:
@@ -25,7 +33,7 @@ npm run dev
 
 Build estático (para GitHub Pages, Netlify, Vercel…): `npm run build` → pasta `dist/`.
 
-A primeira visita descarrega o compilador (~100 MB; ~50 MB com compressão do servidor). Depois fica em cache.
+A primeira visita descarrega o compilador (~100 MB; ~50 MB com compressão do servidor). Depois fica guardado pelo service worker.
 
 ## Exercícios
 
@@ -41,15 +49,19 @@ No ficheiro do nível (`src/exercises/level1.js` a `level4.js`), junta um objeto
 - `steps` (os passos do modo aprender: `{ title, body }`);
 - `extraFiles` (opcional): ficheiros dados no diretório, como o `ft_list.h`.
 
-O enunciado original junta-se com `python3 tools/add-subject.py <id> <ficheiro.txt>`, e a solução de referência vai para `tools/solutions/<id>.c` (para o `npm run check`).
+O enunciado original junta-se com `python3 tools/add-subject.py <id> <ficheiro.txt>`, a solução de referência vai para `src/solutions/<id>.c` e o gerador de testes aleatórios para `src/exercises/random.js`. Os passos em inglês vão para `src/exercises/steps.en.js`.
 
 ## Verificar os testes
 
-`npm run check` compila as soluções de referência de `tools/solutions/` com o gcc do sistema e confirma que a saída de cada teste é igual à de `ref(args)`.
+`npm run check` compila as soluções de referência de `src/solutions/` com o gcc do sistema e confirma, para cada exercício:
+- que a saída de cada teste fixo e de 300 testes aleatórios (`RANDOM_TESTS=n` para mudar) é igual à de `ref(args)`;
+- que a solução não tem erros de memória nem leaks (com o mesmo `src/guard.js` do site);
+- que a solução só usa as funções permitidas pelo enunciado;
+- que há o mesmo número de passos em português e em inglês.
 
 ## Limitações
 
-- Não há valgrind, e escrever fora de um array dentro da memória do programa não dá segfault (só acessos fora da memória toda).
+- Não há valgrind. O `grademe` apanha escritas para lá do fim de blocos do `malloc` (só nos exercícios que o permitem), mas escrever fora de um array na stack não dá segfault (só acessos fora da memória toda).
 - O compilador gera WebAssembly de 32 bits. Para se comportar como o Linux de 64 bits do exame, o código é reescrito antes de compilar: `long` passa a `long long` e `%ld` a `%lld` (`src/lp64.js`). Os ponteiros e o `size_t` continuam a ter 4 bytes.
 - O aviso `-Wdeprecated-non-prototype` do clang está desligado, porque o gcc do exame aceita `int (*cmp)()` (usado no `ft_list_remove_if`).
 - O compilador é o clang, não o gcc: os avisos de `-Wall -Wextra -Werror` são quase iguais, mas não idênticos.

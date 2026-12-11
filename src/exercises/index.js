@@ -24,6 +24,8 @@ export const exercises = [...level1, ...level2, ...level3, ...level4]
   .map((e) => ({
     ...e,
     original: subjects[e.id] ?? null,
+    // guard: grademe checks heap use (src/guard.js) when the subject allows malloc or free
+    guard: /\b(malloc|free)\b/.test(e.allowed),
     stepsEn: stepsEn[e.id]?.map(([title, body]) => ({ title, body })) ?? null,
   }));
 export const byId = Object.fromEntries(exercises.map((e) => [e.id, e]));

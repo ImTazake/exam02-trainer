@@ -14,7 +14,12 @@ import { exercises, byId, LEVELS } from './exercises/index.js';
 import { Shell } from './shell.js';
 import { onCompilerProgress, warmUp } from './toolchain.js';
 import { t, lang, setLang, onLangChange, LANGS } from './i18n.js';
-import { Exam, EXAM_MS, PENALTY_MIN, POINTS, formatClock, formatDuration } from './exam.js';
+import { Exam, EXAM_MS, PENALTY_MIN, POINTS, formatClock, formatDuration, examHistory } from './exam.js';
+
+// Reference solutions (src/solutions/*.c), shown in practice mode once the exercise has passed.
+const SOLUTIONS = Object.fromEntries(Object.entries(
+  import.meta.glob('./solutions/*.c', { query: '?raw', import: 'default', eager: true }),
+).map(([path, code]) => [path.match(/([^/]+)\.c$/)[1], code]));
 
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -154,8 +159,31 @@ function announce(text) {
 
 // ---------- training ----------
 function trainingGraded(ex, ok) {
-  if (ok) { store.set(`done:${ex.id}`, true); renderSelect(); }
+  if (!ok) {
+    store.set(`fails:${ex.id}`, store.get(`fails:${ex.id}`, 0) + 1);
+    return;
+  }
+  const first = !store.get(`done:${ex.id}`);
+  store.set(`done:${ex.id}`, true);
+  renderSelect();
+  if (first && SOLUTIONS[ex.id]) {
+    shell.println(`${ANSI.cyan}${t('term.solution')}${ANSI.reset}`);
+    if (sideMode === 'subject') renderSide();
+  }
 }
+
+/** A random exercise of a level: ones not passed yet and ones failed often come up more. */
+function pickRandom(level, avoid) {
+  const pool = exercises.filter((e) => e.level === level && e.id !== avoid);
+  const weight = (e) => (store.get(`done:${e.id}`) ? 1 : 3) + Math.min(store.get(`fails:${e.id}`, 0), 5);
+  let r = Math.random() * pool.reduce((sum, e) => sum + weight(e), 0);
+  for (const e of pool) if ((r -= weight(e)) < 0) return e.id;
+  return pool.at(-1).id;
+}
+
+$('#random').onclick = () => {
+  location.hash = `${sideMode === 'learn' ? 'aprender' : 'treino'}/${pickRandom(trainEx.level, trainEx.id)}`;
+};
 
 function renderSelect() {
   const sel = $('#exercise');
@@ -203,12 +231,18 @@ function subjectHtml(ex) {
     <details class="summary"><summary>${t('summary')}</summary>${ex.subject}</details>`;
 }
 
+function solutionHtml(ex) {
+  if (!SOLUTIONS[ex.id] || !store.get(`done:${ex.id}`)) return '';
+  return `<details class="solution"><summary>${t('solution.title')}</summary>
+    <p class="meta">${t('solution.note')}</p><pre>${escapeHtml(SOLUTIONS[ex.id])}</pre></details>`;
+}
+
 const meta = (ex) => `<div class="meta">${t('meta', ex.level, ex.file, ex.allowed)}</div>`;
 
 function renderTrainingSide(side) {
   const ex = trainEx;
   if (sideMode === 'subject') {
-    side.innerHTML = `<h1>${ex.id}</h1>${meta(ex)}${subjectHtml(ex)}`;
+    side.innerHTML = `<h1>${ex.id}</h1>${meta(ex)}${subjectHtml(ex)}${solutionHtml(ex)}`;
     return;
   }
   const steps = lang === 'en' && ex.stepsEn ? ex.stepsEn : ex.steps;
@@ -443,7 +477,8 @@ function renderHome() {
     const list = exercises.filter((e) => e.level === level);
     const n = list.filter((e) => store.get(`done:${e.id}`)).length;
     const chips = list.map((e) => `<a class="chip ${store.get(`done:${e.id}`) ? 'done' : ''}" href="#treino/${e.id}">${e.id}</a>`).join('');
-    return `<div class="level"><div class="level-head"><h3>${t('level', level)}</h3><span>${n} / ${list.length}</span></div>
+    return `<div class="level"><div class="level-head"><h3>${t('level', level)}</h3>
+      <button class="link" data-pick="${level}">${t('home.pick')}</button><span class="count">${n} / ${list.length}</span></div>
       <div class="bar"><i style="width:${(100 * n) / list.length}%"></i></div><div class="chips">${chips}</div></div>`;
   }).join('');
 
@@ -489,9 +524,79 @@ function renderHome() {
         ${levels}
       </section>
 
+      ${reviewHtml()}
+      ${historyHtml()}
+
+      <section class="data">
+        <h2>${t('home.data')}</h2>
+        <p class="meta">${t('home.dataText')}</p>
+        <div class="hero-buttons">
+          <button class="btn" id="export">${t('home.export')}</button>
+          <button class="btn" id="import">${t('home.import')}</button>
+          <input type="file" id="import-file" accept="application/json,.json" hidden />
+        </div>
+      </section>
+
       <footer class="home-foot">${t('home.foot')}</footer>
     </div>`;
 }
+
+/** Exercises failed most often, in practice and in exams. */
+function reviewHtml() {
+  const fails = Object.fromEntries(exercises.map((e) => [e.id, store.get(`fails:${e.id}`, 0)]));
+  for (const exam of examHistory()) for (const e of exam.log) if (fails[e.id] !== undefined) fails[e.id] += e.fails;
+  const top = exercises.filter((e) => fails[e.id] > 0).sort((a, b) => fails[b.id] - fails[a.id]).slice(0, 10);
+  if (!top.length) return '';
+  const chips = top.map((e) => `<a class="chip ${store.get(`done:${e.id}`) ? 'done' : ''}" href="#treino/${e.id}">${e.id} <small>${t('home.fails', fails[e.id])}</small></a>`).join('');
+  return `<section class="review"><h2>${t('home.review')}</h2><p class="meta">${t('home.reviewText')}</p><div class="chips">${chips}</div></section>`;
+}
+
+function historyHtml() {
+  const list = examHistory();
+  if (!list.length) return '';
+  const date = (ms) => new Date(ms).toLocaleString(lang === 'pt' ? 'pt-PT' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
+  const rows = list.slice(0, 20).map((x) => `<tr>
+    <td>${date(x.at)}</td><td><b>${x.points}</b> / ${POINTS * LEVELS.length}</td><td>${formatDuration(x.usedMs)}</td>
+    <td>${x.log.map((e) => `<span class="${e.passed ? 'ok' : 'ko'}">${e.passed ? '✓' : '✗'} ${e.id}</span>`).join(' · ')}</td></tr>`).join('');
+  const best = Math.max(...list.map((x) => x.points));
+  return `<section class="history"><div class="progress-head"><h2>${t('home.history')}</h2>
+    <span>${t('home.historySummary', list.length, best)}</span></div>
+    <div class="table-wrap"><table class="report"><tr>${t('home.historyCols').map((c) => `<th>${c}</th>`).join('')}</tr>${rows}</table></div></section>`;
+}
+
+// ---------- export / import ----------
+const OUR_KEY = /^(app|current|vim|lang|exam|examHistory)$|^(code|examcode|done|fails):/;
+
+function exportProgress() {
+  const data = {};
+  for (const k of Object.keys(localStorage)) if (OUR_KEY.test(k)) data[k] = localStorage.getItem(k);
+  const blob = new Blob([JSON.stringify({ app: 'exam02-trainer', version: 1, exportedAt: new Date().toISOString(), data }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `exam02-progresso-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function importProgress(file) {
+  let parsed;
+  try { parsed = JSON.parse(await file.text()); } catch { parsed = null; }
+  if (parsed?.app !== 'exam02-trainer' || typeof parsed.data !== 'object') { alert(t('alert.importBad')); return; }
+  if (!confirm(t('confirm.import'))) return;
+  for (const k of Object.keys(localStorage)) if (OUR_KEY.test(k)) localStorage.removeItem(k);
+  for (const [k, v] of Object.entries(parsed.data)) if (OUR_KEY.test(k) && typeof v === 'string') localStorage.setItem(k, v);
+  location.reload();
+}
+
+$('#home').addEventListener('click', (e) => {
+  const pick = e.target.closest('[data-pick]');
+  if (pick) location.hash = `treino/${pickRandom(Number(pick.dataset.pick))}`;
+  else if (e.target.closest('#export')) exportProgress();
+  else if (e.target.closest('#import')) $('#import-file').click();
+});
+$('#home').addEventListener('change', (e) => {
+  if (e.target.id === 'import-file' && e.target.files[0]) importProgress(e.target.files[0]);
+});
 
 // ---------- language ----------
 function renderStaticText() {
@@ -501,6 +606,8 @@ function renderStaticText() {
   $('#vim').title = t('btn.vim.title');
   $('#reset').textContent = t('btn.reset');
   $('#reset').title = t('btn.reset.title');
+  $('#random').textContent = t('btn.random');
+  $('#random').title = t('btn.random.title');
   document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
 }
 document.querySelectorAll('.lang button').forEach((b) => { b.onclick = () => setLang(b.dataset.lang); });
@@ -528,6 +635,11 @@ onCompilerProgress((pct) => { compilerPct = pct; renderStatus(); });
 renderStatus();
 warmUp().then(() => { compilerPct = 100; renderStatus(); });
 renderStaticText();
+
+// Keep the site and the compiler in the browser (see src/sw.template.js). Only in the built site.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
 
 route();
 checkClock();

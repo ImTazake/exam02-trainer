@@ -84,6 +84,7 @@ char\t**ft_split(char *str)
 }
 `,
     testMain: `#include <stdio.h>
+#include <stdlib.h>
 char **ft_split(char *str);
 int main(int argc, char **argv)
 {
@@ -97,9 +98,11 @@ int main(int argc, char **argv)
     while (tab[i])
     {
         printf("[%s]\\n", tab[i]);
+        free(tab[i]);
         i++;
     }
     printf("NULL\\n");
+    free(tab);
     return (0);
 }
 `,
@@ -470,7 +473,9 @@ int main(int argc, char **argv)
     while (list)
     {
         printf("[%s]", (char *)list->data);
+        node = list;
         list = list->next;
+        free(node);
     }
     printf(" NULL\\n");
     return (0);

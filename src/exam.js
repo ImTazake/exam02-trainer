@@ -14,6 +14,24 @@ export const PENALTY_MIN = [2, 4, 8, 15]; // 1st, 2nd, 3rd, 4th+ failure on the 
 export const POINTS = 25;
 
 const KEY = 'exam';
+const HISTORY_KEY = 'examHistory';
+
+/** Finished exams, newest first: { at, points, reason, usedMs, penaltyMs, log: [{ id, level, fails, passed }] }. */
+export function examHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) ?? []; } catch { return []; }
+}
+
+function addToHistory(st) {
+  const entry = {
+    at: st.finished.at,
+    points: st.points,
+    reason: st.finished.reason,
+    usedMs: st.finished.at - st.startedAt,
+    penaltyMs: st.penaltyMs,
+    log: st.log.map((e) => ({ id: e.id, level: e.level, fails: e.fails, passed: !!e.passedAt })),
+  };
+  localStorage.setItem(HISTORY_KEY, JSON.stringify([entry, ...examHistory()].slice(0, 100)));
+}
 
 function pick(level, avoid) {
   const pool = byLevel(level).filter((e) => e.id !== avoid);
@@ -85,6 +103,7 @@ export class Exam {
     if (this.state.finished) return;
     this.state.finished = { at: Date.now(), reason };
     this.save();
+    addToHistory(this.state);
   }
 
   clear() {

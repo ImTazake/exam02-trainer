@@ -1,2 +1,0 @@
-#include <unistd.h>
-int main(int c,char**v){unsigned int o=0;if(c==1){write(1,"options: abcdefghijklmnopqrstuvwxyz\n",36);return 0;}for(int i=1;i<c;i++){if(v[i][0]!='-')continue;for(int j=1;v[i][j];j++){char x=v[i][j];if(x<'a'||x>'z'){write(1,"Invalid Option\n",15);return 0;}if(x=='h'){write(1,"options: abcdefghijklmnopqrstuvwxyz\n",36);return 0;}o|=1u<<(x-'a');}}for(int b=31;b>=0;b--){write(1,(o>>b)&1?"1":"0",1);if(b&&b%8==0)write(1," ",1);}write(1,"\n",1);return 0;}

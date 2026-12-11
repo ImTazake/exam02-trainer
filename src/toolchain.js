@@ -64,14 +64,14 @@ export function run(wasm, args, { onOutput = () => {}, timeoutMs = 3000 } = {}) 
   return { promise, kill: () => end({ status: 'killed' }) };
 }
 
-/** Run and collect all stdout as a string. */
+/** Run and collect stdout and stderr as strings. */
 export async function runCollect(wasm, args, timeoutMs = 3000) {
-  const dec = new TextDecoder();
-  let stdout = '';
+  const dec = [new TextDecoder(), new TextDecoder()];
+  const text = ['', ''];
   const { promise } = run(wasm, args, {
     timeoutMs,
-    onOutput: (fd, bytes) => { if (fd === 1) stdout += dec.decode(bytes, { stream: true }); },
+    onOutput: (fd, bytes) => { if (fd === 1 || fd === 2) text[fd - 1] += dec[fd - 1].decode(bytes, { stream: true }); },
   });
   const result = await promise;
-  return { ...result, stdout };
+  return { ...result, stdout: text[0], stderr: text[1] };
 }

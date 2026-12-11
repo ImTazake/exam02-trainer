@@ -147,3 +147,16 @@ a.feature:hover { border-color: var(--accent); }
 .lang { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .lang button { background: var(--bg); color: var(--muted); border: none; padding: 3px 8px; cursor: pointer; font: 600 11.5px var(--font); }
 .lang button.active { background: var(--line); color: var(--text); }
+
+/* random pick, review, history, data, solution */
+button.link { background: none; border: none; color: var(--accent); cursor: pointer; font: 12px var(--font); padding: 0 4px; }
+button.link:hover { text-decoration: underline; }
+.level-head { gap: 10px; }
+.level-head .count { margin-left: auto; }
+.chip small { color: #f0883e; margin-left: 4px; }
+.review, .history, .data { margin-top: 34px; }
+.review h2, .data h2 { margin: 0 0 4px; font-size: 20px; }
+.history .report td:last-child { white-space: normal; font-family: var(--mono); font-size: 11.5px; }
+details.solution { margin: 16px 0; }
+details.solution summary { cursor: pointer; color: var(--accent); }
+details.solution pre { tab-size: 4; font-size: 12px; }

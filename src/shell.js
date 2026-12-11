@@ -4,6 +4,11 @@
 
 import { compile, run, runCollect } from './toolchain.js';
 import { t } from './i18n.js';
+import { GUARD_H, GUARD_C, readGuard } from './guard.js';
+import { randomTests } from './exercises/random.js';
+
+// Random tests added to the fixed ones on every grademe (see exercises/random.js).
+const RANDOM_TESTS = 15;
 import { toLP64 } from './lp64.js';
 
 const C = {
@@ -375,8 +380,11 @@ export class Shell {
     if (blocked) { this.println(blocked); return 1; }
     const { files, exercise } = this.workspace();
     const strict = !!this.strict?.();
+    const fixed = exercise.tests.length;
+    const tests = [...exercise.tests, ...randomTests(exercise.id, (Date.now() ^ (Math.random() * 2 ** 32)) >>> 0, RANDOM_TESTS)];
+    let leak = null;
     const finish = (ok, passed) => {
-      const total = exercise.tests.length;
+      const total = tests.length;
       if (strict) this.println(ok ? `${C.green}${C.bold}>>>>>>>>>> SUCCESS <<<<<<<<<<${C.reset}` : `${C.red}${C.bold}>>>>>>>>>> FAILURE <<<<<<<<<<${C.reset}`);
       else this.println(ok
         ? `${C.green}${C.bold}SUCCESS${C.reset} — ${t('sh.okTests', passed, total)}`
@@ -397,8 +405,15 @@ export class Shell {
       src['__grade_main.c'] = exercise.testMain;
       inputs.push('__grade_main.c');
     }
+    const guardFlags = [];
+    if (exercise.guard) {
+      src['__guard.h'] = GUARD_H;
+      src['__guard.c'] = GUARD_C;
+      guardFlags.push('-include', '__guard.h');
+      inputs.push('__guard.c');
+    }
     this.write(`${C.dim}${t('sh.compilingWith', EXAM_FLAGS.join(' '))}${C.reset}`);
-    const r = await compile(['clang', ...EXAM_FLAGS, ...GCC_COMPAT, ...inputs, '-o', '__grade'], src);
+    const r = await compile(['clang', ...EXAM_FLAGS, ...GCC_COMPAT, ...guardFlags, ...inputs, '-o', '__grade'], src);
     this.write('\r\x1b[K');
     if (r.code !== 0 || !r.produced.__grade) {
       this.write(r.stderr);
@@ -408,26 +423,36 @@ export class Shell {
     const wasm = r.produced.__grade;
     let passed = 0;
     if (strict) this.write(`${C.dim}${t('sh.running')}${C.reset}`);
-    for (const [i, args] of exercise.tests.entries()) {
+    for (const [i, args] of tests.entries()) {
       const expected = exercise.ref(args);
       const res = await runCollect(wasm, [exercise.id, ...args], 3000);
       let problem = null;
       if (res.status === 'timeout') problem = t('sh.slow');
       else if (res.status === 'crash') problem = crashText(res.message);
-      else if (res.stdout !== expected) problem = t('sh.diffOut');
+      else {
+        const heap = readGuard(res.stderr);
+        if (heap.error) problem = t(`sh.heap.${heap.error.kind}`, heap.error.size);
+        else if (res.stdout !== expected) problem = t('sh.diffOut');
+        if (heap.leak && !leak) leak = { ...heap.leak, args };
+      }
       if (problem) {
         if (!strict) {
-          this.println(`${C.red}✗ ${t('sh.test', i + 1)}${C.reset}: ${problem}`);
+          this.println(`${C.red}✗ ${t('sh.test', i + 1)}${i >= fixed ? ` ${t('sh.random')}` : ''}${C.reset}: ${problem}`);
           this.println(`  ${t('sh.args')} ${showArgs(args)}`);
-          if (res.status === 'exit') this.showDiff(expected, res.stdout);
+          if (res.status === 'exit' && problem === t('sh.diffOut')) this.showDiff(expected, res.stdout);
         }
         break;
       }
       passed++;
-      if (!strict) this.println(`${C.green}✓${C.reset} ${t('sh.test', i + 1)} ${C.dim}${showArgs(args)}${C.reset}`);
+      if (!strict) this.println(`${C.green}✓${C.reset} ${t('sh.test', i + 1)}${i >= fixed ? ` ${t('sh.random')}` : ''} ${C.dim}${showArgs(args)}${C.reset}`);
+    }
+    // Leaks do not fail the exercise (the exam does not check them), but practice mode points them out.
+    if (leak && !strict) {
+      this.println(`${C.yellow}⚠ ${t('sh.leak', leak.bytes, leak.blocks)}${C.reset}`);
+      this.println(`  ${t('sh.args')} ${showArgs(leak.args)}`);
     }
     if (strict) this.write('\r\x1b[K');
-    return finish(passed === exercise.tests.length, passed);
+    return finish(passed === tests.length, passed);
   }
 
   /** Show expected vs. obtained (as cat -e), around the first line that differs. */
