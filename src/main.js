@@ -1006,7 +1006,7 @@ $('#home').addEventListener('change', (e) => {
 function renderStaticText() {
   $('a.brand').title = t('nav.home');
   document.querySelectorAll('.sw').forEach((b) => { b.textContent = t(b.dataset.app === 'exam' ? 'nav.exam' : 'nav.train'); });
-  document.querySelectorAll('.tab').forEach((b) => { b.innerHTML = `${b.dataset.mode === 'learn' ? icon('bulb', 13) : ''}${t(`tab.${b.dataset.mode}`)}`; });
+  document.querySelectorAll('.tab').forEach((b) => { b.innerHTML = b.dataset.mode === 'learn' ? `${icon('bulb', 15)}<span class="full">${t('tab.learn')}</span><span class="short">${t('tab.learnShort')}</span>` : t(`tab.${b.dataset.mode}`); });
   $('#vim').title = t('btn.vim.title');
   $('#reset').innerHTML = `${icon('reset', 13)}<span>${t('btn.reset')}</span>`;
   $('#reset').title = t('btn.reset.title');
