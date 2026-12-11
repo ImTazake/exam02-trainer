@@ -1,0 +1,433 @@
+// A small simulated shell on top of xterm.js.
+// It knows a handful of commands; gcc/cc/clang call clang compiled to WebAssembly,
+// and ./program runs the result in a Web Worker.
+
+import { compile, run, runCollect } from './toolchain.js';
+
+const C = {
+  reset: '\x1b[0m', bold: '\x1b[1m', dim: '\x1b[2m',
+  red: '\x1b[31m', green: '\x1b[32m', yellow: '\x1b[33m', blue: '\x1b[34m', cyan: '\x1b[36m',
+};
+const EXAM_FLAGS = ['-Wall', '-Wextra', '-Werror'];
+const COMMANDS = ['help', 'ls', 'cat', 'pwd', 'clear', 'echo', 'rm', 'gcc', 'cc', 'clang', 'grademe', 'subject'];
+
+/** Split a command line into words and operators, honouring quotes like bash. */
+export function tokenize(line) {
+  const tokens = [];
+  let cur = null;
+  let i = 0;
+  const push = () => { if (cur !== null) tokens.push({ word: cur }); cur = null; };
+  while (i < line.length) {
+    const c = line[i];
+    if (c === ' ' || c === '\t') { push(); i++; continue; }
+    if (c === '&' && line[i + 1] === '&') { push(); tokens.push({ op: '&&' }); i += 2; continue; }
+    if (c === '|') { push(); tokens.push({ op: '|' }); i++; continue; }
+    if (c === ';') { push(); tokens.push({ op: ';' }); i++; continue; }
+    cur ??= '';
+    if (c === "'") {
+      const end = line.indexOf("'", i + 1);
+      if (end < 0) throw new Error('aspas simples por fechar');
+      cur += line.slice(i + 1, end);
+      i = end + 1;
+    } else if (c === '"') {
+      i++;
+      while (i < line.length && line[i] !== '"') {
+        if (line[i] === '\\' && i + 1 < line.length && '"\\$`'.includes(line[i + 1])) i++;
+        cur += line[i++];
+      }
+      if (i >= line.length) throw new Error('aspas duplas por fechar');
+      i++;
+    } else if (c === '\\' && i + 1 < line.length) {
+      cur += line[i + 1];
+      i += 2;
+    } else {
+      cur += c;
+      i++;
+    }
+  }
+  push();
+  return tokens;
+}
+
+/** Bytes as `cat -e` (GNU) would show them. */
+export function catE(text) {
+  const bytes = typeof text === 'string' ? new TextEncoder().encode(text) : text;
+  let s = '';
+  for (let b of bytes) {
+    if (b === 10) { s += '$\n'; continue; }
+    if (b >= 128) { s += 'M-'; b -= 128; }
+    if (b === 9) s += '^I';
+    else if (b < 32) s += '^' + String.fromCharCode(b + 64);
+    else if (b === 127) s += '^?';
+    else s += String.fromCharCode(b);
+  }
+  return s;
+}
+
+function showArgs(args) {
+  if (!args.length) return '(sem argumentos)';
+  return args.map((a) => `"${a.replace(/\t/g, '\\t')}"`).join(' ');
+}
+
+function crashText(message) {
+  if (/out of bounds/i.test(message)) return 'Segmentation fault (acesso a memória inválida)';
+  if (/unreachable/i.test(message)) return 'Abort (o programa terminou de forma anormal)';
+  if (/call stack/i.test(message)) return 'Segmentation fault (recursão infinita?)';
+  return `crash: ${message}`;
+}
+
+export class Shell {
+  /**
+   * @param term   xterm Terminal
+   * @param opts.workspace()  -> { files: Map<name, {data, exec}>, exercise }
+   * @param opts.onGrade(exercise, passed)
+   */
+  constructor(term, { workspace, onGrade }) {
+    this.term = term;
+    this.workspace = workspace;
+    this.onGrade = onGrade;
+    this.buffer = '';
+    this.cursor = 0;
+    this.history = [];
+    this.histIndex = 0;
+    this.busy = false;
+    this.killCurrent = null;
+    term.onData((d) => this.input(d));
+  }
+
+  get cwd() { return `~/rendu/${this.workspace().exercise.id}`; }
+  get promptText() { return `${C.green}student${C.reset}:${C.blue}${this.cwd}${C.reset}$ `; }
+  get promptLen() { return `student:${this.cwd}$ `.length; }
+
+  write(s) { this.term.write(s); }
+  println(s = '') { this.term.write(s + '\n'); }
+
+  prompt() {
+    this.buffer = '';
+    this.cursor = 0;
+    this.write(this.promptText);
+  }
+
+  redraw() {
+    this.write('\r\x1b[K' + this.promptText + this.buffer);
+    const back = this.buffer.length - this.cursor;
+    if (back > 0) this.write(`\x1b[${back}D`);
+  }
+
+  /** Type a command as if the user did, then run it. */
+  typeAndRun(line) {
+    if (this.busy) return;
+    this.buffer = line;
+    this.cursor = line.length;
+    this.redraw();
+    this.input('\r');
+  }
+
+  input(data) {
+    if (this.busy) {
+      if (data === '\x03') { this.write('^C'); this.killCurrent?.(); }
+      return;
+    }
+    // Pasted text: handle line by line.
+    if (data.length > 1 && !data.startsWith('\x1b')) {
+      for (const ch of data.replace(/\r\n/g, '\r')) this.input(ch);
+      return;
+    }
+    switch (data) {
+      case '\r': return this.submit();
+      case '\x7f':
+        if (this.cursor > 0) {
+          this.buffer = this.buffer.slice(0, this.cursor - 1) + this.buffer.slice(this.cursor);
+          this.cursor--;
+          this.redraw();
+        }
+        return;
+      case '\x03': this.println('^C'); return this.prompt();
+      case '\x0c': this.term.clear(); return this.redraw();
+      case '\t': return this.complete();
+      case '\x1b[A': return this.historyMove(-1);
+      case '\x1b[B': return this.historyMove(1);
+      case '\x1b[D': if (this.cursor > 0) { this.cursor--; this.write(data); } return;
+      case '\x1b[C': if (this.cursor < this.buffer.length) { this.cursor++; this.write(data); } return;
+      case '\x1b[H': case '\x01': this.cursor = 0; return this.redraw();
+      case '\x1b[F': case '\x05': this.cursor = this.buffer.length; return this.redraw();
+      default:
+        if (data.length === 1 && data >= ' ') {
+          this.buffer = this.buffer.slice(0, this.cursor) + data + this.buffer.slice(this.cursor);
+          this.cursor++;
+          this.redraw();
+        }
+    }
+  }
+
+  historyMove(dir) {
+    if (!this.history.length) return;
+    this.histIndex = Math.max(0, Math.min(this.history.length, this.histIndex + dir));
+    this.buffer = this.history[this.histIndex] ?? '';
+    this.cursor = this.buffer.length;
+    this.redraw();
+  }
+
+  complete() {
+    const before = this.buffer.slice(0, this.cursor);
+    const m = before.match(/(\S*)$/);
+    const prefix = m[1];
+    const isFirst = before.trim() === prefix;
+    const names = [...this.workspace().files.keys()];
+    const pool = isFirst
+      ? [...COMMANDS, ...names.filter((n) => this.workspace().files.get(n).exec).map((n) => './' + n)]
+      : names;
+    const hits = pool.filter((n) => n.startsWith(prefix));
+    if (hits.length === 1) {
+      const add = hits[0].slice(prefix.length) + ' ';
+      this.buffer = before + add + this.buffer.slice(this.cursor);
+      this.cursor += add.length;
+      this.redraw();
+    } else if (hits.length > 1) {
+      this.println();
+      this.println(hits.join('  '));
+      this.redraw();
+    }
+  }
+
+  async submit() {
+    const line = this.buffer;
+    this.println();
+    if (line.trim()) {
+      this.history.push(line);
+      this.histIndex = this.history.length;
+    }
+    this.busy = true;
+    try {
+      await this.execLine(line);
+    } catch (e) {
+      this.println(`${C.red}bash: ${e.message}${C.reset}`);
+    }
+    this.busy = false;
+    this.killCurrent = null;
+    this.prompt();
+  }
+
+  async execLine(line) {
+    const tokens = tokenize(line);
+    // Split into commands joined by && or ;
+    let cmd = [];
+    const chain = [];
+    for (const t of tokens) {
+      if (t.op === '&&' || t.op === ';') { chain.push({ cmd, op: t.op }); cmd = []; } else cmd.push(t);
+    }
+    chain.push({ cmd, op: null });
+    let prevOk = true;
+    let prevOp = null;
+    for (const { cmd: c, op } of chain) {
+      if (prevOp === '&&' && !prevOk) break;
+      if (c.length) prevOk = (await this.execPipeline(c)) === 0;
+      prevOp = op;
+    }
+  }
+
+  async execPipeline(tokens) {
+    const parts = [[]];
+    for (const t of tokens) {
+      if (t.op === '|') parts.push([]);
+      else parts[parts.length - 1].push(t.word);
+    }
+    if (parts.some((p) => !p.length)) throw new Error('erro de sintaxe perto de `|`');
+    if (parts.length > 2) throw new Error('só é suportado um pipe (ex.: ./a.out "abc" | cat -e)');
+    let filter = null;
+    if (parts.length === 2) {
+      const [name, ...rest] = parts[1];
+      if (name !== 'cat' || rest.some((f) => f !== '-e')) {
+        throw new Error('nos pipes só é suportado `| cat` ou `| cat -e`');
+      }
+      filter = rest.includes('-e') ? 'cat-e' : 'cat';
+    }
+    return this.execCommand(parts[0], filter);
+  }
+
+  out(text, filter) {
+    this.write(filter === 'cat-e' ? catE(text) : text);
+  }
+
+  async execCommand([name, ...args], filter) {
+    const { files, exercise } = this.workspace();
+    switch (name) {
+      case 'help':
+        this.out([
+          `${C.bold}Comandos disponíveis${C.reset}`,
+          '  gcc -Wall -Wextra -Werror ficheiro.c   compila (gera a.out)',
+          '  ./a.out "arg1" "arg2"                 corre o programa (Ctrl+C para parar)',
+          '  ./a.out "abc" | cat -e                mostra $ no fim de cada linha',
+          '  grademe                               corrige o exercício atual',
+          '  ls, cat [-e] ficheiro, rm, pwd, echo, clear, subject',
+          '',
+          'O código escreve-se no editor; o ficheiro é guardado automaticamente.',
+          'Tab completa nomes, ↑/↓ percorre o histórico.',
+          '',
+        ].join('\n'), filter);
+        return 0;
+      case 'clear':
+        this.term.clear();
+        return 0;
+      case 'pwd':
+        this.out(`/home/student/rendu/${exercise.id}\n`, filter);
+        return 0;
+      case 'echo': {
+        const n = args[0] === '-n';
+        this.out(args.slice(n ? 1 : 0).join(' ') + (n ? '' : '\n'), filter);
+        return 0;
+      }
+      case 'ls': {
+        const names = [...files.keys()].sort();
+        const fmt = names.map((n) => (files.get(n).exec ? `${C.green}${C.bold}${n}${C.reset}` : n));
+        if (names.length) this.out(fmt.join('  ') + '\n', filter);
+        return 0;
+      }
+      case 'cat': {
+        const e = args.includes('-e');
+        let status = 0;
+        for (const f of args.filter((a) => a !== '-e')) {
+          const file = files.get(f);
+          if (!file) { this.println(`cat: ${f}: No such file or directory`); status = 1; continue; }
+          if (file.exec) { this.println(`cat: ${f}: ficheiro binário (WebAssembly)`); continue; }
+          this.out(e || filter === 'cat-e' ? catE(file.data) : file.data, null);
+        }
+        return status;
+      }
+      case 'rm': {
+        for (const f of args.filter((a) => !a.startsWith('-'))) {
+          if (f === exercise.file) { this.println(`rm: ${f}: este ficheiro é o do editor, não pode ser apagado`); return 1; }
+          if (!files.delete(f)) { this.println(`rm: ${f}: No such file or directory`); return 1; }
+        }
+        return 0;
+      }
+      case 'subject':
+        this.println('O enunciado está no painel da esquerda.');
+        return 0;
+      case 'vim': case 'vi': case 'nano': case 'emacs':
+        this.println(`Usa o editor acima do terminal (liga o modo vim no botão "vim").`);
+        return 0;
+      case 'gcc': case 'cc': case 'clang':
+        return this.gcc(args);
+      case 'grademe':
+        return this.grademe();
+      case 'cd':
+        this.println('cd: neste ambiente trabalhas sempre no diretório do exercício.');
+        return 1;
+      default:
+        if (name.startsWith('./')) return this.runProgram(name.slice(2), args, filter);
+        this.println(`bash: ${name}: command not found`);
+        return 127;
+    }
+  }
+
+  sources() {
+    const src = {};
+    for (const [n, f] of this.workspace().files) if (!f.exec) src[n] = f.data;
+    return src;
+  }
+
+  async gcc(args) {
+    if (!args.length) { this.println('clang: error: no input files'); return 1; }
+    for (const a of args) {
+      if (a.endsWith('.c') && !this.workspace().files.has(a)) {
+        this.println(`clang: error: no such file or directory: '${a}'`);
+        return 1;
+      }
+    }
+    this.write(`${C.dim}a compilar...${C.reset}`);
+    const r = await compile(['clang', ...args], this.sources());
+    this.write('\r\x1b[K');
+    if (r.stderr) this.write(r.stderr);
+    if (r.code !== 0) return r.code;
+    for (const [name, data] of Object.entries(r.produced)) {
+      this.workspace().files.set(name, { data, exec: true });
+    }
+    return 0;
+  }
+
+  async runProgram(name, args, filter) {
+    const file = this.workspace().files.get(name);
+    if (!file) { this.println(`bash: ./${name}: No such file or directory`); return 127; }
+    if (!file.exec) { this.println(`bash: ./${name}: Permission denied`); return 126; }
+    const { promise, kill } = run(file.data, [name, ...args], {
+      timeoutMs: 5000,
+      onOutput: (fd, bytes) => this.write(filter === 'cat-e' && fd === 1 ? catE(bytes) : bytes),
+    });
+    this.killCurrent = kill;
+    const r = await promise;
+    if (r.status === 'timeout') { this.println(`\n${C.yellow}Programa parado ao fim de 5 s (ciclo infinito?)${C.reset}`); return 124; }
+    if (r.status === 'killed') { this.println(); return 130; }
+    if (r.status === 'crash') { this.println(`\n${C.red}${crashText(r.message)}${C.reset}`); return 139; }
+    return r.code;
+  }
+
+  async grademe() {
+    const { files, exercise } = this.workspace();
+    this.println(`${C.bold}== grademe: ${exercise.id} ==${C.reset}`);
+    const src = { [exercise.file]: files.get(exercise.file).data };
+    const inputs = [exercise.file];
+    if (exercise.kind === 'function') {
+      if (/\bmain\s*\(/.test(src[exercise.file])) {
+        this.println(`${C.red}FAIL${C.reset}: o ficheiro não deve ter uma função main.`);
+        this.onGrade?.(exercise, false);
+        return 1;
+      }
+      src['__grade_main.c'] = exercise.testMain;
+      inputs.push('__grade_main.c');
+    }
+    this.write(`${C.dim}a compilar com ${EXAM_FLAGS.join(' ')}...${C.reset}`);
+    const r = await compile(['clang', ...EXAM_FLAGS, ...inputs, '-o', '__grade'], src);
+    this.write('\r\x1b[K');
+    if (r.code !== 0 || !r.produced.__grade) {
+      this.write(r.stderr);
+      this.println(`${C.red}FAIL${C.reset}: não compila.`);
+      this.onGrade?.(exercise, false);
+      return 1;
+    }
+    const wasm = r.produced.__grade;
+    let passed = 0;
+    for (const [i, args] of exercise.tests.entries()) {
+      const expected = exercise.ref(args);
+      const res = await runCollect(wasm, [exercise.id, ...args], 3000);
+      let problem = null;
+      if (res.status === 'timeout') problem = 'demorou demasiado (ciclo infinito?)';
+      else if (res.status === 'crash') problem = crashText(res.message);
+      else if (res.stdout !== expected) problem = 'saída diferente';
+      if (problem) {
+        this.println(`${C.red}✗ teste ${i + 1}${C.reset}: ${problem}`);
+        this.println(`  argumentos: ${showArgs(args)}`);
+        if (res.status === 'exit') this.showDiff(expected, res.stdout);
+        break;
+      }
+      passed++;
+      this.println(`${C.green}✓${C.reset} teste ${i + 1} ${C.dim}${showArgs(args)}${C.reset}`);
+    }
+    const ok = passed === exercise.tests.length;
+    this.onGrade?.(exercise, ok);
+    this.println(ok
+      ? `${C.green}${C.bold}SUCCESS${C.reset} — ${passed}/${exercise.tests.length} testes`
+      : `${C.red}${C.bold}FAILURE${C.reset} — passou ${passed}/${exercise.tests.length}`);
+    return ok ? 0 : 1;
+  }
+
+  /** Show expected vs. obtained (as cat -e), around the first line that differs. */
+  showDiff(expected, got) {
+    const exp = catE(expected).split('\n');
+    const out = catE(got).split('\n');
+    let first = 0;
+    while (first < exp.length && exp[first] === out[first]) first++;
+    const from = Math.max(0, first - 2);
+    const to = first + 3;
+    const slice = (lines) => {
+      const part = lines.slice(from, to).filter((l, i, a) => i < a.length - 1 || l !== '');
+      const body = part.length ? part.map((l) => `    ${l}`).join('\n') + '\n' : '    (nada)\n';
+      return (from > 0 ? '    ...\n' : '') + body + (lines.length > to ? '    ...\n' : '');
+    };
+    this.println(`  primeira diferença na linha ${first + 1}`);
+    this.println(`  ${C.green}esperado${C.reset} (cat -e):`);
+    this.write(slice(exp));
+    this.println(`  ${C.red}obtido${C.reset} (cat -e):`);
+    this.write(slice(out));
+  }
+}

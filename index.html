@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exam Rank 02 — treino</title>
+</head>
+<body>
+  <header>
+    <div class="brand">Exam Rank 02 <span>treino</span></div>
+    <select id="exercise"></select>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-mode="subject">Enunciado</button>
+      <button class="tab" data-mode="learn">Aprender passo a passo</button>
+    </div>
+    <div id="status" class="status"></div>
+  </header>
+  <main>
+    <section id="side" class="side"></section>
+    <section class="work">
+      <div class="toolbar">
+        <span id="filename" class="filename"></span>
+        <span class="spacer"></span>
+        <button id="vim" class="btn ghost" title="Atalhos do vim no editor">vim: off</button>
+        <button id="reset" class="btn ghost" title="Repor o código inicial">repor</button>
+        <button id="grade" class="btn primary">grademe</button>
+      </div>
+      <div id="editor" class="editor"></div>
+      <div class="term-wrap"><div id="terminal"></div></div>
+    </section>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
