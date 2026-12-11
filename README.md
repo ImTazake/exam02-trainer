@@ -71,6 +71,7 @@ O enunciado original junta-se com `python3 tools/add-subject.py <id> <ficheiro.t
 ## Limitações
 
 - Não há valgrind. O `grademe` apanha escritas para lá do fim de blocos do `malloc` (só nos exercícios que o permitem), mas escrever fora de um array na stack não dá segfault (só acessos fora da memória toda).
+- Em WebAssembly o endereço 0 é memória normal, por isso o código é compilado com `-fsanitize=null -fsanitize-trap=null`: usar um ponteiro NULL dá `Segmentation fault`, como no exame. Só se apanha o acesso ao próprio NULL (`*p`, `p->x`); `p[5]` com `p` NULL não é apanhado.
 - O compilador gera WebAssembly de 32 bits. Para se comportar como o Linux de 64 bits do exame, o código é reescrito antes de compilar: `long` passa a `long long` e `%ld` a `%lld` (`src/lp64.js`). Os ponteiros e o `size_t` continuam a ter 4 bytes.
 - O aviso `-Wdeprecated-non-prototype` do clang está desligado, porque o gcc do exame aceita `int (*cmp)()` (usado no `ft_list_remove_if`).
 - O compilador é o clang, não o gcc: os avisos de `-Wall -Wextra -Werror` são quase iguais, mas não idênticos.

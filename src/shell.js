@@ -20,6 +20,10 @@ const C = {
 const EXAM_FLAGS = ['-Wall', '-Wextra', '-Werror'];
 // gcc (used in the exam) accepts old-style `int (*cmp)()` calls under -Werror; recent clang does not.
 const GCC_COMPAT = ['-Wno-deprecated-non-prototype'];
+// In WebAssembly address 0 is ordinary memory, so *p with p == NULL would just work. On the exam's
+// Linux it is a segmentation fault: make clang check every dereference for NULL and trap
+// (the trap is reported as a segfault, see crashText).
+const NULL_CHECK = ['-fsanitize=null', '-fsanitize-trap=null'];
 const COMMANDS = ['help', 'ls', 'cat', 'cd', 'pwd', 'clear', 'echo', 'rm', 'gcc', 'cc', 'clang', 'grademe', 'examshell'];
 
 /** Split a command line into words and operators, honouring quotes like bash. */
@@ -82,7 +86,7 @@ function showArgs(args) {
 
 function crashText(message) {
   if (/out of bounds/i.test(message)) return t('sh.segv');
-  if (/unreachable/i.test(message)) return t('sh.abort');
+  if (/unreachable/i.test(message)) return t('sh.null'); // the NULL check (or abort(), which the subjects do not allow)
   if (/call stack/i.test(message)) return t('sh.stack');
   return `crash: ${message}`;
 }
@@ -445,7 +449,7 @@ export class Shell {
       }
     }
     this.write(`${C.dim}${t('sh.compiling')}${C.reset}`);
-    const r = await compile(['clang', ...args, ...GCC_COMPAT], this.sources());
+    const r = await compile(['clang', ...args, ...GCC_COMPAT, ...NULL_CHECK], this.sources());
     this.write('\r\x1b[K');
     if (r.stderr) this.write(r.stderr);
     if (r.code !== 0) return r.code;
@@ -524,7 +528,7 @@ export class Shell {
       inputs.push('__guard.c');
     }
     this.write(`${C.dim}${t('sh.compilingWith', EXAM_FLAGS.join(' '))}${C.reset}`);
-    const r = await compile(['clang', ...EXAM_FLAGS, ...GCC_COMPAT, ...guardFlags, ...inputs, '-o', '__grade'], src);
+    const r = await compile(['clang', ...EXAM_FLAGS, ...GCC_COMPAT, ...NULL_CHECK, ...guardFlags, ...inputs, '-o', '__grade'], src);
     this.write('\r\x1b[K');
     if (r.code !== 0 || !r.produced.__grade) {
       this.write(r.stderr);

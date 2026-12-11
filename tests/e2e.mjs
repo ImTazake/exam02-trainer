@@ -111,6 +111,15 @@ await test('treino: uma solução errada falha, com dica e trace', async (newPag
   assert(await p.isVisible('#trace-dialog[open] .trace-cols'), 'o trace não abriu');
 });
 
+await test('treino: escrever num ponteiro NULL dá segmentation fault, como no exame', async (newPage) => {
+  const p = await newPage();
+  await open(p, '#treino/first_word');
+  await compilerReady(p);
+  await setCode(p, '#include <unistd.h>\nint main(void)\n{\n    char *p = 0;\n\n    *p = 1;\n    write(1, "\\n", 1);\n    return (0);\n}\n');
+  const out = await grade(p);
+  assert(/Segmentation fault/.test(out), `esperava um segfault:\n${out}`);
+});
+
 await test('exame: o terminal diz o modo e o exame começa', async (newPage) => {
   const p = await newPage();
   await open(p, '#exame');
