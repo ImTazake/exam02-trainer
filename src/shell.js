@@ -444,6 +444,18 @@ export class Shell {
     return src;
   }
 
+  /**
+   * Checks the code again with the flags of the last compile (gcc or grademe), without
+   * building or printing anything: the editor calls it after edits to refresh its error marks.
+   * Resolves the compiler messages, or null when there is nothing to repeat for this exercise.
+   */
+  async recheck() {
+    const last = this.lastCheck;
+    if (!last || last.files !== this.workspace().files) return null; // another exercise or mode since
+    const r = await compile([...last.args, '-fsyntax-only'], { ...last.extra, ...this.sources() });
+    return r.stderr || '';
+  }
+
   async gcc(args) {
     if (!args.length) { this.println('clang: error: no input files'); return 1; }
     for (const a of args) {
@@ -453,7 +465,9 @@ export class Shell {
       }
     }
     this.write(`${C.dim}${t('sh.compiling')}${C.reset}`);
-    const r = await compile(['clang', ...args, ...GCC_COMPAT, ...NULL_CHECK], this.sources());
+    const cargs = ['clang', ...args, ...GCC_COMPAT, ...NULL_CHECK];
+    this.lastCheck = { files: this.workspace().files, args: cargs, extra: {} };
+    const r = await compile(cargs, this.sources());
     this.write('\r\x1b[K');
     this.onCompile?.(r.stderr || '');
     if (r.stderr) this.write(r.stderr);
@@ -534,7 +548,9 @@ export class Shell {
       inputs.push('__guard.c');
     }
     this.write(`${C.dim}${t('sh.compilingWith', EXAM_FLAGS.join(' '))}${C.reset}`);
-    const r = await compile(['clang', ...EXAM_FLAGS, ...GCC_COMPAT, ...NULL_CHECK, ...guardFlags, ...inputs, '-o', '__grade'], src);
+    const cargs = ['clang', ...EXAM_FLAGS, ...GCC_COMPAT, ...NULL_CHECK, ...guardFlags, ...inputs, '-o', '__grade'];
+    this.lastCheck = { files, args: cargs, extra: src };
+    const r = await compile(cargs, src);
     this.write('\r\x1b[K');
     this.onCompile?.(r.stderr || '');
     if (r.code !== 0 || !r.produced.__grade) {

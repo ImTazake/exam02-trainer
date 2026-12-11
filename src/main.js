@@ -146,9 +146,12 @@ const editor = new EditorView({
       }),
       EditorState.languageData.of(() => [{ indentOnInput: /^\s*(?:\{|\}|else)$/ }]),
       lintGutter(),
+      // an error mark goes away as soon as its line is edited (in the same transaction, so
+      // the other marks keep their place however fast the edits come)
+      EditorState.transactionExtender.of(dropEditedDiagnostics),
       EditorView.updateListener.of((u) => {
         if (!u.docChanged || loading) return;
-        if (diagnosticCount(u.state)) dropEditedDiagnostics(u);
+        if (diagLive) scheduleRecheck();
         const ex = currentExercise();
         if (ex.lobby) return;
         const code = u.state.doc.toString();
@@ -161,6 +164,7 @@ const editor = new EditorView({
 
 function loadEditor(text, locked) {
   loading = true;
+  stopRecheck();
   editor.dispatch(setDiagnostics(editor.state, []));
   editor.dispatch({
     changes: { from: 0, to: editor.state.doc.length, insert: text },
@@ -1330,17 +1334,43 @@ function showDiagnostics(stderr) {
     });
   }
   editor.dispatch(setDiagnostics(editor.state, found));
+  diagLive = found.length > 0;
 }
-function dropEditedDiagnostics(u) {
+function dropEditedDiagnostics(tr) {
+  if (!tr.docChanged || !diagnosticCount(tr.startState)) return null;
+  const doc = tr.newDoc;
   const edited = new Set();
-  u.changes.iterChangedRanges((fromA, toA, fromB, toB) => {
-    for (let n = u.state.doc.lineAt(fromB).number; n <= u.state.doc.lineAt(toB).number; n++) edited.add(n);
+  tr.changes.iterChangedRanges((fromA, toA, fromB, toB) => {
+    for (let n = doc.lineAt(fromB).number; n <= doc.lineAt(toB).number; n++) edited.add(n);
   });
-  const keep = [];
-  forEachDiagnostic(u.state, (d, from, to) => {
-    if (!edited.has(u.state.doc.lineAt(from).number)) keep.push({ ...d, from, to });
+  const all = [];
+  forEachDiagnostic(tr.startState, (d, from, to) => {
+    const a = tr.changes.mapPos(from, 1);
+    all.push({ ...d, from: a, to: Math.max(a, tr.changes.mapPos(to, -1)) });
   });
-  if (keep.length < diagnosticCount(u.state)) queueMicrotask(() => editor.dispatch(setDiagnostics(editor.state, keep)));
+  const keep = all.filter((d) => !edited.has(doc.lineAt(d.from).number));
+  if (keep.length === all.length) return null;
+  // the field already exists (there were marks), so this is just the effect, read in the new document
+  return { effects: setDiagnostics(tr.startState, keep).effects };
+}
+
+// While the last compile found problems, the code is checked again (quietly, with the same
+// flags) each time you stop typing, so marks for errors you fixed elsewhere go away and new
+// ones show up, without having to run gcc again.
+let diagLive = false;
+let recheckTimer = 0;
+function scheduleRecheck() {
+  clearTimeout(recheckTimer);
+  recheckTimer = setTimeout(async () => {
+    const doc = editor.state.doc;
+    const stderr = await shell.recheck();
+    // edited again meanwhile: that edit scheduled its own check
+    if (stderr !== null && editor.state.doc === doc) showDiagnostics(stderr);
+  }, 600);
+}
+function stopRecheck() {
+  diagLive = false;
+  clearTimeout(recheckTimer);
 }
 
 // ---------- formatting ----------

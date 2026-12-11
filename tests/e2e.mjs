@@ -197,6 +197,32 @@ await test('erros de compilação aparecem na linha certa do editor', async (new
   assert((await p.textContent('.cm-diagnostic')).includes("undeclared function 'foo'"), 'a mensagem não aparece');
 });
 
+await test('erros de compilação: corrigir noutra linha tira a marca, sem a mudar de sítio', async (newPage) => {
+  const p = await newPage();
+  await open(p, '#treino/rot_13');
+  await compilerReady(p);
+  await setCode(p, '#include <unistd.h>\n\nint\tmain(int argc, char **argv)\n{\n\twhile (argv[1][i])\n\t{\n\t\tc = argv[1][i];\n\t\twrite(1, &c, 1);\n\t}\n\twrite(1, "\\n", 1);\n}\n');
+  await grade(p);
+  const lines = async (sel) => p.$$eval(sel, (els) => els.map((e) => e.closest('.cm-line').textContent.trim()));
+  const before = await lines('.cm-lintRange-error');
+  assert(before.some((l) => l.startsWith('while')) && before.some((l) => l.startsWith('c =')), `marcas: ${JSON.stringify(before)}`);
+  // declare i and c at the top of main: the lines with the marks are not touched
+  await p.click('.cm-line >> nth=3');
+  await p.keyboard.press('End');
+  await p.keyboard.press('Enter');
+  await p.keyboard.insertText('int\ti;');
+  await p.keyboard.press('Enter');
+  await p.keyboard.insertText('char\tc;');
+  // the marks still there sit on their own line while the check runs
+  const during = await lines('.cm-lintRange-error');
+  assert(during.every((l) => /i\]|c =|c, 1|argc/.test(l)), `marcas fora do sítio: ${JSON.stringify(during)}`);
+  // after a pause the code is checked again: the "undeclared" marks go; what is left is
+  // argc (unused) and i on the while line (used before it gets a value), both errors with -Werror
+  await p.waitForFunction(() => ![...document.querySelectorAll('.cm-lintRange-error')].some((e) => e.textContent === 'c'), null, { timeout: 15000 });
+  const after = await p.$$eval('.cm-lintRange-error', (els) => els.map((e) => `${e.textContent}@${e.closest('.cm-line').textContent.trim()}`));
+  assert(JSON.stringify(after) === '["argc@int\\tmain(int argc, char **argv)","i@while (argv[1][i])"]', `marcas: ${JSON.stringify(after)}`);
+});
+
 await test('página inicial: a atividade conta os dias seguidos e desenha o mapa', async (newPage) => {
   const p = await newPage({ viewport: { width: 1300, height: 900 } });
   await p.addInitScript(() => {
