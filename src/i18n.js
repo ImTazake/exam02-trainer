@@ -163,6 +163,7 @@ const D = {
     'home.exam.go': 'Fazer um exame',
     'home.progress': 'O teu progresso',
     'home.progressCount': (done, n) => `<b>${done}</b> de ${n} exercícios passados no treino`,
+    'home.legal': 'Projeto não oficial, feito por um aluno, sem ligação à 42. Os enunciados originais pertencem à 42.',
     'home.foot': 'O compilador (clang) corre no teu browser; o primeiro carregamento demora um pouco. O progresso e o código ficam guardados neste browser.',
 
     // shell.js
@@ -396,6 +397,7 @@ const D = {
     'home.exam.go': 'Take an exam',
     'home.progress': 'Your progress',
     'home.progressCount': (done, n) => `<b>${done}</b> of ${n} exercises passed in practice`,
+    'home.legal': 'An unofficial project made by a student, not affiliated with 42. The original subjects belong to 42.',
     'home.foot': 'The compiler (clang) runs in your browser; the first load takes a little while. Your progress and code are saved in this browser.',
 
     'sh.quote1': 'unclosed single quote',

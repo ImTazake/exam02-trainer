@@ -930,6 +930,7 @@ hello$
       </section>
 
       <footer class="home-foot">${icon('wifiOff', 14)}${t('home.foot')}</footer>
+      <p class="home-legal">${t('home.legal')}</p>
     </div>`;
 }
 

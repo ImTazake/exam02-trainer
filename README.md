@@ -2,6 +2,8 @@
 
 Site estático para treinar os exercícios do Exam Rank 02: enunciado, editor, terminal no browser, modo "aprender passo a passo" e modo exame.
 
+> Projeto não oficial, feito por um aluno, sem ligação à 42. Os enunciados originais (`src/exercises/subjects.js`) pertencem à 42; as traduções, explicações e soluções foram escritas para este projeto.
+
 Online: https://imtazake.github.io/exam02-trainer/
 
 **Página inicial:** apresenta o site e mostra o progresso por nível (os exercícios passados no treino). Os endereços são `#treino/<id>`, `#aprender/<id>` e `#exame`, por isso dá para partilhar o link de um exercício.
