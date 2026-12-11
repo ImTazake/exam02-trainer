@@ -357,6 +357,32 @@ details.solution > summary { color: var(--accent); }
 .step ul, .step ol { padding-left: 22px; }
 .step li { margin: 4px 0; }
 .step li::marker { color: var(--accent); }
+
+/* quick quiz after the last step */
+.steps-nav .dot.quiz-dot { background: color-mix(in srgb, var(--warn) 35%, var(--line)); }
+.steps-nav .dot.quiz-dot.on { background: var(--warn); }
+.step.quiz .kicker { color: var(--warn); display: flex; align-items: center; gap: 6px; }
+.step.quiz .meta { margin-bottom: 14px; }
+.quiz-q { padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.quiz-text { margin: 0 0 10px !important; }
+.quiz-opts { display: grid; gap: 6px; }
+.quiz-opt {
+  display: flex; align-items: flex-start; gap: 8px; width: 100%; text-align: left;
+  padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg);
+  color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.45; cursor: pointer;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); }
+.quiz-opt:disabled { cursor: default; }
+.quiz-opt .quiz-mark { flex: none; width: 14px; height: 1.45em; display: inline-flex; align-items: center; }
+.quiz-opt.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, var(--bg)); }
+.quiz-opt.right .quiz-mark { color: var(--ok); }
+.quiz-opt.wrong { border-color: var(--ko); background: color-mix(in srgb, var(--ko) 10%, var(--bg)); }
+.quiz-opt.wrong .quiz-mark { color: var(--ko); }
+.quiz-opt.dim { opacity: 0.55; }
+.quiz-why { margin: 10px 0 0 !important; padding: 8px 12px; border-left: 3px solid var(--ok); background: var(--bg); border-radius: 0 6px 6px 0; font-size: 13.5px; }
+.quiz-why.wrong { border-left-color: var(--ko); }
+.quiz-result { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 6px; padding: 10px 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-weight: 600; }
+.quiz-result.right { border-color: var(--ok); }
 .step table.walk { border-collapse: collapse; margin: 6px 0 12px; font: 13px var(--mono); }
 .step table.walk th { color: var(--muted); font: 600 11.5px var(--font); text-align: left; letter-spacing: 0.04em; text-transform: uppercase; }
 .step table.walk th, .step table.walk td { padding: 5px 14px 5px 10px; border-bottom: 1px solid var(--line-soft); }

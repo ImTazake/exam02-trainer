@@ -142,6 +142,28 @@ await test('aprender: os passos carregam e o último leva ao próximo exercício
   assert(!(await p.$('#ex-timer')), 'há cronómetro no modo aprender');
 });
 
+await test('aprender: o teste rápido no fim corrige as respostas e explica', async (newPage) => {
+  const p = await newPage();
+  await open(p, '#aprender/do_op');
+  await p.waitForSelector('.step h2');
+  while (await p.$('#next')) await p.click('#next');
+  await p.waitForSelector('.step.quiz');
+  assert((await p.$$('.quiz-q')).length === 2, 'o teste não tem 2 perguntas');
+  // first question: a wrong answer; second: the right one (data-o="0" is the right one in the data)
+  await p.click('.quiz-q[data-q="0"] .quiz-opt:not([data-o="0"])');
+  assert(await p.isVisible('.quiz-q[data-q="0"] .quiz-opt.wrong'), 'a resposta errada não foi marcada');
+  assert(await p.isVisible('.quiz-q[data-q="0"] .quiz-opt.right'), 'a resposta certa não foi mostrada');
+  assert(await p.isVisible('.quiz-q[data-q="0"] .quiz-why.wrong'), 'sem explicação');
+  await p.click('.quiz-q[data-q="1"] .quiz-opt[data-o="0"]');
+  assert((await p.textContent('.quiz-result')).includes('1 de 2'), 'resultado errado');
+  await p.click('.lang button[data-lang="en"]');
+  await p.waitForTimeout(200);
+  assert((await p.textContent('.quiz-result')).includes('1 of 2'), 'as respostas perderam-se ao mudar de idioma');
+  await p.click('#quiz-again');
+  assert(!(await p.$('.quiz-opt:disabled')), 'repetir não limpou as respostas');
+  assert(await p.isVisible('#next-exercise'), 'sem botão de próximo exercício no teste');
+});
+
 await test('inglês: interface e passos mudam de idioma', async (newPage) => {
   const p = await newPage();
   await open(p, '#aprender/ft_itoa');

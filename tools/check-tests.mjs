@@ -21,6 +21,12 @@ for (const ex of exercises) {
     console.log(`FAIL L${ex.level} ${ex.id}: ${ex.steps.length} passos em PT, ${ex.stepsEn?.length ?? 0} em EN`);
     bad++;
   }
+  // every exercise has a quick quiz, with the same questions (and number of options) in PT and EN
+  const shape = (q) => q?.map((x) => x.options.length).join(',') ?? '';
+  if (!ex.quiz?.length || shape(ex.quiz) !== shape(ex.quizEn) || ex.quiz.some((x) => x.options.length < 2)) {
+    console.log(`FAIL L${ex.level} ${ex.id}: o teste rápido (quiz.pt.js / quiz.en.js) falta ou não bate certo`);
+    bad++;
+  }
   // the Portuguese subject must keep every example line ($> ...) of the original
   const examples = (s) => (s ?? '').split('\n').filter((l) => l.startsWith('$>'));
   if (ex.original && (!ex.originalPt || examples(ex.original).some((l) => !examples(ex.originalPt).includes(l)))) {

@@ -687,25 +687,81 @@ function renderTrainingSide(side) {
     return;
   }
   const steps = lang === 'en' && ex.stepsEn ? ex.stepsEn : ex.steps;
-  const s = steps[step];
+  const quiz = lang === 'en' && ex.quizEn ? ex.quizEn : ex.quiz;
+  // the quick quiz is one more "step" after the last one
+  const total = steps.length + (quiz?.length ? 1 : 0);
+  if (step >= total) step = total - 1;
+  const onQuiz = step === steps.length;
   const nextEx = nextSuggestion();
+  const isLast = step === total - 1;
   side.innerHTML = `
     ${exHead(ex, { showDone: true })}
-    <div class="steps-nav">${steps.map((_, i) => `<span class="dot ${i <= step ? 'on' : ''}"></span>`).join('')}</div>
-    <div class="step">
+    <div class="steps-nav">${Array.from({ length: total }, (_, i) => `<span class="dot ${i <= step ? 'on' : ''} ${i === steps.length ? 'quiz-dot' : ''}"></span>`).join('')}</div>
+    ${onQuiz ? quizHtml(ex, quiz) : `<div class="step">
       <div class="kicker">${t('step.kicker', step + 1, steps.length)}</div>
-      <h2>${s.title}</h2>
-      ${s.body}
-    </div>
+      <h2>${steps[step].title}</h2>
+      ${steps[step].body}
+    </div>`}
     <div class="step-buttons">
       <button class="btn" id="prev" ${step === 0 ? 'disabled' : ''}>${t('step.prev')}</button>
-      ${step < steps.length - 1
-        ? `<button class="btn primary" id="next">${t('step.next')}</button>`
+      ${!isLast
+        ? `<button class="btn primary" id="next">${step === steps.length - 1 ? t('quiz.go') : t('step.next')}</button>`
         : nextEx ? `<button class="btn primary" id="next-exercise" title="${t('btn.next.title', nextEx.id)}">${t('step.nextEx', nextEx.id)}</button>` : ''}
     </div>`;
   $('#prev').onclick = () => { step--; renderSide(); };
   if ($('#next')) $('#next').onclick = () => { step++; renderSide(); };
   if ($('#next-exercise')) $('#next-exercise').onclick = () => { location.hash = `aprender/${nextEx.id}`; };
+  side.querySelectorAll('.quiz-opt').forEach((b) => {
+    b.onclick = () => {
+      quizState.picked[+b.dataset.q] = +b.dataset.o;
+      renderSide();
+      side.querySelector(`.quiz-q[data-q="${b.dataset.q}"] .quiz-why`)?.scrollIntoView({ block: 'nearest' });
+    };
+  });
+  const again = $('#quiz-again');
+  if (again) again.onclick = () => { quizState = null; renderSide(); };
+}
+
+// Quick quiz: the options come in a random order (the right one is the first in the data),
+// kept while the person stays on the exercise, so changing language does not move them.
+let quizState = null; // { id, order: [[option index, ...], ...], picked: [option index or undefined, ...] }
+function shuffled(n) {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function quizHtml(ex, quiz) {
+  if (quizState?.id !== ex.id) quizState = { id: ex.id, order: quiz.map((q) => shuffled(q.options.length)), picked: [] };
+  const { order, picked } = quizState;
+  const answered = picked.filter((p) => p !== undefined).length;
+  const right = picked.filter((p) => p === 0).length;
+  const questions = quiz.map((q, qi) => {
+    const done = picked[qi] !== undefined;
+    const opts = order[qi].map((oi) => {
+      const cls = !done ? '' : oi === 0 ? 'right' : oi === picked[qi] ? 'wrong' : 'dim';
+      const mark = !done ? '' : oi === 0 ? icon('check', 14) : oi === picked[qi] ? icon('x', 14) : '';
+      return `<button class="quiz-opt ${cls}" data-q="${qi}" data-o="${oi}" ${done ? 'disabled' : ''}><span class="quiz-mark">${mark}</span><span>${q.options[oi]}</span></button>`;
+    }).join('');
+    return `<div class="quiz-q" data-q="${qi}">
+      <p class="quiz-text"><b>${qi + 1}.</b> ${q.q}</p>
+      <div class="quiz-opts">${opts}</div>
+      ${done ? `<p class="quiz-why ${picked[qi] === 0 ? 'right' : 'wrong'}"><b>${picked[qi] === 0 ? t('quiz.right') : t('quiz.wrong')}</b> ${q.why}</p>` : ''}
+    </div>`;
+  }).join('');
+  const result = answered === quiz.length
+    ? `<div class="quiz-result ${right === quiz.length ? 'right' : ''}">${t('quiz.score', right, quiz.length)}
+        <button class="btn small" id="quiz-again">${t('quiz.again')}</button></div>`
+    : '';
+  return `<div class="step quiz">
+      <div class="kicker">${icon('bulb', 13)} ${t('quiz.kicker')}</div>
+      <h2>${t('quiz.title')}</h2>
+      <p class="meta">${t('quiz.sub')}</p>
+      ${questions}
+      ${result}
+    </div>`;
 }
 
 // ---------- exam ----------

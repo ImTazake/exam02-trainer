@@ -63,6 +63,14 @@ const D = {
     'step.next': 'próximo passo →',
     'step.nextEx': (id) => `próximo: ${id} →`,
     'step.loading': 'A carregar os passos…',
+    'quiz.go': 'teste rápido →',
+    'quiz.kicker': 'Teste rápido',
+    'quiz.title': 'Percebeste?',
+    'quiz.sub': 'Duas perguntas antes de tentares sozinho. Não conta para nada.',
+    'quiz.right': 'Certo.',
+    'quiz.wrong': 'Não é bem isso.',
+    'quiz.score': (r, n) => (r === n ? `${r} de ${n} certas. Estás pronto para o escrever.` : `${r} de ${n} certas. Revê o passo que falhou antes de escrever.`),
+    'quiz.again': 'repetir',
 
     // terminal announcements (main.js)
     'term.banner': [
@@ -320,6 +328,14 @@ const D = {
     'step.next': 'next step →',
     'step.nextEx': (id) => `next: ${id} →`,
     'step.loading': 'Loading the steps…',
+    'quiz.go': 'quick quiz →',
+    'quiz.kicker': 'Quick quiz',
+    'quiz.title': 'Got it?',
+    'quiz.sub': "Two questions before you try it on your own. It doesn't count for anything.",
+    'quiz.right': 'Right.',
+    'quiz.wrong': 'Not quite.',
+    'quiz.score': (r, n) => (r === n ? `${r} of ${n} right. You're ready to write it.` : `${r} of ${n} right. Go over the step you missed before writing it.`),
+    'quiz.again': 'try again',
 
     'term.banner': [
       '\x1b[1mExam Rank 02\x1b[0m',

@@ -21,7 +21,8 @@ import subjectsPt from './subjects.pt.js';
 // original: the exam's own subject text, when we have it (see tools/add-subject.py).
 // originalPt: its Portuguese translation (subjects.pt.js), with the same examples.
 // steps / stepsEn: the "learn step by step" steps, in Portuguese (steps.pt.js) and English (steps.en.js).
-//   They are loaded only when needed: call loadSteps() first (until then both are null).
+// quiz / quizEn: the quick quiz shown after the last step (quiz.pt.js, quiz.en.js).
+//   They are all loaded only when needed: call loadSteps() first (until then they are null).
 export const exercises = [...level1, ...level2, ...level3, ...level4]
   .map((e) => ({
     ...e,
@@ -31,16 +32,24 @@ export const exercises = [...level1, ...level2, ...level3, ...level4]
     guard: /\b(malloc|free)\b/.test(e.allowed),
     steps: null,
     stepsEn: null,
+    quiz: null,
+    quizEn: null,
   }));
 
 let stepsPromise = null;
 /** Loads the steps of every exercise (a separate file, so the first page load stays small). */
 export function loadSteps() {
-  stepsPromise ??= Promise.all([import('./steps.pt.js'), import('./steps.en.js')]).then(([pt, en]) => {
+  stepsPromise ??= Promise.all([
+    import('./steps.pt.js'), import('./steps.en.js'), import('./quiz.pt.js'), import('./quiz.en.js'),
+  ]).then(([pt, en, qpt, qen]) => {
     const toSteps = (list) => list?.map(([title, body]) => ({ title, body })) ?? null;
+    // quiz: the first option is the right one; the page shuffles them
+    const toQuiz = (list) => list?.map(([q, options, why]) => ({ q, options, why })) ?? null;
     for (const e of exercises) {
       e.steps = toSteps(pt.default[e.id]) ?? [];
       e.stepsEn = toSteps(en.default[e.id]);
+      e.quiz = toQuiz(qpt.default[e.id]);
+      e.quizEn = toQuiz(qen.default[e.id]);
     }
   });
   return stepsPromise;
