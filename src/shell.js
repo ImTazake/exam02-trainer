@@ -99,17 +99,19 @@ export class Shell {
    * @param opts.strict()    true in exam mode: grademe hides the test details
    * @param opts.canGrade()  a message if grademe is not allowed right now, else null
    * @param opts.status()    lines describing the exam/practice state, for `examshell`
+   * @param opts.onCompile(stderr)  called after every compile (gcc and grademe), '' when clean
    * @param opts.beforeGrade()  called when grademe starts (the editor re-indents the code)
    * @param opts.onTrace(trace)  stores the trace of a failed grademe, returns its file name
    * @param opts.traces()    the stored traces: [{ name, text }]
    */
-  constructor(term, { workspace, onGrade, strict, canGrade, beforeGrade, status, onTrace, traces }) {
+  constructor(term, { workspace, onGrade, strict, canGrade, beforeGrade, onCompile, status, onTrace, traces }) {
     this.term = term;
     this.workspace = workspace;
     this.onGrade = onGrade;
     this.strict = strict;
     this.canGrade = canGrade;
     this.beforeGrade = beforeGrade;
+    this.onCompile = onCompile;
     this.status = status;
     this.onTrace = onTrace;
     this.traces = traces;
@@ -453,6 +455,7 @@ export class Shell {
     this.write(`${C.dim}${t('sh.compiling')}${C.reset}`);
     const r = await compile(['clang', ...args, ...GCC_COMPAT, ...NULL_CHECK], this.sources());
     this.write('\r\x1b[K');
+    this.onCompile?.(r.stderr || '');
     if (r.stderr) this.write(r.stderr);
     if (r.code !== 0) return r.code;
     for (const [name, data] of Object.entries(r.produced)) {
@@ -533,6 +536,7 @@ export class Shell {
     this.write(`${C.dim}${t('sh.compilingWith', EXAM_FLAGS.join(' '))}${C.reset}`);
     const r = await compile(['clang', ...EXAM_FLAGS, ...GCC_COMPAT, ...NULL_CHECK, ...guardFlags, ...inputs, '-o', '__grade'], src);
     this.write('\r\x1b[K');
+    this.onCompile?.(r.stderr || '');
     if (r.code !== 0 || !r.produced.__grade) {
       this.write(r.stderr);
       this.println(`${C.red}✗${C.reset} ${t('sh.noCompile')}`);

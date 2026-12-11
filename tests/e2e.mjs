@@ -162,6 +162,19 @@ await test('enunciados: no computador o texto é igual ao original (58)', async 
   }
 });
 
+await test('erros de compilação aparecem na linha certa do editor', async (newPage) => {
+  const p = await newPage();
+  await open(p, '#treino/first_word');
+  await compilerReady(p);
+  await setCode(p, 'int\tmain(void)\n{\n\tfoo();\n\treturn (0)\n}\n');
+  await grade(p);
+  const marks = await p.$$eval('.cm-lintRange-error', (els) => els.map((e) => e.textContent));
+  assert(JSON.stringify(marks) === '["foo",")"]', `marcas: ${JSON.stringify(marks)}`);
+  await p.hover('.cm-lintRange-error >> nth=0');
+  await p.waitForSelector('.cm-diagnostic', { timeout: 5000 });
+  assert((await p.textContent('.cm-diagnostic')).includes("undeclared function 'foo'"), 'a mensagem não aparece');
+});
+
 await test('grademe indenta o código antes de corrigir', async (newPage) => {
   const p = await newPage();
   await open(p, '#treino/first_word');

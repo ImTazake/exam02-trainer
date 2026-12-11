@@ -13,6 +13,7 @@ import { EditorState, Compartment, Prec } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
 import { indentWithTab, indentMore, indentLess, insertNewlineAndIndent } from '@codemirror/commands';
 import { cpp } from '@codemirror/lang-cpp';
+import { setDiagnostics, lintGutter, forEachDiagnostic, diagnosticCount } from '@codemirror/lint';
 import { oneDark } from '@codemirror/theme-one-dark';
 
 import { exercises, byId, LEVELS, loadSteps } from './exercises/index.js';
@@ -127,9 +128,11 @@ const editor = new EditorView({
       EditorState.tabSize.of(4),
       // phone keyboards send Enter as text input, not as a key: indent the new line there too
       EditorView.inputHandler.of((view, from, to, text) => (text === '\n' ? insertNewlineAndIndent(view) : false)),
-      indentUnit.of('\t'), // Tab and auto-indent insert a real tab, 4 columns wide (as the Norm and vim at the exam)
+      indentUnit.of('\t'),
+      lintGutter(), // Tab and auto-indent insert a real tab, 4 columns wide (as the Norm and vim at the exam)
       EditorView.updateListener.of((u) => {
         if (!u.docChanged || loading) return;
+        if (diagnosticCount(u.state)) dropEditedDiagnostics(u);
         const ex = currentExercise();
         if (ex.lobby) return;
         const code = u.state.doc.toString();
@@ -142,6 +145,7 @@ const editor = new EditorView({
 
 function loadEditor(text, locked) {
   loading = true;
+  editor.dispatch(setDiagnostics(editor.state, []));
   editor.dispatch({
     changes: { from: 0, to: editor.state.doc.length, insert: text },
     effects: readOnly.reconfigure(locked ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []),
@@ -231,6 +235,7 @@ const shell = new Shell(term, {
   onGrade: (ex, ok) => (app === 'exam' ? examGraded(ok) : trainingGraded(ex, ok)),
   status: examshellStatus,
   beforeGrade: () => formatCode(),
+  onCompile: showDiagnostics,
   onTrace: saveTrace,
   traces: () => loadTraces().map((tr) => ({ name: traceName(tr), text: traceText(tr) })),
 });
@@ -1105,6 +1110,44 @@ $('#home').addEventListener('click', (e) => {
 $('#home').addEventListener('change', (e) => {
   if (e.target.id === 'import-file' && e.target.files[0]) importProgress(e.target.files[0]);
 });
+
+// ---------- compiler errors in the editor ----------
+// After each gcc / grademe the compiler's messages about the exercise's file are shown on
+// their lines (underline, a mark in the gutter, the message on hover). Editing a line
+// removes its marks; the next compile replaces them all.
+const DIAG = /^(?:\.\/)?([^\s:]+):(\d+):(\d+): (fatal error|error|warning): (.*)$/;
+function showDiagnostics(stderr) {
+  const ex = currentExercise();
+  if (ex.lobby) return;
+  const doc = editor.state.doc;
+  const found = [];
+  for (const raw of stderr.replace(/\x1b\[[0-9;]*m/g, '').split('\n')) {
+    const m = raw.match(DIAG);
+    if (!m || m[1] !== ex.file || +m[2] < 1 || +m[2] > doc.lines) continue;
+    const line = doc.line(+m[2]);
+    // past the end of the line (a missing ;) marks its last character instead
+    const from = Math.max(Math.min(line.from + +m[3] - 1, line.to - 1), line.from);
+    const word = /^\w+/.exec(line.text.slice(from - line.from))?.[0].length || 1;
+    found.push({
+      from,
+      to: Math.min(from + word, line.to),
+      severity: m[4] === 'warning' ? 'warning' : 'error',
+      message: m[5].replace(/\s*\[-W[^\]]*\]$/, ''),
+    });
+  }
+  editor.dispatch(setDiagnostics(editor.state, found));
+}
+function dropEditedDiagnostics(u) {
+  const edited = new Set();
+  u.changes.iterChangedRanges((fromA, toA, fromB, toB) => {
+    for (let n = u.state.doc.lineAt(fromB).number; n <= u.state.doc.lineAt(toB).number; n++) edited.add(n);
+  });
+  const keep = [];
+  forEachDiagnostic(u.state, (d, from, to) => {
+    if (!edited.has(u.state.doc.lineAt(from).number)) keep.push({ ...d, from, to });
+  });
+  if (keep.length < diagnosticCount(u.state)) queueMicrotask(() => editor.dispatch(setDiagnostics(editor.state, keep)));
+}
 
 // ---------- formatting ----------
 // grademe re-indents the code first (src/reindent.js): only the lines whose indentation
