@@ -147,7 +147,7 @@ const D = {
     'home.train.more': 'Abrir o treino',
     'home.learn.more': 'Começar a aprender',
     // home
-    'home.h1': 'Prepara o <span>Exam Rank 02</span> da 42 no browser',
+    'home.h1': 'Prepara o <span>Exam Rank 02</span> no browser',
     'home.lead': (n) => `Os ${n} exercícios do exame, com os enunciados originais. Escreves o código no editor, compilas no terminal com <code>gcc</code> e corres <code>grademe</code>, tudo no browser, sem instalar nada.`,
     'home.startTrain': 'Começar a treinar',
     'home.continueTrain': 'Continuar a treinar',
@@ -381,7 +381,7 @@ const D = {
     'home.stat.best': 'Best score',
     'home.train.more': 'Open practice',
     'home.learn.more': 'Start learning',
-    'home.h1': 'Get ready for the 42 <span>Exam Rank 02</span> in your browser',
+    'home.h1': 'Get ready for <span>Exam Rank 02</span> in your browser',
     'home.lead': (n) => `All ${n} exam exercises, with the original subjects. Write your code in the editor, compile it in the terminal with <code>gcc</code> and run <code>grademe</code>, all in the browser, with nothing to install.`,
     'home.startTrain': 'Start practising',
     'home.continueTrain': 'Keep practising',
