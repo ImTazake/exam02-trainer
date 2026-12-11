@@ -111,6 +111,11 @@ const D = {
 
     'btn.random': 'aleatório',
     'btn.random.title': 'Outro exercício deste nível, ao calhas (os que ainda não passaste saem mais vezes)',
+    'btn.next': 'próximo',
+    'btn.next.title': (id) => `Próximo exercício que ainda não fizeste: ${id}`,
+    'btn.next.review': (id) => `Já fizeste todos! Próximo para rever: ${id}`,
+    'btn.next.none': 'Já fizeste todos os exercícios e não há nenhum para rever hoje',
+    'term.next': (id) => `Próximo sugerido: \x1b[1m${id}\x1b[0m (botão «próximo» lá em cima).`,
     'term.solution': 'Passaste! Já podes ver uma solução de referência no fim do enunciado.',
     'solution.title': 'Ver uma solução de referência',
     'solution.note': 'Há muitas soluções certas; esta é só uma, escrita ao estilo da Norm da 42.',
@@ -337,6 +342,11 @@ const D = {
 
     'btn.random': 'random',
     'btn.random.title': 'Another exercise of this level, at random (the ones you have not passed come up more often)',
+    'btn.next': 'next',
+    'btn.next.title': (id) => `Next exercise you have not done yet: ${id}`,
+    'btn.next.review': (id) => `You have done them all! Next to review: ${id}`,
+    'btn.next.none': 'You have done every exercise and none is due for review today',
+    'term.next': (id) => `Suggested next: \x1b[1m${id}\x1b[0m (the «next» button at the top).`,
     'term.solution': 'Passed! You can now see a reference solution at the end of the subject.',
     'solution.title': 'See a reference solution',
     'solution.note': 'There are many correct solutions; this is just one, written in the style of the 42 Norm.',

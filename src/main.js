@@ -392,6 +392,8 @@ function trainingGraded(ex, ok) {
   store.set(`done:${ex.id}`, true);
   renderSelect();
   if (first && SOLUTIONS[ex.id]) shell.println(`${ANSI.cyan}${t('term.solution')}${ANSI.reset}`);
+  const next = nextSuggestion(ex);
+  if (next) shell.println(t('term.next', next.id));
   renderSide();
 }
 
@@ -404,11 +406,35 @@ function pickRandom(level, avoid) {
   return pool.at(-1).id;
 }
 
+/**
+ * The suggested next exercise: the first one not passed yet, going on from the current one in its level,
+ * then the following levels, then the earlier ones. With everything passed, one that is due for review.
+ */
+function nextSuggestion(from = trainEx) {
+  const i = exercises.indexOf(from);
+  const order = [...exercises.slice(i + 1), ...exercises.slice(0, i)]
+    .sort((a, b) => rank(a) - rank(b));
+  function rank(e) { return e.level === from.level ? 0 : e.level > from.level ? e.level : 10 + e.level; }
+  return order.find((e) => !store.get(`done:${e.id}`)) ?? order.find((e) => reviewDue(e.id)) ?? null;
+}
+function renderNextButton() {
+  const next = nextSuggestion();
+  const b = $('#next-ex');
+  b.innerHTML = `${icon('arrow', 15)}<span>${t('btn.next')}</span>`;
+  b.disabled = !next;
+  b.title = !next ? t('btn.next.none') : store.get(`done:${next.id}`) ? t('btn.next.review', next.id) : t('btn.next.title', next.id);
+}
+$('#next-ex').onclick = () => {
+  const next = nextSuggestion();
+  if (next) location.hash = `${sideMode === 'learn' ? 'aprender' : 'treino'}/${next.id}`;
+};
+
 $('#random').onclick = () => {
   location.hash = `${sideMode === 'learn' ? 'aprender' : 'treino'}/${pickRandom(trainEx.level, trainEx.id)}`;
 };
 
 function renderSelect() {
+  renderNextButton();
   const sel = $('#exercise');
   sel.innerHTML = '';
   for (const level of LEVELS) {
@@ -922,6 +948,7 @@ function renderStaticText() {
   $('#reset').title = t('btn.reset.title');
   $('#random').innerHTML = `${icon('dice', 15)}<span>${t('btn.random')}</span>`;
   $('#random').title = t('btn.random.title');
+  renderNextButton();
   $('#grade').innerHTML = `${icon('play', 12)}grademe`;
   $('#term-head').innerHTML = `${icon('terminal', 13)}${t('term.title')}<span class="hint">help · gcc · ./a.out · examshell · grademe</span>`;
   renderThemeButton();
