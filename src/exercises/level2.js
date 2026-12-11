@@ -14,17 +14,6 @@ export default [
     starter: PROGRAM_STARTER,
     tests: [['abc'], ['My horse is Amazing.'], [], ['AZaz mM'], ['42 !?'], [''], ['a', 'b']],
     ref: (args) => (args.length === 1 ? mapLetters(args[0], (i) => 25 - i) : '') + '\n',
-    steps: [
-      { title: 'A ideia',
-        body: `<p>A posição de uma letra é <code>c - 'a'</code> (0 a 25). A oposta está na posição <code>25 - posição</code>, ou seja, <code>'z' - (c - 'a')</code>.</p>` },
-      { title: 'Em código',
-        body: `<pre>if (c &gt;= 'a' &amp;&amp; c &lt;= 'z')
-    c = 'z' - (c - 'a');
-else if (c &gt;= 'A' &amp;&amp; c &lt;= 'Z')
-    c = 'Z' - (c - 'A');
-write(1, &amp;c, 1);</pre>
-<p>Verifica: <code>'d'</code> é a posição 3, por isso fica <code>'z' - 3</code> = <code>'w'</code>.</p>` },
-    ],
   },
   {
     id: 'inter',
@@ -48,23 +37,6 @@ $</pre>`,
       for (const c of args[0]) if (args[1].includes(c) && !out.includes(c)) out += c;
       return out + '\n';
     },
-    steps: [
-      { title: 'Perceber o problema',
-        body: `<p>Para cada carácter de <code>s1</code>, escreve-o se (1) existir em <code>s2</code> e (2) ainda não tiver sido escrito.</p>` },
-      { title: 'Uma tabela de "já vistos"',
-        body: `<p>A forma mais simples é um array com uma posição por carácter possível:</p>
-<pre>int seen[256] = {0};</pre>
-<p>Primeiro marca os caracteres de <code>s2</code> com <code>1</code>.</p>
-<pre>while (s2[i])
-    seen[(unsigned char)s2[i++]] = 1;</pre>` },
-      { title: 'Escrever cada um uma vez',
-        body: `<p>Depois percorre <code>s1</code>. Se <code>seen[c] == 1</code>, escreve-o e muda para <code>2</code>, para não o escrever de novo.</p>
-<pre>if (seen[c] == 1)
-{
-    write(1, &amp;s1[i], 1);
-    seen[c] = 2;
-}</pre>` },
-    ],
   },
   {
     id: 'last_word',
@@ -85,21 +57,6 @@ mundo$</pre>`,
       const w = words(args[0]);
       return (w[w.length - 1] ?? '') + '\n';
     },
-    steps: [
-      { title: 'Começar pelo fim',
-        body: `<p>Vai até ao fim da string e anda para trás, saltando os espaços e tabs finais.</p>` },
-      { title: 'Encontrar o início da palavra',
-        body: `<pre>i = len - 1;
-while (i &gt;= 0 &amp;&amp; (s[i] == ' ' || s[i] == '\\t'))
-    i--;
-end = i;
-while (i &gt;= 0 &amp;&amp; s[i] != ' ' &amp;&amp; s[i] != '\\t')
-    i--;
-/* a palavra vai de i + 1 até end */</pre>` },
-      { title: 'Escrever',
-        body: `<pre>write(1, &amp;s[i + 1], end - i);</pre>
-<p>Se a string só tiver espaços, <code>end</code> fica <code>-1</code> e <code>end - i</code> é <code>0</code>: não escreve nada.</p>` },
-    ],
   },
   {
     id: 'ft_atoi',
@@ -133,30 +90,6 @@ int main(int argc, char **argv)
       const n = m[2] ? Number(m[2]) : 0;
       return `${m[1] === '-' ? -n || 0 : n}\n`;
     },
-    steps: [
-      { title: 'Três fases',
-        body: `<ol><li>saltar espaços;</li><li>ler um sinal (no máximo um);</li><li>ler dígitos.</li></ol>` },
-      { title: 'Espaços e sinal',
-        body: `<pre>while (*str == ' ' || (*str &gt;= '\\t' &amp;&amp; *str &lt;= '\\r'))
-    str++;
-sign = 1;
-if (*str == '-' || *str == '+')
-{
-    if (*str == '-')
-        sign = -1;
-    str++;
-}</pre>
-<p><code>'\\t'</code> a <code>'\\r'</code> são os códigos 9 a 13: <code>\\t \\n \\v \\f \\r</code>.</p>` },
-      { title: 'Dígitos',
-        body: `<pre>result = 0;
-while (*str &gt;= '0' &amp;&amp; *str &lt;= '9')
-{
-    result = result * 10 + (*str - '0');
-    str++;
-}
-return (result * sign);</pre>
-<p>Cada novo dígito "empurra" os anteriores uma casa para a esquerda (× 10).</p>` },
-    ],
   },
   {
     id: 'camel_to_snake',
@@ -170,24 +103,6 @@ return (result * sign);</pre>
     starter: PROGRAM_STARTER,
     tests: [['hereIsACamelCaseWord'], ['helloWorld'], [], ['simple'], ['aBC'], [''], ['a', 'b']],
     ref: (args) => (args.length === 1 ? args[0].replace(/[A-Z]/g, (c) => '_' + c.toLowerCase()) : '') + '\n',
-    steps: [
-      { title: 'A ideia',
-        body: `<p>Não precisas de <code>malloc</code>: podes escrever à medida que lês. Cada maiúscula vira duas coisas: um <code>_</code> e a letra em minúscula.</p>` },
-      { title: 'Em código',
-        body: `<pre>while (s[i])
-{
-    if (s[i] &gt;= 'A' &amp;&amp; s[i] &lt;= 'Z')
-    {
-        c = s[i] + 32;
-        write(1, "_", 1);
-        write(1, &amp;c, 1);
-    }
-    else
-        write(1, &amp;s[i], 1);
-    i++;
-}</pre>
-<p>Em ASCII, a minúscula está sempre 32 posições depois da maiúscula.</p>` },
-    ],
   },
   {
     id: 'do_op',
@@ -217,26 +132,6 @@ int\tmain(int argc, char **argv)
       const r = { '+': a + b, '-': a - b, '*': a * b, '/': Math.trunc(a / b), '%': a % b }[args[1]];
       return `${r}\n`;
     },
-    steps: [
-      { title: 'Converter e escolher a operação',
-        body: `<p><code>atoi</code> converte os números; o operador é o primeiro carácter de <code>argv[2]</code>.</p>
-<pre>a = atoi(argv[1]);
-b = atoi(argv[3]);
-op = argv[2][0];</pre>` },
-      { title: 'Calcular e mostrar',
-        body: `<pre>if (op == '+')
-    printf("%d", a + b);
-else if (op == '-')
-    printf("%d", a - b);
-else if (op == '*')
-    printf("%d", a * b);
-else if (op == '/')
-    printf("%d", a / b);
-else if (op == '%')
-    printf("%d", a % b);
-printf("\\n");</pre>
-<p>Em C, a divisão de inteiros corta a parte decimal: <code>-7 / 2</code> dá <code>-3</code>, e <code>-7 % 3</code> dá <code>-1</code>.</p>` },
-    ],
   },
   {
     id: 'ft_strcmp',
@@ -269,16 +164,6 @@ int main(int argc, char **argv)
     tests: [['abc', 'abc'], ['abc', 'abd'], ['abd', 'abc'], ['abc', 'ab'], ['ab', 'abc'], ['', ''], ['', 'a'],
       ['a', ''], ['Hello', 'hello'], ['42', '42 ']],
     ref: ([a, b]) => `${a === b ? 0 : a < b ? -1 : 1}\n`,
-    steps: [
-      { title: 'Avançar enquanto são iguais',
-        body: `<pre>i = 0;
-while (s1[i] &amp;&amp; s1[i] == s2[i])
-    i++;</pre>
-<p>O ciclo pára na primeira diferença, ou quando <code>s1</code> acaba.</p>` },
-      { title: 'Devolver a diferença',
-        body: `<pre>return ((unsigned char)s1[i] - (unsigned char)s2[i]);</pre>
-<p>Se as strings forem iguais, os dois são <code>'\\0'</code> e a diferença é 0. Se uma for prefixo da outra, compara-se o <code>'\\0'</code> com uma letra.</p>` },
-    ],
   },
   {
     id: 'ft_strcspn',
@@ -315,24 +200,6 @@ int main(int argc, char **argv)
       while (i < s.length && !r.includes(s[i])) i++;
       return `${i}\n`;
     },
-    steps: [
-      { title: 'Dois ciclos',
-        body: `<p>Para cada carácter de <code>s</code> (ciclo de fora), vês se ele aparece em <code>reject</code> (ciclo de dentro). Na primeira vez que aparecer, devolves a posição.</p>` },
-      { title: 'Em código',
-        body: `<pre>i = 0;
-while (s[i])
-{
-    j = 0;
-    while (reject[j])
-    {
-        if (s[i] == reject[j])
-            return (i);
-        j++;
-    }
-    i++;
-}
-return (i);</pre>` },
-    ],
   },
   {
     id: 'ft_strdup',
@@ -367,25 +234,6 @@ int main(int argc, char **argv)
 `,
     tests: [['hello'], [''], ['42 Lisboa'], ['uma string bem mais comprida com espaços']],
     ref: (args) => `${args[0]}|ok\n`,
-    steps: [
-      { title: 'Medir e alocar',
-        body: `<pre>len = 0;
-while (src[len])
-    len++;
-dup = malloc(len + 1);   /* +1 para o '\\0' */
-if (!dup)
-    return (NULL);</pre>` },
-      { title: 'Copiar',
-        body: `<pre>i = 0;
-while (src[i])
-{
-    dup[i] = src[i];
-    i++;
-}
-dup[i] = '\\0';
-return (dup);</pre>
-<p><b>Erro comum:</b> alocar só <code>len</code> bytes e escrever o <code>'\\0'</code> fora da memória.</p>` },
-    ],
   },
   {
     id: 'ft_strpbrk',
@@ -425,24 +273,6 @@ int main(int argc, char **argv)
       const i = [...a].findIndex((c) => b.includes(c));
       return i < 0 ? 'NULL\n' : `posição ${i}: "${a.slice(i)}"\n`;
     },
-    steps: [
-      { title: 'Igual ao strcspn, mas devolve um ponteiro',
-        body: `<p>Para cada carácter de <code>s1</code>, procuras em <code>s2</code>. Ao encontrar, devolves o endereço desse carácter em <code>s1</code>.</p>` },
-      { title: 'Em código',
-        body: `<pre>while (*s1)
-{
-    j = 0;
-    while (s2[j])
-    {
-        if (*s1 == s2[j])
-            return ((char *)s1);
-        j++;
-    }
-    s1++;
-}
-return (NULL);</pre>
-<p>O cast <code>(char *)</code> é preciso porque <code>s1</code> é <code>const char *</code>.</p>` },
-    ],
   },
   {
     id: 'ft_strrev',
@@ -476,24 +306,6 @@ int main(int argc, char **argv)
 `,
     tests: [['hello'], ['ab'], ['a'], [''], ['abc'], ['42 Lisboa']],
     ref: (args) => `${[...args[0]].reverse().join('')}|ok\n`,
-    steps: [
-      { title: 'Trocar as pontas',
-        body: `<p>Troca o primeiro com o último, o segundo com o penúltimo, e assim por diante, até chegares ao meio.</p>` },
-      { title: 'Em código',
-        body: `<pre>len = 0;
-while (str[len])
-    len++;
-i = 0;
-while (i &lt; len / 2)
-{
-    tmp = str[i];
-    str[i] = str[len - 1 - i];
-    str[len - 1 - i] = tmp;
-    i++;
-}
-return (str);</pre>
-<p>Se fores até <code>len</code> em vez de <code>len / 2</code>, trocas tudo duas vezes e a string fica igual.</p>` },
-    ],
   },
   {
     id: 'ft_strspn',
@@ -529,22 +341,6 @@ int main(int argc, char **argv)
       while (i < s.length && a.includes(s[i])) i++;
       return `${i}\n`;
     },
-    steps: [
-      { title: 'A ideia',
-        body: `<p>Avanças em <code>s</code> enquanto o carácter atual estiver em <code>accept</code>. No primeiro que não estiver, paras e devolves a posição.</p>` },
-      { title: 'Em código',
-        body: `<pre>i = 0;
-while (s[i])
-{
-    j = 0;
-    while (accept[j] &amp;&amp; accept[j] != s[i])
-        j++;
-    if (!accept[j])        /* não encontrou */
-        return (i);
-    i++;
-}
-return (i);</pre>` },
-    ],
   },
   {
     id: 'is_power_of_2',
@@ -576,18 +372,6 @@ int main(int argc, char **argv)
       const n = BigInt(s);
       return `${n > 0n && (n & (n - 1n)) === 0n ? 1 : 0}\n`;
     },
-    steps: [
-      { title: 'Dividir por 2',
-        body: `<p>Uma potência de 2 pode ser dividida por 2 até chegar a 1 sem nunca deixar resto.</p>
-<pre>if (n == 0)
-    return (0);
-while (n % 2 == 0)
-    n /= 2;
-return (n == 1);</pre>` },
-      { title: 'O truque com bits (opcional)',
-        body: `<p>Uma potência de 2 tem exatamente um bit a 1 (ex.: 8 = <code>1000</code>). Subtrair 1 troca esse bit e todos os de baixo (7 = <code>0111</code>), por isso <code>n &amp; (n - 1)</code> dá 0.</p>
-<pre>return (n != 0 &amp;&amp; (n &amp; (n - 1)) == 0);</pre>` },
-    ],
   },
   {
     id: 'max',
@@ -623,22 +407,6 @@ int main(int argc, char **argv)
 `,
     tests: [['1', '5', '3'], ['42'], [], ['-5', '-2', '-9'], ['7', '7', '7'], ['3', '2', '1'], ['-2147483648', '2147483647'], ['0', '-1']],
     ref: (args) => `${args.length ? Math.max(...args.map(Number)) : 0}\n`,
-    steps: [
-      { title: 'Começar pelo primeiro',
-        body: `<p>Não comeces com <code>max = 0</code>: se todos os números forem negativos, o resultado ficava errado. Começa com o primeiro elemento (depois de verificares que <code>len</code> não é 0).</p>` },
-      { title: 'Em código',
-        body: `<pre>if (len == 0)
-    return (0);
-result = tab[0];
-i = 1;
-while (i &lt; len)
-{
-    if (tab[i] &gt; result)
-        result = tab[i];
-    i++;
-}
-return (result);</pre>` },
-    ],
   },
   {
     id: 'print_bits',
@@ -671,19 +439,6 @@ int main(int argc, char **argv)
 `,
     tests: [['2'], ['0'], ['1'], ['255'], ['128'], ['42'], ['170']],
     ref: ([n]) => `${Number(n).toString(2).padStart(8, '0')}\n`,
-    steps: [
-      { title: 'Ler um bit',
-        body: `<p><code>(octet &gt;&gt; i) &amp; 1</code> dá o bit na posição <code>i</code> (0 é o da direita). Para mostrar do bit mais alto para o mais baixo, começa em <code>i = 7</code>.</p>` },
-      { title: 'Em código',
-        body: `<pre>i = 7;
-while (i &gt;= 0)
-{
-    c = ((octet &gt;&gt; i) &amp; 1) + '0';
-    write(1, &amp;c, 1);
-    i--;
-}</pre>
-<p>Não escrevas <code>\\n</code>: o enunciado pede sem.</p>` },
-    ],
   },
   {
     id: 'reverse_bits',
@@ -723,21 +478,6 @@ int main(int argc, char **argv)
       const r = parseInt(Number(n).toString(2).padStart(8, '0').split('').reverse().join(''), 2);
       return `${r.toString(2).padStart(8, '0')} (${r})\n`;
     },
-    steps: [
-      { title: 'A ideia',
-        body: `<p>Tira os bits de <code>octet</code> pela direita, um a um, e empurra-os para o resultado pela direita. O primeiro bit que tiras acaba na posição mais alta.</p>` },
-      { title: 'Em código',
-        body: `<pre>result = 0;
-i = 0;
-while (i &lt; 8)
-{
-    result = (result &lt;&lt; 1) | (octet &amp; 1);
-    octet = octet &gt;&gt; 1;
-    i++;
-}
-return (result);</pre>
-<p>Tem de ser exatamente 8 voltas, mesmo que <code>octet</code> já seja 0.</p>` },
-    ],
   },
   {
     id: 'snake_to_camel',
@@ -751,23 +491,6 @@ return (result);</pre>
     starter: PROGRAM_STARTER,
     tests: [['here_is_a_snake_case_word'], ['hello_world'], [], ['simple'], ['a_b_c'], [''], ['a', 'b']],
     ref: (args) => (args.length === 1 ? args[0].replace(/_([a-z])/g, (_, c) => c.toUpperCase()) : '') + '\n',
-    steps: [
-      { title: 'A ideia',
-        body: `<p>Percorre a string. Quando encontras <code>_</code>, não o escreves: avanças para a letra seguinte e escreve-la em maiúscula.</p>` },
-      { title: 'Em código',
-        body: `<pre>while (s[i])
-{
-    if (s[i] == '_')
-    {
-        i++;
-        c = s[i] - 32;     /* minúscula -&gt; maiúscula */
-        write(1, &amp;c, 1);
-    }
-    else
-        write(1, &amp;s[i], 1);
-    i++;
-}</pre>` },
-    ],
   },
   {
     id: 'swap_bits',
@@ -807,13 +530,6 @@ int main(int argc, char **argv)
       const r = ((v >> 4) | (v << 4)) & 255;
       return `${r.toString(2).padStart(8, '0')} (${r})\n`;
     },
-    steps: [
-      { title: 'Deslocar as metades',
-        body: `<p><code>octet &gt;&gt; 4</code> traz a metade de cima para baixo. <code>octet &lt;&lt; 4</code> leva a metade de baixo para cima (o que passa dos 8 bits perde-se, porque o resultado é um <code>unsigned char</code>).</p>` },
-      { title: 'Juntar',
-        body: `<pre>return ((octet &gt;&gt; 4) | (octet &lt;&lt; 4));</pre>
-<p>O <code>|</code> junta as duas metades, que não se sobrepõem.</p>` },
-    ],
   },
   {
     id: 'union',
@@ -833,22 +549,6 @@ int main(int argc, char **argv)
       for (const c of args[0] + args[1]) if (!out.includes(c)) out += c;
       return out + '\n';
     },
-    steps: [
-      { title: 'Uma tabela de "já escrito"',
-        body: `<p>Como no <code>inter</code>, usa um array com uma posição por carácter. Aqui só precisas de saber se já o escreveste.</p>
-<pre>int seen[256] = {0};</pre>` },
-      { title: 'Percorrer as duas strings',
-        body: `<pre>/* fazer isto para argv[1] e depois para argv[2] */
-while (s[i])
-{
-    if (!seen[(unsigned char)s[i]])
-    {
-        seen[(unsigned char)s[i]] = 1;
-        write(1, &amp;s[i], 1);
-    }
-    i++;
-}</pre>` },
-    ],
   },
   {
     id: 'wdmatch',
@@ -870,21 +570,5 @@ while (s[i])
       for (const c of b) if (i < a.length && c === a[i]) i++;
       return (i === a.length ? a : '') + '\n';
     },
-    steps: [
-      { title: 'Dois índices',
-        body: `<p>Usa <code>i</code> para a 1.ª string e <code>j</code> para a 2.ª. Avanças sempre <code>j</code>; só avanças <code>i</code> quando os caracteres são iguais.</p>` },
-      { title: 'Em código',
-        body: `<pre>i = 0;
-j = 0;
-while (s1[i] &amp;&amp; s2[j])
-{
-    if (s1[i] == s2[j])
-        i++;
-    j++;
-}
-if (s1[i] == '\\0')     /* encontrou todos */
-    /* escrever s1 */;
-write(1, "\\n", 1);</pre>` },
-    ],
   },
 ];

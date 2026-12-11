@@ -37,35 +37,6 @@ int\tmain(int argc, char **argv)
       while (i < s.length && !isBlank(s[i])) w += s[i++];
       return w + '\n';
     },
-    steps: [
-      { title: 'Perceber o problema',
-        body: `<p>Entrada: <code>argv[1]</code>. Saída: a primeira palavra + <code>\\n</code>.</p>
-<p>Casos especiais: sem argumentos, mais de um argumento, string vazia, string só com espaços.</p>` },
-      { title: 'Validar os argumentos',
-        body: `<p>Só trabalhamos se <code>argc == 2</code> (o nome do programa + 1 argumento). Em qualquer caso, o <code>\\n</code> final é sempre escrito.</p>
-<pre>if (argc == 2)
-{
-    /* ... */
-}
-write(1, "\\n", 1);</pre>` },
-      { title: 'Saltar os espaços iniciais',
-        body: `<p>Usa um índice <code>i</code> e avança enquanto o carácter for espaço ou tab.</p>
-<pre>while (argv[1][i] == ' ' || argv[1][i] == '\\t')
-    i++;</pre>` },
-      { title: 'Escrever a palavra',
-        body: `<p>Agora escreve carácter a carácter até encontrar um espaço, um tab, ou o fim da string (<code>'\\0'</code>).</p>
-<pre>while (argv[1][i] && argv[1][i] != ' ' && argv[1][i] != '\\t')
-{
-    write(1, &amp;argv[1][i], 1);
-    i++;
-}</pre>
-<p><b>Erro comum:</b> esquecer a condição <code>argv[1][i]</code> e ler para lá do fim da string.</p>` },
-      { title: 'Testar',
-        body: `<p>No terminal:</p>
-<pre>gcc -Wall -Wextra -Werror first_word.c
-./a.out "  hello world" | cat -e
-grademe</pre>` },
-    ],
   },
   {
     id: 'fizzbuzz',
@@ -102,38 +73,6 @@ int\tmain(void)
       }
       return s;
     },
-    steps: [
-      { title: 'Perceber o problema',
-        body: `<p>Um ciclo de 1 a 100. Em cada número decides o que escrever. Só podes usar <code>write</code>, por isso não há <code>printf</code>.</p>` },
-      { title: 'A ordem das condições',
-        body: `<p>Testa primeiro o caso <b>3 e 5</b> (<code>i % 15 == 0</code>). Se testares o 3 primeiro, o 15 mostraria só <code>fizz</code>.</p>` },
-      { title: 'Escrever um número com write',
-        body: `<p>Precisas de uma função recursiva que escreve os dígitos do mais significativo para o menos significativo:</p>
-<pre>void put_nbr(int n)
-{
-    char c;
-
-    if (n &gt;= 10)
-        put_nbr(n / 10);
-    c = n % 10 + '0';
-    write(1, &amp;c, 1);
-}</pre>` },
-      { title: 'Juntar tudo',
-        body: `<pre>i = 1;
-while (i &lt;= 100)
-{
-    if (i % 15 == 0)
-        write(1, "fizzbuzz", 8);
-    else if (i % 3 == 0)
-        write(1, "fizz", 4);
-    else if (i % 5 == 0)
-        write(1, "buzz", 4);
-    else
-        put_nbr(i);
-    write(1, "\\n", 1);
-    i++;
-}</pre>` },
-    ],
   },
   {
     id: 'ft_strlen',
@@ -162,23 +101,6 @@ int main(int argc, char **argv)
 `,
     tests: [['hello'], [''], ['42 Lisboa'], ['a'], ['uma string bem mais comprida que as outras']],
     ref: (args) => `${new TextEncoder().encode(args[0]).length}\n`,
-    steps: [
-      { title: 'Perceber o problema',
-        body: `<p>Uma string em C termina com <code>'\\0'</code>. O tamanho é quantos caracteres há antes dele.</p>` },
-      { title: 'Contar com um índice',
-        body: `<pre>int i;
-
-i = 0;
-while (str[i] != '\\0')
-    i++;
-return (i);</pre>
-<p>Quando o ciclo pára, <code>i</code> é exatamente o número de caracteres.</p>` },
-      { title: 'Testar sem main',
-        body: `<p>O diretório já tem um <code>main.c</code> de teste (vê-o com <code>cat main.c</code>). Compila os dois ficheiros juntos:</p>
-<pre>gcc -Wall -Wextra -Werror ft_strlen.c main.c
-./a.out "42 Lisboa"</pre>
-<p>O <code>grademe</code> faz o mesmo automaticamente, com vários testes.</p>` },
-    ],
   },
   {
     id: 'ft_putstr',
@@ -210,23 +132,6 @@ int main(int argc, char **argv)
 `,
     tests: [['hello'], [''], ['42 Lisboa'], ['  com espaços  '], ['a']],
     ref: (args) => `${args[0]}\n`,
-    steps: [
-      { title: 'Perceber o problema',
-        body: `<p>Tens de escrever todos os caracteres de <code>str</code> até ao <code>'\\0'</code>. A função não escreve <code>\\n</code>.</p>` },
-      { title: 'Percorrer a string',
-        body: `<pre>int i;
-
-i = 0;
-while (str[i])
-{
-    write(1, &amp;str[i], 1);
-    i++;
-}</pre>
-<p>Também podes calcular o tamanho primeiro e fazer um só <code>write(1, str, len)</code>.</p>` },
-      { title: 'Testar',
-        body: `<pre>gcc -Wall -Wextra -Werror ft_putstr.c main.c
-./a.out "hello" | cat -e</pre>` },
-    ],
   },
   {
     id: 'ft_strcpy',
@@ -261,22 +166,6 @@ int main(int argc, char **argv)
 `,
     tests: [['hello'], [''], ['42 Lisboa'], ['uma frase maior com espaços']],
     ref: (args) => `${args[0]}|ok\n`,
-    steps: [
-      { title: 'Perceber o problema',
-        body: `<p>Copiar carácter a carácter, <b>incluindo</b> o <code>'\\0'</code> final, e devolver o ponteiro de destino.</p>` },
-      { title: 'Copiar',
-        body: `<pre>int i;
-
-i = 0;
-while (s2[i])
-{
-    s1[i] = s2[i];
-    i++;
-}
-s1[i] = '\\0';
-return (s1);</pre>
-<p><b>Erro comum:</b> esquecer <code>s1[i] = '\\0'</code>. O teste enche o destino com <code>X</code> antes, por isso nota-se logo.</p>` },
-    ],
   },
   {
     id: 'ft_swap',
@@ -312,17 +201,6 @@ int main(int argc, char **argv)
 `,
     tests: [['1', '2'], ['42', '-42'], ['0', '0'], ['2147483647', '-2147483648']],
     ref: (args) => `${args[1]} ${args[0]}\n`,
-    steps: [
-      { title: 'Perceber os ponteiros',
-        body: `<p><code>a</code> e <code>b</code> são endereços. <code>*a</code> é o valor que está nesse endereço. Para mudar a variável de quem chama a função, tens de escrever em <code>*a</code> e <code>*b</code>.</p>` },
-      { title: 'Usar uma variável temporária',
-        body: `<pre>int tmp;
-
-tmp = *a;
-*a = *b;
-*b = tmp;</pre>
-<p>Sem <code>tmp</code>, o primeiro valor perdia-se.</p>` },
-    ],
   },
   {
     id: 'repeat_alpha',
@@ -344,21 +222,6 @@ A-bb$</pre>`,
       if (args.length !== 1) return '\n';
       return args[0].replace(/[a-zA-Z]/g, (c) => c.repeat(c.toLowerCase().charCodeAt(0) - 96)) + '\n';
     },
-    steps: [
-      { title: 'Perceber o problema',
-        body: `<p>Para cada carácter decides <b>quantas vezes</b> o escreves: letras dependem da posição no alfabeto, o resto é 1.</p>` },
-      { title: 'Calcular as repetições',
-        body: `<pre>if (c &gt;= 'a' &amp;&amp; c &lt;= 'z')
-    n = c - 'a' + 1;
-else if (c &gt;= 'A' &amp;&amp; c &lt;= 'Z')
-    n = c - 'A' + 1;
-else
-    n = 1;</pre>` },
-      { title: 'Escrever',
-        body: `<pre>while (n-- &gt; 0)
-    write(1, &amp;argv[1][i], 1);</pre>
-<p>Não te esqueças do <code>\\n</code> no fim, também quando <code>argc != 2</code>.</p>` },
-    ],
   },
   {
     id: 'rev_print',
@@ -374,20 +237,6 @@ olleh$</pre>`,
     starter: PROGRAM_STARTER,
     tests: [['zaz'], ['dub0 a POIL'], [], ['hello'], ['a'], [''], ['a', 'b']],
     ref: (args) => (args.length === 1 ? [...args[0]].reverse().join('') : '') + '\n',
-    steps: [
-      { title: 'Encontrar o fim',
-        body: `<pre>i = 0;
-while (argv[1][i])
-    i++;</pre>
-<p>Agora <code>i</code> aponta para o <code>'\\0'</code>.</p>` },
-      { title: 'Andar para trás',
-        body: `<pre>while (i &gt; 0)
-{
-    i--;
-    write(1, &amp;argv[1][i], 1);
-}</pre>
-<p><b>Erro comum:</b> escrever <code>argv[1][i]</code> antes de <code>i--</code>, o que escreve o <code>'\\0'</code>.</p>` },
-    ],
   },
   {
     id: 'rot_13',
@@ -403,16 +252,6 @@ nop KLM$</pre>`,
     starter: PROGRAM_STARTER,
     tests: [['abc'], ['My horse is Amazing.'], ['AkjhZ zLKIJz , 23y '], [], [''], ['nopqrstuvwxyz'], ['a', 'b']],
     ref: (args) => (args.length === 1 ? mapLetters(args[0], (i) => (i + 13) % 26) : '') + '\n',
-    steps: [
-      { title: 'A ideia',
-        body: `<p>A posição da letra é <code>c - 'a'</code> (0 a 25). Somas 13 e usas <code>% 26</code> para dar a volta.</p>` },
-      { title: 'Em código',
-        body: `<pre>if (c &gt;= 'a' &amp;&amp; c &lt;= 'z')
-    c = (c - 'a' + 13) % 26 + 'a';
-else if (c &gt;= 'A' &amp;&amp; c &lt;= 'Z')
-    c = (c - 'A' + 13) % 26 + 'A';
-write(1, &amp;c, 1);</pre>` },
-    ],
   },
   {
     id: 'rotone',
@@ -428,15 +267,6 @@ bcd Aa$</pre>`,
     starter: PROGRAM_STARTER,
     tests: [['abc'], ['Les stagiaires du staff ne sentent pas toujours tres bon.'], ['AkjhZ zLKIJz , 23y '], [], [''], ['zzz ZZZ'], ['a', 'b']],
     ref: (args) => (args.length === 1 ? mapLetters(args[0], (i) => (i + 1) % 26) : '') + '\n',
-    steps: [
-      { title: 'A ideia',
-        body: `<p>Para quase todas as letras basta <code>c + 1</code>. Os casos especiais são <code>z</code> e <code>Z</code>, que voltam ao início.</p>` },
-      { title: 'Em código',
-        body: `<pre>if (c == 'z' || c == 'Z')
-    c -= 25;
-else if ((c &gt;= 'a' &amp;&amp; c &lt; 'z') || (c &gt;= 'A' &amp;&amp; c &lt; 'Z'))
-    c++;</pre>` },
-    ],
   },
   {
     id: 'search_and_replace',
@@ -459,20 +289,6 @@ $</pre>`,
       if (args.length !== 3 || args[1].length !== 1 || args[2].length !== 1) return '\n';
       return args[0].split(args[1]).join(args[2]) + '\n';
     },
-    steps: [
-      { title: 'Validar',
-        body: `<p>Tens de verificar <code>argc == 4</code> e que <code>argv[2]</code> e <code>argv[3]</code> têm um só carácter:</p>
-<pre>argv[2][0] &amp;&amp; !argv[2][1]</pre>` },
-      { title: 'Substituir ao escrever',
-        body: `<pre>while (argv[1][i])
-{
-    if (argv[1][i] == argv[2][0])
-        write(1, &amp;argv[3][0], 1);
-    else
-        write(1, &amp;argv[1][i], 1);
-    i++;
-}</pre>` },
-    ],
   },
   {
     id: 'ulstr',
@@ -494,14 +310,5 @@ hELLO wORLD 42$</pre>`,
     ref: (args) => (args.length === 1
       ? args[0].replace(/[a-zA-Z]/g, (c) => (c <= 'Z' ? c.toLowerCase() : c.toUpperCase()))
       : '') + '\n',
-    steps: [
-      { title: 'A tabela ASCII',
-        body: `<p>Entre <code>'a'</code> e <code>'A'</code> há sempre 32 de diferença. Para trocar, somas ou subtrais 32.</p>` },
-      { title: 'Em código',
-        body: `<pre>if (c &gt;= 'a' &amp;&amp; c &lt;= 'z')
-    c -= 32;
-else if (c &gt;= 'A' &amp;&amp; c &lt;= 'Z')
-    c += 32;</pre>` },
-    ],
   },
 ];

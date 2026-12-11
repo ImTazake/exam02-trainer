@@ -37,33 +37,6 @@ int main(int argc, char **argv)
 `,
     tests: [['0'], ['42'], ['-42'], ['7'], ['-1'], ['1000'], ['2147483647'], ['-2147483648']],
     ref: (args) => `${Number(args[0])}\n`,
-    steps: [
-      { title: 'Contar os dígitos',
-        body: `<p>Usa um <code>long</code> para não teres problemas com <code>-2147483648</code> (o seu positivo não cabe num <code>int</code>).</p>
-<pre>long n = nbr;
-len = (n &lt;= 0);          /* espaço para '-' ou para o '0' */
-while (n != 0)
-{
-    n /= 10;
-    len++;
-}</pre>` },
-      { title: 'Preencher do fim para o início',
-        body: `<pre>str = malloc(len + 1);
-str[len] = '\\0';
-n = nbr;
-if (n &lt; 0)
-{
-    str[0] = '-';
-    n = -n;
-}
-if (n == 0)
-    str[0] = '0';
-while (n &gt; 0)
-{
-    str[--len] = n % 10 + '0';
-    n /= 10;
-}</pre>` },
-    ],
   },
   {
     id: 'ft_split',
@@ -108,31 +81,6 @@ int main(int argc, char **argv)
 `,
     tests: [['hello world'], ['  muitos   espaços  '], ['única'], [''], ['   '], ['a\tb\nc'], ['um dois tres quatro']],
     ref: (args) => args[0].split(/[ \t\n]+/).filter(Boolean).map((w) => `[${w}]\n`).join('') + 'NULL\n',
-    steps: [
-      { title: 'Plano',
-        body: `<ol><li>contar as palavras;</li><li>alocar <code>count + 1</code> ponteiros;</li><li>para cada palavra, alocar e copiar;</li><li>pôr <code>NULL</code> no fim.</li></ol>` },
-      { title: 'Contar palavras',
-        body: `<pre>count = 0;
-i = 0;
-while (str[i])
-{
-    while (str[i] &amp;&amp; is_sep(str[i]))
-        i++;
-    if (str[i])
-        count++;
-    while (str[i] &amp;&amp; !is_sep(str[i]))
-        i++;
-}</pre>` },
-      { title: 'Copiar cada palavra',
-        body: `<pre>/* start = início da palavra, i = fim */
-tab[k] = malloc(i - start + 1);
-j = 0;
-while (start &lt; i)
-    tab[k][j++] = str[start++];
-tab[k][j] = '\\0';
-k++;</pre>
-<p>No fim: <code>tab[k] = NULL;</code></p>` },
-    ],
   },
   {
     id: 'rev_wstr',
@@ -149,28 +97,6 @@ rolha a roeu rato o$</pre>`,
     tests: [["You hate people! But I love gatherings. Isn't it ironic?"], ['abcdefghijklm'], ['Wingardium Leviosa'], [],
       ['the rat ate the cheese'], ['a b'], ['a', 'b']],
     ref: (args) => (args.length === 1 ? words(args[0]).reverse().join(' ') : '') + '\n',
-    steps: [
-      { title: 'Percorrer de trás para a frente',
-        body: `<p>Começa no fim da string. Em cada passo encontra uma palavra (fim e início), escreve-a, e continua para a esquerda.</p>` },
-      { title: 'Em código',
-        body: `<pre>i = len - 1;
-first = 1;
-while (i &gt;= 0)
-{
-    while (i &gt;= 0 &amp;&amp; is_blank(s[i]))
-        i--;
-    end = i;
-    while (i &gt;= 0 &amp;&amp; !is_blank(s[i]))
-        i--;
-    if (end &gt; i)
-    {
-        if (!first)
-            write(1, " ", 1);
-        write(1, &amp;s[i + 1], end - i);
-        first = 0;
-    }
-}</pre>` },
-    ],
   },
   {
     id: 'flood_fill',
@@ -258,29 +184,6 @@ int main(int argc, char **argv)
       }
       return g.map((r) => r.join('') + '\n').join('');
     },
-    steps: [
-      { title: 'Recursão',
-        body: `<p>Guarda o carácter do ponto inicial. Depois, uma função recursiva pinta uma casa e chama-se a si própria para as 4 vizinhas. Pára quando sai da grelha ou encontra um carácter diferente.</p>` },
-      { title: 'Em código',
-        body: `<pre>static void fill(char **tab, t_point size, int x, int y, char c)
-{
-    if (x &lt; 0 || y &lt; 0 || x &gt;= size.x || y &gt;= size.y)
-        return;
-    if (tab[y][x] != c)
-        return;
-    tab[y][x] = 'F';
-    fill(tab, size, x + 1, y, c);
-    fill(tab, size, x - 1, y, c);
-    fill(tab, size, x, y + 1, c);
-    fill(tab, size, x, y - 1, c);
-}
-
-void flood_fill(char **tab, t_point size, t_point begin)
-{
-    fill(tab, size, begin.x, begin.y, tab[begin.y][begin.x]);
-}</pre>
-<p>Repara: a grelha é <code>tab[y][x]</code> (linha primeiro). Trocar <code>x</code> e <code>y</code> é o erro mais comum.</p>` },
-    ],
   },
   {
     id: 'fprime',
@@ -311,31 +214,6 @@ int\tmain(int argc, char **argv)
       }
       return out.join('*') + '\n';
     },
-    steps: [
-      { title: 'Dividir enquanto der',
-        body: `<p>Começa com o divisor 2. Enquanto o número for divisível, mostra o divisor e divide. Quando deixar de ser, passa ao divisor seguinte. Como começas pelos pequenos, só encontras primos.</p>` },
-      { title: 'Em código',
-        body: `<pre>n = atoi(argv[1]);
-if (n == 1)
-    printf("1");
-f = 2;
-first = 1;
-while (n &gt; 1)
-{
-    if (n % f == 0)
-    {
-        if (!first)
-            printf("*");
-        printf("%d", f);
-        first = 0;
-        n /= f;
-    }
-    else
-        f++;
-}
-printf("\\n");</pre>
-<p>Com números primos muito grandes isto fica lento; podes parar quando <code>f * f &gt; n</code> e mostrar o <code>n</code> que sobra (é primo).</p>` },
-    ],
   },
   {
     id: 'ft_list_foreach',
@@ -398,20 +276,6 @@ int main(int argc, char **argv)
 `,
     tests: [['a', 'b', 'c'], [], ['único'], ['1', '2', '3', '4', '5']],
     ref: (args) => args.map((a) => `[${a}]\n`).join('') + 'fim\n',
-    steps: [
-      { title: 'Ponteiros para funções',
-        body: `<p><code>void (*f)(void *)</code> é um ponteiro para uma função que recebe um <code>void *</code> e não devolve nada. Chamas a função com <code>(*f)(x)</code> (ou só <code>f(x)</code>).</p>` },
-      { title: 'Em código',
-        body: `<pre>void ft_list_foreach(t_list *begin_list, void (*f)(void *))
-{
-    while (begin_list)
-    {
-        (*f)(begin_list-&gt;data);
-        begin_list = begin_list-&gt;next;
-    }
-}</pre>
-<p>É o mesmo percurso do <code>ft_list_size</code>; em vez de contar, chamas <code>f</code>.</p>` },
-    ],
   },
   {
     id: 'ft_list_remove_if',
@@ -484,28 +348,6 @@ int main(int argc, char **argv)
     tests: [['b', 'a', 'b', 'c'], ['a', 'a', 'b', 'c'], ['c', 'a', 'b', 'c'], ['x', 'x', 'x', 'x'], ['a', 'a', 'a', 'b', 'a', 'a'],
       ['z', 'a', 'b'], ['a'], ['b', 'a', 'b', 'b', 'c', 'b']],
     ref: ([ref, ...list]) => list.filter((d) => d !== ref).map((d) => `[${d}]`).join('') + ' NULL\n',
-    steps: [
-      { title: 'Porquê t_list **',
-        body: `<p>Se o primeiro elemento tiver de sair, quem chamou a função tem de passar a apontar para o segundo. Por isso recebes o endereço do ponteiro do início (<code>begin_list</code>) e podes mudá-lo com <code>*begin_list = ...</code>.</p>` },
-      { title: 'Percorrer com um ponteiro para o ponteiro',
-        body: `<p>O truque: <code>cur</code> aponta para o <b>ponteiro</b> que leva ao elemento atual (primeiro <code>begin_list</code>, depois o <code>next</code> do anterior). Remover é só redirecionar esse ponteiro.</p>
-<pre>t_list **cur;
-t_list *tmp;
-
-cur = begin_list;
-while (*cur)
-{
-    if ((*cmp)((*cur)-&gt;data, data_ref) == 0)
-    {
-        tmp = *cur;
-        *cur = tmp-&gt;next;     /* salta o elemento */
-        free(tmp);
-    }
-    else
-        cur = &amp;(*cur)-&gt;next;
-}</pre>
-<p>Repara que, depois de remover, <b>não</b> avanças: o novo <code>*cur</code> também tem de ser verificado (elementos seguidos iguais).</p>` },
-    ],
   },
   {
     id: 'options',
@@ -535,26 +377,6 @@ while (*cur)
       const s = (bits >>> 0).toString(2).padStart(32, '0');
       return `${s.slice(0, 8)} ${s.slice(8, 16)} ${s.slice(16, 24)} ${s.slice(24)}\n`;
     },
-    steps: [
-      { title: 'Ligar os bits',
-        body: `<p>Para cada letra <code>c</code> de cada opção, liga o bit <code>c - 'a'</code>:</p>
-<pre>opts |= 1 &lt;&lt; (c - 'a');</pre>
-<p>Antes disso, verifica os casos especiais: se não for uma letra minúscula, escreve <code>Invalid Option</code> e termina; se for <code>h</code>, escreve o uso e termina.</p>` },
-      { title: 'Mostrar os 32 bits',
-        body: `<pre>i = 31;
-while (i &gt;= 0)
-{
-    if ((opts &gt;&gt; i) &amp; 1)
-        write(1, "1", 1);
-    else
-        write(1, "0", 1);
-    if (i % 8 == 0 &amp;&amp; i != 0)
-        write(1, " ", 1);
-    i--;
-}
-write(1, "\\n", 1);</pre>
-<p>Usa um <code>unsigned int</code> para <code>opts</code>.</p>` },
-    ],
   },
   {
     id: 'rostring',
@@ -573,19 +395,6 @@ write(1, "\\n", 1);</pre>
       const w = words(args[0]);
       return (w.length ? [...w.slice(1), w[0]].join(' ') : '') + '\n';
     },
-    steps: [
-      { title: 'Guardar a primeira palavra',
-        body: `<p>Salta os espaços iniciais e guarda onde começa e acaba a primeira palavra (<code>start</code> e <code>end</code>). Não a escrevas ainda.</p>` },
-      { title: 'Escrever o resto e depois a primeira',
-        body: `<p>Escreve as outras palavras como no <code>epur_str</code> (um espaço antes de cada uma, menos a primeira que escreves). No fim, escreve a primeira palavra, com um espaço antes se já escreveste alguma.</p>
-<pre>if (end &gt; start)
-{
-    if (wrote_any)
-        write(1, " ", 1);
-    write(1, &amp;s[start], end - start);
-}
-write(1, "\\n", 1);</pre>` },
-    ],
   },
   {
     id: 'sort_int_tab',
@@ -630,25 +439,6 @@ int main(int argc, char **argv)
     tests: [['3', '1', '2'], ['5', '4', '3', '2', '1'], ['1', '2', '3'], ['42'], [], ['2', '2', '1', '1'],
       ['-5', '10', '0', '-2147483648', '2147483647'], ['7', '7', '7']],
     ref: (args) => args.map(Number).sort((a, b) => a - b).map((n) => `${n} `).join('') + '|\n',
-    steps: [
-      { title: 'Bubble sort',
-        body: `<p>Percorre o array e troca cada par vizinho que esteja fora de ordem. Depois de uma passagem, o maior está no fim. Repete até não haver trocas.</p>` },
-      { title: 'Em código',
-        body: `<pre>i = 0;
-while (i + 1 &lt; size)
-{
-    if (tab[i] &gt; tab[i + 1])
-    {
-        tmp = tab[i];
-        tab[i] = tab[i + 1];
-        tab[i + 1] = tmp;
-        i = 0;              /* recomeça do início */
-    }
-    else
-        i++;
-}</pre>
-<p>Usa <code>i + 1 &lt; size</code> e não <code>i &lt; size - 1</code>: com <code>size == 0</code> (unsigned), <code>size - 1</code> dá um número enorme.</p>` },
-    ],
   },
   {
     id: 'sort_list',
@@ -723,27 +513,5 @@ int main(int argc, char **argv)
       ['asc', '2', '1', '2', '1'], ['desc', '-3', '0', '-3', '7'], ['asc', '1', '2', '3']],
     ref: ([mode, ...nums]) => nums.map(Number).sort((a, b) => (mode === 'desc' ? b - a : a - b))
       .map((n) => `${n} -> `).join('') + 'NULL\n',
-    steps: [
-      { title: 'Trocar os dados, não os nós',
-        body: `<p>A forma mais simples é a do <code>sort_int_tab</code>: compara cada elemento com o seguinte e, se não estiverem na ordem certa (<code>cmp(a, b) == 0</code>), troca os <b>valores</b> <code>data</code>. Assim o primeiro nó continua a ser o primeiro e podes devolver <code>lst</code>.</p>` },
-      { title: 'Em código',
-        body: `<pre>t_list *cur;
-int tmp;
-
-cur = lst;
-while (cur &amp;&amp; cur-&gt;next)
-{
-    if (!cmp(cur-&gt;data, cur-&gt;next-&gt;data))
-    {
-        tmp = cur-&gt;data;
-        cur-&gt;data = cur-&gt;next-&gt;data;
-        cur-&gt;next-&gt;data = tmp;
-        cur = lst;          /* recomeça do início */
-    }
-    else
-        cur = cur-&gt;next;
-}
-return (lst);</pre>` },
-    ],
   },
 ];

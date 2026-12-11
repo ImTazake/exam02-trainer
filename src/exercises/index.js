@@ -10,18 +10,19 @@
 //   extraFiles                      { name: text } extra files given in the workspace (e.g. ft_list.h)
 //   tests                           list of argument lists given to the program / test main
 //   ref(args)                       the expected stdout for those arguments
-//   steps                           [{ title, body }] for the "learn step by step" mode
+//   (steps come from steps.pt.js / steps.en.js, added below)
 import level1 from './level1.js';
 import level2 from './level2.js';
 import level3 from './level3.js';
 import level4 from './level4.js';
 import subjects from './subjects.js';
 import subjectsPt from './subjects.pt.js';
+import stepsPt from './steps.pt.js';
 import stepsEn from './steps.en.js';
 
 // original: the exam's own subject text, when we have it (see tools/add-subject.py).
 // originalPt: its Portuguese translation (subjects.pt.js), with the same examples.
-// stepsEn: the steps in English (steps.en.js), shown when the interface is in English.
+// steps / stepsEn: the "learn step by step" steps, in Portuguese (steps.pt.js) and English (steps.en.js).
 export const exercises = [...level1, ...level2, ...level3, ...level4]
   .map((e) => ({
     ...e,
@@ -29,6 +30,7 @@ export const exercises = [...level1, ...level2, ...level3, ...level4]
     originalPt: subjectsPt[e.id] ?? null,
     // guard: grademe checks heap use (src/guard.js) when the subject allows malloc or free
     guard: /\b(malloc|free)\b/.test(e.allowed),
+    steps: stepsPt[e.id]?.map(([title, body]) => ({ title, body })) ?? [],
     stepsEn: stepsEn[e.id]?.map(([title, body]) => ({ title, body })) ?? null,
   }));
 export const byId = Object.fromEntries(exercises.map((e) => [e.id, e]));

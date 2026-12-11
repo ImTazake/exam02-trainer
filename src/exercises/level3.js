@@ -19,24 +19,6 @@ isto é um teste$</pre>`,
     tests: [["See? It's easy to print the same thing"], [' this        time it      will     be    more complex  . '],
       ['No S* Sherlock...', 'nAw S* ShErLaWQ...'], [''], ['  '], ['\tum\t\tdois\t'], []],
     ref: (args) => (args.length === 1 ? words(args[0]).join(' ') : '') + '\n',
-    steps: [
-      { title: 'A ideia',
-        body: `<p>Escreve cada palavra; <b>antes</b> de cada palavra, exceto a primeira, escreve um espaço. Assim nunca há espaços a mais nem no fim.</p>` },
-      { title: 'Em código',
-        body: `<pre>first = 1;
-while (s[i])
-{
-    while (s[i] == ' ' || s[i] == '\\t')
-        i++;
-    if (!s[i])
-        break;
-    if (!first)
-        write(1, " ", 1);
-    first = 0;
-    while (s[i] &amp;&amp; s[i] != ' ' &amp;&amp; s[i] != '\\t')
-        write(1, &amp;s[i++], 1);
-}</pre>` },
-    ],
   },
   {
     id: 'pgcd',
@@ -62,19 +44,6 @@ int\tmain(int argc, char **argv)
 `,
     tests: [['42', '10'], ['42', '12'], ['14', '77'], ['17', '3'], [], ['100', '100'], ['1', '999'], ['2147483647', '7'], ['42']],
     ref: (args) => (args.length === 2 ? `${gcd(Number(args[0]), Number(args[1]))}` : '') + '\n',
-    steps: [
-      { title: 'Algoritmo de Euclides',
-        body: `<p>O MDC de <code>a</code> e <code>b</code> é igual ao MDC de <code>b</code> e <code>a % b</code>. Repetes até o resto ser 0.</p>` },
-      { title: 'Em código',
-        body: `<pre>while (b != 0)
-{
-    tmp = a % b;
-    a = b;
-    b = tmp;
-}
-printf("%d", a);</pre>
-<p>O <code>\\n</code> escreve-se sempre no fim, mesmo com o número errado de argumentos.</p>` },
-    ],
   },
   {
     id: 'ft_range',
@@ -130,20 +99,6 @@ int main(int argc, char **argv)
       for (let i = s; s <= e ? i <= e : i >= e; i += s <= e ? 1 : -1) out.push(i);
       return out.join(' ') + '\n';
     },
-    steps: [
-      { title: 'Tamanho do array',
-        body: `<p>São <code>|end - start| + 1</code> números. Aloca <code>n * sizeof(int)</code>.</p>` },
-      { title: 'Sentido',
-        body: `<p>Se <code>start &lt;= end</code>, sobes de 1 em 1; senão, desces.</p>
-<pre>step = (start &lt;= end) ? 1 : -1;
-i = 0;
-while (i &lt; n)
-{
-    tab[i] = start;
-    start += step;
-    i++;
-}</pre>` },
-    ],
   },
   {
     id: 'add_prime_sum',
@@ -167,41 +122,6 @@ while (i &lt; n)
       }
       return `${sum}\n`;
     },
-    steps: [
-      { title: 'Três peças',
-        body: `<ol><li>um <code>ft_atoi</code> simples para ler o número;</li><li>uma função <code>is_prime(n)</code>;</li><li>uma função <code>put_nbr(n)</code> para mostrar a soma com <code>write</code>.</li></ol>` },
-      { title: 'is_prime',
-        body: `<pre>int is_prime(int n)
-{
-    int d;
-
-    if (n &lt; 2)
-        return (0);
-    d = 2;
-    while (d * d &lt;= n)
-    {
-        if (n % d == 0)
-            return (0);
-        d++;
-    }
-    return (1);
-}</pre>
-<p>Basta testar divisores até à raiz quadrada (<code>d * d &lt;= n</code>).</p>` },
-      { title: 'Somar e mostrar',
-        body: `<pre>sum = 0;
-if (argc == 2 &amp;&amp; (n = ft_atoi(argv[1])) &gt; 0)
-{
-    i = 2;
-    while (i &lt;= n)
-    {
-        if (is_prime(i))
-            sum += i;
-        i++;
-    }
-}
-put_nbr(sum);
-write(1, "\\n", 1);</pre>` },
-    ],
   },
   {
     id: 'expand_str',
@@ -216,24 +136,6 @@ write(1, "\\n", 1);</pre>` },
     tests: [["See? It's easy to print the same thing"], [' this        time it      will     be    more complex  '],
       ['No S* Sherlock...', 'nAw S* ShErLaWQ...'], [''], ['  \t '], ['única'], ['\ta\tb\t'], []],
     ref: (args) => (args.length === 1 ? words(args[0]).join('   ') : '') + '\n',
-    steps: [
-      { title: 'Reaproveitar o epur_str',
-        body: `<p>A lógica é a mesma: escreve cada palavra e, <b>antes</b> de cada palavra exceto a primeira, escreve o separador. Só muda o separador: <code>"   "</code> em vez de <code>" "</code>.</p>` },
-      { title: 'Em código',
-        body: `<pre>first = 1;
-while (s[i])
-{
-    while (s[i] == ' ' || s[i] == '\\t')
-        i++;
-    if (!s[i])
-        break;
-    if (!first)
-        write(1, "   ", 3);
-    first = 0;
-    while (s[i] &amp;&amp; s[i] != ' ' &amp;&amp; s[i] != '\\t')
-        write(1, &amp;s[i++], 1);
-}</pre>` },
-    ],
   },
   {
     id: 'ft_atoi_base',
@@ -276,34 +178,6 @@ int main(int argc, char **argv)
       }
       return `${r * sign || 0}\n`;
     },
-    steps: [
-      { title: 'Valor de cada dígito',
-        body: `<pre>int digit_value(char c)
-{
-    if (c &gt;= '0' &amp;&amp; c &lt;= '9')
-        return (c - '0');
-    if (c &gt;= 'a' &amp;&amp; c &lt;= 'f')
-        return (c - 'a' + 10);
-    if (c &gt;= 'A' &amp;&amp; c &lt;= 'F')
-        return (c - 'A' + 10);
-    return (-1);
-}</pre>` },
-      { title: 'Sinal e conversão',
-        body: `<p>É o mesmo que o <code>ft_atoi</code>, mas multiplicas por <code>str_base</code> em vez de 10 e paras quando o dígito não é válido <b>nesta base</b>.</p>
-<pre>sign = 1;
-if (*str == '-')
-{
-    sign = -1;
-    str++;
-}
-result = 0;
-while ((d = digit_value(*str)) != -1 &amp;&amp; d &lt; str_base)
-{
-    result = result * str_base + d;
-    str++;
-}
-return (result * sign);</pre>` },
-    ],
   },
   {
     id: 'ft_list_size',
@@ -361,26 +235,6 @@ int main(int argc, char **argv)
 `,
     tests: [[], ['a'], ['a', 'b'], ['1', '2', '3', '4', '5'], ['x', 'y', 'z']],
     ref: (args) => `${args.length}\n`,
-    steps: [
-      { title: 'Percorrer a lista',
-        body: `<p>Numa lista ligada não há índices: começas no primeiro elemento e segues o <code>next</code> até chegares a <code>NULL</code>.</p>` },
-      { title: 'Em código',
-        body: `<pre>#include "ft_list.h"
-
-int ft_list_size(t_list *begin_list)
-{
-    int count;
-
-    count = 0;
-    while (begin_list)
-    {
-        count++;
-        begin_list = begin_list-&gt;next;
-    }
-    return (count);
-}</pre>
-<p>Se a lista for vazia (<code>NULL</code>), o ciclo não corre e devolve 0.</p>` },
-    ],
   },
   {
     id: 'ft_rrange',
@@ -436,20 +290,6 @@ int main(int argc, char **argv)
       for (let i = s; s <= e ? i <= e : i >= e; i += s <= e ? 1 : -1) out.push(i);
       return out.join(' ') + '\n';
     },
-    steps: [
-      { title: 'Tamanho do array',
-        body: `<p>São <code>|end - start| + 1</code> números. Aloca <code>n * sizeof(int)</code>.</p>` },
-      { title: 'Sentido',
-        body: `<p>Começas em <code>end</code> e andas na direção de <code>start</code>.</p>
-<pre>step = (end &lt;= start) ? 1 : -1;
-i = 0;
-while (i &lt; n)
-{
-    tab[i] = end;
-    end += step;
-    i++;
-}</pre>` },
-    ],
   },
   {
     id: 'hidenp',
@@ -470,24 +310,6 @@ while (i &lt; n)
       for (const c of b) if (i < a.length && c === a[i]) i++;
       return `${i === a.length ? 1 : 0}\n`;
     },
-    steps: [
-      { title: 'É o wdmatch outra vez',
-        body: `<p>A lógica é a mesma do <code>wdmatch</code>: um índice para cada string, e só avanças na 1.ª quando os caracteres coincidem. Muda apenas o que escreves no fim.</p>` },
-      { title: 'Em código',
-        body: `<pre>i = 0;
-j = 0;
-while (s1[i] &amp;&amp; s2[j])
-{
-    if (s1[i] == s2[j])
-        i++;
-    j++;
-}
-if (s1[i] == '\\0')
-    write(1, "1", 1);
-else
-    write(1, "0", 1);</pre>
-<p>Com <code>s1</code> vazia, <code>s1[0]</code> já é <code>'\\0'</code>, por isso escreve 1.</p>` },
-    ],
   },
   {
     id: 'lcm',
@@ -523,18 +345,6 @@ int main(int argc, char **argv)
       const g = (p, q) => (q ? g(q, p % q) : p);
       return `${(x / g(x, y)) * y}\n`;
     },
-    steps: [
-      { title: 'A forma simples',
-        body: `<p>Começa no maior dos dois e vai subindo até encontrares um número divisível pelos dois.</p>
-<pre>if (a == 0 || b == 0)
-    return (0);
-n = (a &gt; b) ? a : b;
-while (n % a != 0 || n % b != 0)
-    n++;
-return (n);</pre>` },
-      { title: 'Com o MDC (mais rápido)',
-        body: `<p>Calcula o MDC como no <code>pgcd</code> (algoritmo de Euclides) e usa <code>a / mdc * b</code>. Dividir antes de multiplicar evita números demasiado grandes.</p>` },
-    ],
   },
   {
     id: 'paramsum',
@@ -547,29 +357,6 @@ return (n);</pre>` },
     starter: PROGRAM_STARTER,
     tests: [['1', '2', '3', '5', '7', '24'], ['6', '12', '24'], [], [''], ['a'], Array.from({ length: 12 }, (_, i) => String(i))],
     ref: (args) => `${args.length}\n`,
-    steps: [
-      { title: 'O número está no argc',
-        body: `<p><code>argc</code> conta também o nome do programa, por isso o número de argumentos é <code>argc - 1</code>. O trabalho todo é mostrar esse número só com <code>write</code>.</p>` },
-      { title: 'Escrever um número',
-        body: `<pre>void put_nbr(int n)
-{
-    char c;
-
-    if (n &gt;= 10)
-        put_nbr(n / 10);
-    c = n % 10 + '0';
-    write(1, &amp;c, 1);
-}
-
-int main(int argc, char **argv)
-{
-    (void)argv;
-    put_nbr(argc - 1);
-    write(1, "\\n", 1);
-    return (0);
-}</pre>
-<p>O <code>(void)argv;</code> evita o erro de parâmetro não usado com <code>-Werror</code>. Repara no teste com 12 argumentos: o número tem dois dígitos.</p>` },
-    ],
   },
   {
     id: 'print_hex',
@@ -583,24 +370,6 @@ int main(int argc, char **argv)
     starter: PROGRAM_STARTER,
     tests: [['10'], ['255'], ['5156454'], [], ['0'], ['16'], ['4096'], ['2147483647'], ['1', '2']],
     ref: (args) => (args.length === 1 ? Number(args[0]).toString(16) : '') + '\n',
-    steps: [
-      { title: 'Ler o número',
-        body: `<p>Só tens <code>write</code>, por isso precisas de um <code>atoi</code> teu (só dígitos, sem sinal).</p>
-<pre>n = 0;
-while (*s &gt;= '0' &amp;&amp; *s &lt;= '9')
-    n = n * 10 + (*s++ - '0');</pre>` },
-      { title: 'Escrever em hexadecimal',
-        body: `<p>É igual ao <code>put_nbr</code>, mas com 16 em vez de 10, e com uma tabela de dígitos:</p>
-<pre>void print_hex(unsigned int n)
-{
-    char *digits = "0123456789abcdef";
-
-    if (n &gt;= 16)
-        print_hex(n / 16);
-    write(1, &amp;digits[n % 16], 1);
-}</pre>
-<p>O <code>0</code> também tem de aparecer (testa <code>./a.out 0</code>).</p>` },
-    ],
   },
   {
     id: 'rstr_capitalizer',
@@ -623,18 +392,6 @@ while (*s &gt;= '0' &amp;&amp; *s &lt;= '9')
         return /[a-z]/.test(lower) && end ? lower.toUpperCase() : lower;
       }).join('') + '\n').join('');
     },
-    steps: [
-      { title: 'Uma linha por argumento',
-        body: `<p>Percorre <code>argv[1]</code> até <code>argv[argc - 1]</code>; cada um dá uma linha. Se <code>argc == 1</code>, escreve só <code>\\n</code>.</p>` },
-      { title: 'Decidir cada carácter',
-        body: `<pre>c = s[i];
-if (c &gt;= 'A' &amp;&amp; c &lt;= 'Z')
-    c += 32;                               /* tudo em minúsculas */
-if (c &gt;= 'a' &amp;&amp; c &lt;= 'z'
-    &amp;&amp; (s[i + 1] == ' ' || s[i + 1] == '\\t' || s[i + 1] == '\\0'))
-    c -= 32;                               /* última letra: maiúscula */
-write(1, &amp;c, 1);</pre>` },
-    ],
   },
   {
     id: 'str_capitalizer',
@@ -657,19 +414,6 @@ write(1, &amp;c, 1);</pre>` },
         return /[a-z]/.test(lower) && start ? lower.toUpperCase() : lower;
       }).join('') + '\n').join('');
     },
-    steps: [
-      { title: 'Uma linha por argumento',
-        body: `<p>Percorre <code>argv[1]</code> até <code>argv[argc - 1]</code>; cada um dá uma linha. Se <code>argc == 1</code>, escreve só <code>\\n</code>.</p>` },
-      { title: 'Decidir cada carácter',
-        body: `<pre>c = s[i];
-if (c &gt;= 'A' &amp;&amp; c &lt;= 'Z')
-    c += 32;                               /* tudo em minúsculas */
-if (c &gt;= 'a' &amp;&amp; c &lt;= 'z'
-    &amp;&amp; (i == 0 || s[i - 1] == ' ' || s[i - 1] == '\\t'))
-    c -= 32;                               /* início de palavra */
-write(1, &amp;c, 1);</pre>
-<p>É o espelho do <code>rstr_capitalizer</code>: olhas para o carácter de trás em vez do da frente.</p>` },
-    ],
   },
   {
     id: 'tab_mult',
@@ -687,22 +431,5 @@ write(1, &amp;c, 1);</pre>
       const n = Number(args[0]);
       return Array.from({ length: 9 }, (_, i) => `${i + 1} x ${n} = ${(i + 1) * n}\n`).join('');
     },
-    steps: [
-      { title: 'Peças',
-        body: `<p>Precisas de um <code>atoi</code> simples (só dígitos) e de um <code>put_nbr</code> que escreva números com <code>write</code>.</p>` },
-      { title: 'O ciclo',
-        body: `<pre>n = ft_atoi(argv[1]);
-i = 1;
-while (i &lt;= 9)
-{
-    put_nbr(i);
-    write(1, " x ", 3);
-    put_nbr(n);
-    write(1, " = ", 3);
-    put_nbr(i * n);
-    write(1, "\\n", 1);
-    i++;
-}</pre>` },
-    ],
   },
 ];

@@ -6,7 +6,7 @@ Online: https://imtazake.github.io/exam02-trainer/
 
 **Página inicial:** apresenta o site e mostra o progresso por nível (os exercícios passados no treino). Os endereços são `#treino/<id>`, `#aprender/<id>` e `#exame`, por isso dá para partilhar o link de um exercício.
 
-**Idiomas:** português e inglês (botão PT/EN no canto superior direito). A primeira visita segue o idioma do browser. Os textos da interface estão em `src/i18n.js` e os passos em inglês em `src/exercises/steps.en.js`; os enunciados traduzidos estão em `src/exercises/subjects.pt.js`. Em português o painel mostra a tradução, com um botão para ver o original em inglês (o do exame real); em inglês mostra só o original.
+**Idiomas:** português e inglês (botão PT/EN no canto superior direito). A primeira visita segue o idioma do browser. Os textos da interface estão em `src/i18n.js` e os passos do modo aprender em `src/exercises/steps.pt.js` e `src/exercises/steps.en.js`; os enunciados traduzidos estão em `src/exercises/subjects.pt.js`. Em português o painel mostra a tradução, com um botão para ver o original em inglês (o do exame real); em inglês mostra só o original.
 
 **grademe:** corre os testes fixos de cada exercício e mais 15 aleatórios, diferentes de cada vez (`src/exercises/random.js`), por isso não dá para decorar os testes. Nos exercícios que podem usar `malloc`/`free`, a memória é vigiada (`src/guard.js`): `free` duas vezes ou de um ponteiro inválido dá FAILURE; escrever para lá do fim de um bloco dá FAILURE no treino mas no exame é só um aviso (a moulinette muitas vezes não o apanha); um leak só aparece como aviso no treino (não conta para a nota). Um bloco novo vem cheio de lixo, por isso esquecer o `'\0'` nota-se logo. Quando o grademe falha (no treino e no exame, como no exame real) fica um trace em `~/traces/<n>-<exercício>.trace` com o comando para repetir o teste, o output esperado e o teu; o botão «trace» mostra-os lado a lado com a primeira diferença marcada (`src/trace.js`). No treino, quando um teste falha, aparece também uma dica com a causa provável (falta o `\n`, espaços, maiúsculas, número de argumentos errado, string vazia, limites do int...; `src/hints.js`).
 
@@ -50,10 +50,9 @@ No ficheiro do nível (`src/exercises/level1.js` a `level4.js`), junta um objeto
 - `subject` (HTML), `starter` (código inicial);
 - `tests` (lista de listas de argumentos) e `ref(args)` (a saída esperada, calculada em JS);
 - para funções: `testMain` (um `main.c` que chama a função e escreve o resultado);
-- `steps` (os passos do modo aprender: `{ title, body }`);
 - `extraFiles` (opcional): ficheiros dados no diretório, como o `ft_list.h`.
 
-O enunciado original junta-se com `python3 tools/add-subject.py <id> <ficheiro.txt>`, a solução de referência vai para `src/solutions/<id>.c` e o gerador de testes aleatórios para `src/exercises/random.js`. Os passos em inglês vão para `src/exercises/steps.en.js` e a tradução do enunciado para `src/exercises/subjects.pt.js` (os exemplos ficam iguais aos do original).
+O enunciado original junta-se com `python3 tools/add-subject.py <id> <ficheiro.txt>`, a solução de referência vai para `src/solutions/<id>.c` e o gerador de testes aleatórios para `src/exercises/random.js`. Os passos do modo aprender vão para `src/exercises/steps.pt.js` e `src/exercises/steps.en.js` (normalmente: a ideia, os casos que apanham, passo a passo, juntar e testar; podem usar `<table class="walk">` e caixas `<div class="box tip">` / `<div class="box trap">`) e a tradução do enunciado para `src/exercises/subjects.pt.js` (os exemplos ficam iguais aos do original).
 
 ## Verificar os testes
 

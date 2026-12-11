@@ -249,6 +249,18 @@ details.solution > summary { color: var(--accent); }
 .step .kicker { color: var(--accent); font: 600 11.5px var(--font); letter-spacing: 0.06em; text-transform: uppercase; }
 .step h2 { font-size: 17px; margin: 4px 0 10px; }
 .step pre { background: var(--bg); }
+.step code, .step pre, .step table.walk { font-variant-ligatures: none; }
+.step p, .step ul, .step ol { margin: 0 0 10px; line-height: 1.6; }
+.step ul, .step ol { padding-left: 22px; }
+.step li { margin: 4px 0; }
+.step li::marker { color: var(--accent); }
+.step table.walk { border-collapse: collapse; margin: 6px 0 12px; font: 13px var(--mono); }
+.step table.walk th { color: var(--muted); font: 600 11.5px var(--font); text-align: left; letter-spacing: 0.04em; text-transform: uppercase; }
+.step table.walk th, .step table.walk td { padding: 5px 14px 5px 10px; border-bottom: 1px solid var(--line-soft); }
+.step table.walk tr:last-child td { border-bottom: 0; }
+.step .box { margin: 10px 0; padding: 10px 14px; border-radius: 8px; border-left: 3px solid var(--accent); background: var(--accent-soft); line-height: 1.55; }
+.step .box.tip { border-color: var(--ok); background: var(--ok-soft); }
+.step .box.trap { border-color: var(--ko); background: var(--ko-soft); }
 .step-buttons { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; }
 
 /* cards (side panel and home) */
