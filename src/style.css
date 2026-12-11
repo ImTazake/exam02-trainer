@@ -225,6 +225,13 @@ main { flex: 1; display: grid; grid-template-columns: minmax(320px, 42%) 1fr; mi
 .side p { margin: 10px 0; }
 .side pre.subject .rule { display: block; overflow: hidden; white-space: nowrap; }
 .side pre.subject .sp { display: none; }
+/* a narrow panel (phones, tablets on their side): the 80-column subject would need a tiny font,
+   so it wraps instead, at a readable size */
+@container (max-width: 570px) {
+  .side pre.subject { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; overflow-x: hidden; }
+  .side pre.subject .nl { display: none; }
+  .side pre.subject .sp { display: inline; }
+}
 .status .short { display: none; font: 500 11.5px var(--mono); }
 .subject-bar { display: flex; justify-content: flex-end; margin: 14px 0 -4px; }
 .seg.small button { height: 24px; padding: 0 10px; font-size: 12px; }
@@ -420,15 +427,16 @@ a.feature:hover { transform: translateY(-2px); }
   .hero h1 { font-size: 34px; }
   .stats, .features, .levels-grid { grid-template-columns: 1fr; }
   .home-inner { padding: 0 16px 32px; }
-  /* phones: the subject wraps instead of running off the side */
-  .side pre.subject { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; overflow-x: hidden; }
-  .side pre.subject .nl { display: none; }
-  .side pre.subject .sp { display: inline; }
   .subject-bar { justify-content: flex-start; }
   .stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .stat { padding: 12px; }
   .stat .label { font-size: 11.5px; align-items: flex-start; }
   .stat .value { font-size: 22px; }
+}
+@media (min-width: 700px) and (max-width: 900px) {
+  /* tablets standing up: the cards still fit side by side */
+  .features { grid-template-columns: repeat(3, 1fr); }
+  .levels-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 520px) {
   .filename .dir { display: none; }
