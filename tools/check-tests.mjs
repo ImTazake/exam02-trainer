@@ -50,7 +50,9 @@ for (const ex of exercises) {
     writeFileSync(join(out, '__guard.c'), GUARD_C);
     guard.push('-include', join(out, '__guard.h'), join(out, '__guard.c'));
   }
-  execFileSync('gcc', ['-Wall', '-Wextra', '-Werror', '-I', out, ...guard, ...files, '-o', bin]);
+  // -std=gnu17: newer gcc (15+) defaults to C23, where int (*cmp)() means "no arguments";
+  // the exam's gcc uses the older standard, where ft_list_remove_if's prototype is valid
+  execFileSync('gcc', ['-std=gnu17', '-Wall', '-Wextra', '-Werror', '-I', out, ...guard, ...files, '-o', bin]);
   let fails = 0;
   // the fixed tests, then random ones (fixed seed, so a failure can be reproduced)
   const random = randomTests(ex.id, 42, RANDOM);
