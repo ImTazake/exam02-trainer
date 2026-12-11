@@ -482,6 +482,39 @@ a.feature:hover { transform: translateY(-2px); }
 .chip.done::before { content: '✓'; font-weight: 700; }
 .chip small { color: var(--warn); font-size: 11px; }
 
+/* activity: streak tiles, heatmap (one hue, light to dark), exam scores */
+.act-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
+.stat .sub { margin-top: 4px; color: var(--faint); font-size: 12px; }
+.heat-wrap { --cell: 13px; }
+.heat-scroll { overflow-x: auto; padding-bottom: 2px; }
+.heat-months, .heat { display: grid; gap: 3px; grid-template-columns: repeat(var(--weeks), minmax(var(--cell), 1fr)); min-width: max-content; }
+.heat-months { height: 16px; color: var(--faint); font-size: 11px; }
+.heat-months span { width: 0; min-width: 0; white-space: nowrap; overflow: visible; }
+.heat { grid-template-rows: repeat(7, auto); }
+.heat i { display: block; aspect-ratio: 1; border-radius: 3px; }
+.heat-legend i { display: block; width: var(--cell); height: var(--cell); border-radius: 3px; }
+.l0 { background: var(--surface-2); }
+.l1 { background: color-mix(in srgb, var(--accent) 28%, var(--surface-2)); }
+.l2 { background: color-mix(in srgb, var(--accent) 52%, var(--surface-2)); }
+.l3 { background: color-mix(in srgb, var(--accent) 76%, var(--surface-2)); }
+.l4 { background: var(--accent); }
+.heat i:hover { outline: 2px solid var(--text); outline-offset: 1px; }
+.heat-legend { display: flex; align-items: center; justify-content: flex-end; gap: 3px; margin-top: 10px; color: var(--faint); font-size: 11.5px; }
+.heat-legend span { margin: 0 4px; }
+.exam-chart { margin-top: 14px; }
+.chart-title { color: var(--muted); font-size: 12.5px; margin-bottom: 6px; }
+.exam-chart svg { display: block; width: 100%; height: auto; max-height: 220px; }
+.exam-chart text { fill: var(--faint); font: 11px var(--mono); }
+.exam-chart .grid { stroke: var(--line-soft); stroke-width: 1; }
+.exam-chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.exam-chart .dot { fill: var(--accent); stroke: var(--bg-2); stroke-width: 2; }
+.exam-chart .hit { fill: transparent; }
+.exam-chart .pt:hover .dot { r: 6; }
+.chart-tip {
+  position: fixed; z-index: 100; pointer-events: none; padding: 5px 9px; border-radius: 7px; white-space: nowrap;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); font-size: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+.chart-tip[hidden] { display: none; }
 .panel { padding: 6px 20px; background: var(--bg-2); border: 1px solid var(--line-soft); border-radius: 14px; }
 .panel.pad { padding: 18px 20px; }
 .history .report td:last-child { white-space: normal; font-family: var(--mono); font-size: 11.5px; }
@@ -531,7 +564,8 @@ a.feature:hover { transform: translateY(-2px); }
   .hero h1 { font-size: 34px; }
   .stats, .features, .levels-grid { grid-template-columns: 1fr; }
   .home-inner { padding: 0 16px 32px; }
-  .stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stats, .act-stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .heat-wrap { --cell: 11px; }
   .stat { padding: 12px; }
   .stat .label { font-size: 11.5px; align-items: flex-start; }
   .stat .value { font-size: 22px; }

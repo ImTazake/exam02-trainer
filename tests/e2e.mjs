@@ -175,6 +175,21 @@ await test('erros de compilação aparecem na linha certa do editor', async (new
   assert((await p.textContent('.cm-diagnostic')).includes("undeclared function 'foo'"), 'a mensagem não aparece');
 });
 
+await test('página inicial: a atividade conta os dias seguidos e desenha o mapa', async (newPage) => {
+  const p = await newPage({ viewport: { width: 1300, height: 900 } });
+  await p.addInitScript(() => {
+    const key = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const act = {};
+    for (const i of [0, 1, 2, 5]) act[key(Date.now() - i * 86_400_000)] = [4, 1];
+    localStorage.activity = JSON.stringify(act);
+  });
+  await open(p, '');
+  const value = (await p.textContent('.act-stats .stat .value')).trim();
+  assert(value.startsWith('3'), `dias seguidos: ${value}`);
+  assert((await p.$$('.heat i')).length > 300, 'o mapa não tem as semanas todas');
+  assert((await p.$$('.heat i.l4')).length === 4, 'os 4 dias com prática não estão marcados');
+});
+
 await test('grademe indenta o código antes de corrigir', async (newPage) => {
   const p = await newPage();
   await open(p, '#treino/first_word');

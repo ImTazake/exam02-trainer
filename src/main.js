@@ -232,7 +232,7 @@ const shell = new Shell(term, {
     if (exam.finished) return t('grade.finished');
     return null;
   },
-  onGrade: (ex, ok) => (app === 'exam' ? examGraded(ok) : trainingGraded(ex, ok)),
+  onGrade: (ex, ok) => { recordActivity(ok); return app === 'exam' ? examGraded(ok) : trainingGraded(ex, ok); },
   status: examshellStatus,
   beforeGrade: () => formatCode(),
   onCompile: showDiagnostics,
@@ -1018,6 +1018,8 @@ hello$
         </a>
       </section>
 
+      ${activityHtml()}
+
       <section class="block">
         <div class="section-head"><h2>${icon('layers', 19)}${t('home.progress')}</h2><span>${t('home.progressCount', done, exercises.length)}</span></div>
         <div class="levels-grid">${levels}</div>
@@ -1041,7 +1043,127 @@ hello$
       <footer class="home-foot">${icon('wifiOff', 14)}${t('home.foot')}</footer>
       <p class="home-legal">${t('home.legal')}</p>
     </div>`;
+  // on narrow screens the heatmap scrolls: start at the most recent weeks
+  const heat = $('.heat-scroll');
+  if (heat) heat.scrollLeft = heat.scrollWidth;
 }
+
+// ---------- activity ----------
+// grademe runs per local day: activity = { 'YYYY-MM-DD': [runs, passes] }.
+// Older days are rebuilt once from dates kept elsewhere (passes, traces, exams).
+const dayKey = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function loadActivity() {
+  let act = store.get('activity');
+  if (act) return act;
+  act = {};
+  const add = (ms, ok) => { const k = dayKey(ms); act[k] ??= [0, 0]; act[k][0]++; if (ok) act[k][1]++; };
+  for (const e of exercises) { const r = reviewOf(e.id); if (r?.at) add(r.at, true); }
+  for (const tr of loadTraces()) if (tr.at) add(tr.at, false);
+  for (const x of examHistory()) if (x.at) add(x.at, x.log.some((e) => e.passed));
+  store.set('activity', act);
+  return act;
+}
+function recordActivity(ok) {
+  const act = loadActivity();
+  const k = dayKey(Date.now());
+  act[k] ??= [0, 0];
+  act[k][0]++;
+  if (ok) act[k][1]++;
+  store.set('activity', act);
+}
+function streaks(act) {
+  const has = (ms) => (act[dayKey(ms)]?.[0] ?? 0) > 0;
+  // today not practised yet does not break the streak
+  let d = has(Date.now()) ? Date.now() : Date.now() - DAY;
+  let current = 0;
+  while (has(d)) { current++; d -= DAY; }
+  const days = Object.keys(act).filter((k) => act[k][0] > 0).sort();
+  let best = 0, run = 0, prev = null;
+  for (const k of days) {
+    const ms = new Date(`${k}T12:00`).getTime();
+    run = prev !== null && Math.round((ms - prev) / DAY) === 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = ms;
+  }
+  return { current, best, days: days.length };
+}
+function activityHtml() {
+  const WEEKS = matchMedia('(max-width: 900px)').matches ? 26 : 52;
+  const act = loadActivity();
+  const total = Object.values(act).reduce((a, [r, p]) => [a[0] + r, a[1] + p], [0, 0]);
+  if (!total[0]) return '';
+  const { current, best, days } = streaks(act);
+  // heatmap: columns are weeks (Monday first), the last one is this week
+  const today = new Date(); today.setHours(12, 0, 0, 0);
+  const start = new Date(today); start.setDate(start.getDate() - ((today.getDay() + 6) % 7) - (WEEKS - 1) * 7);
+  const max = Math.max(1, ...Object.values(act).map(([r]) => r));
+  const level = (r) => (!r ? 0 : Math.min(4, Math.ceil((4 * r) / max)));
+  const loc = lang === 'pt' ? 'pt-PT' : 'en-GB';
+  let cells = '';
+  let months = '';
+  for (let w = 0; w < WEEKS; w++) {
+    const first = new Date(start); first.setDate(first.getDate() + w * 7);
+    if (first.getDate() <= 7 && w < WEEKS - 2) months += `<span style="grid-column:${w + 1}">${first.toLocaleDateString(loc, { month: 'short' }).replace('.', '')}</span>`;
+    for (let d = 0; d < 7; d++) {
+      const day = new Date(first); day.setDate(day.getDate() + d);
+      if (day > today) continue;
+      const [r, p] = act[dayKey(day.getTime())] ?? [0, 0];
+      const label = `${day.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' })}: ${t('act.cell', r, p)}`;
+      cells += `<i class="l${level(r)}" style="grid-area:${d + 1}/${w + 1}" data-tip="${label}" aria-label="${label}"></i>`;
+    }
+  }
+  const legend = [0, 1, 2, 3, 4].map((l) => `<i class="l${l}"></i>`).join('');
+  return `<section class="block activity"><div class="section-head"><h2>${icon('activity', 19)}${t('act.title')}</h2><span>${t('act.sub', WEEKS)}</span></div>
+    <div class="act-stats">
+      <div class="stat"><div class="label">${t('act.streak')}</div><div class="value">${current}<small> ${t('act.days', current)}</small></div><div class="sub">${t('act.best', best)}</div></div>
+      <div class="stat"><div class="label">${t('act.daysTotal')}</div><div class="value">${days}</div><div class="sub">${t('act.runs', total[0])}</div></div>
+      <div class="stat"><div class="label">${t('act.rate')}</div><div class="value">${Math.round((100 * total[1]) / total[0])}<small>%</small></div><div class="sub">${t('act.rateSub', total[1], total[0])}</div></div>
+    </div>
+    <div class="panel pad heat-wrap">
+      <div class="heat-scroll"><div class="heat-months" style="--weeks:${WEEKS}">${months}</div>
+      <div class="heat" role="img" aria-label="${t('act.title')}" style="--weeks:${WEEKS}">${cells}</div></div>
+      <div class="heat-legend"><span>${t('act.less')}</span>${legend}<span>${t('act.more')}</span></div>
+    </div>
+    ${examChartHtml()}
+  </section>`;
+}
+// exam scores, oldest to newest, when there are at least two exams
+function examChartHtml() {
+  const list = examHistory().slice(0, 30).reverse();
+  if (list.length < 2) return '';
+  const maxPts = POINTS * LEVELS.length;
+  const narrow = matchMedia('(max-width: 600px)').matches; // a narrower drawing keeps the text readable on phones
+  const W = narrow ? 360 : 640, H = narrow ? 190 : 170, L = 34, R = 12, T = 12, B = 24;
+  const x = (i) => L + (i * (W - L - R)) / (list.length - 1);
+  const y = (v) => T + (1 - v / maxPts) * (H - T - B);
+  const loc = lang === 'pt' ? 'pt-PT' : 'en-GB';
+  const ticks = [0, maxPts / 2, maxPts].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
+  const path = list.map((e, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(e.points).toFixed(1)}`).join(' ');
+  const dots = list.map((e, i) => {
+    const tip = `${new Date(e.at).toLocaleDateString(loc, { day: 'numeric', month: 'short' })}: ${e.points} / ${maxPts}`;
+    return `<g class="pt" data-tip="${tip}"><circle cx="${x(i)}" cy="${y(e.points)}" r="12" class="hit"/><circle cx="${x(i)}" cy="${y(e.points)}" r="4.5" class="dot"/></g>`;
+  }).join('');
+  return `<div class="panel pad exam-chart"><div class="chart-title">${t('act.examChart')}</div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('act.examChart')}">${ticks}<path d="${path}" class="line"/>${dots}
+    <text x="${L}" y="${H - 4}">${t('act.first')}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${t('act.last')}</text></svg></div>`;
+}
+// one floating tooltip for the heatmap cells and the chart points
+const tip = document.createElement('div');
+tip.className = 'chart-tip';
+tip.hidden = true;
+document.body.append(tip);
+$('#home').addEventListener('pointerover', (e) => {
+  const el = e.target.closest('[data-tip]');
+  if (!el) { tip.hidden = true; return; }
+  tip.textContent = el.dataset.tip;
+  tip.hidden = false;
+  const r = el.getBoundingClientRect();
+  const w = tip.offsetWidth;
+  tip.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2))}px`;
+  tip.style.top = `${r.top - tip.offsetHeight - 8}px`;
+});
+$('#home').addEventListener('pointerleave', () => { tip.hidden = true; });
+addEventListener('scroll', () => { tip.hidden = true; }, true);
 
 /** Exercises due for review, and the ones failed most often (in practice and in exams). */
 function reviewHtml() {
@@ -1078,7 +1200,7 @@ function historyHtml() {
 }
 
 // ---------- export / import ----------
-const OUR_KEY = /^(app|current|vim|lang|theme|subjectLang|exam|examHistory|traces)$|^(code|examcode|done|fails|best|rev|passes):/;
+const OUR_KEY = /^(app|current|vim|lang|theme|subjectLang|exam|examHistory|traces|activity|pane:side|pane:term)$|^(code|examcode|done|fails|best|rev|passes):/;
 
 function exportProgress() {
   const data = {};
