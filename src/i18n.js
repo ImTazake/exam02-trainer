@@ -54,6 +54,7 @@ const D = {
     'step.of': (i, n, title) => `Passo ${i} de ${n} — ${title}`,
     'step.prev': '← anterior',
     'step.next': 'próximo passo →',
+    'step.nextEx': (id) => `próximo exercício: ${id} →`,
 
     // terminal announcements (main.js)
     'term.banner': [
@@ -287,6 +288,7 @@ const D = {
     'step.of': (i, n, title) => `Step ${i} of ${n} — ${title}`,
     'step.prev': '← previous',
     'step.next': 'next step →',
+    'step.nextEx': (id) => `next exercise: ${id} →`,
 
     'term.banner': [
       '\x1b[1mExam Rank 02 — practice\x1b[0m',

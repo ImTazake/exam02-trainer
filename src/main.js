@@ -522,6 +522,7 @@ function renderTrainingSide(side) {
   }
   const steps = lang === 'en' && ex.stepsEn ? ex.stepsEn : ex.steps;
   const s = steps[step];
+  const nextEx = nextSuggestion();
   side.innerHTML = `
     ${exHead(ex, { showDone: true })}
     <div class="steps-nav">${steps.map((_, i) => `<span class="dot ${i <= step ? 'on' : ''}"></span>`).join('')}</div>
@@ -532,10 +533,13 @@ function renderTrainingSide(side) {
     </div>
     <div class="step-buttons">
       <button class="btn" id="prev" ${step === 0 ? 'disabled' : ''}>${t('step.prev')}</button>
-      <button class="btn primary" id="next" ${step === steps.length - 1 ? 'disabled' : ''}>${t('step.next')}</button>
+      ${step < steps.length - 1
+        ? `<button class="btn primary" id="next">${t('step.next')}</button>`
+        : nextEx ? `<button class="btn primary" id="next-exercise" title="${t('btn.next.title', nextEx.id)}">${t('step.nextEx', nextEx.id)}</button>` : ''}
     </div>`;
   $('#prev').onclick = () => { step--; renderSide(); };
-  $('#next').onclick = () => { step++; renderSide(); };
+  if ($('#next')) $('#next').onclick = () => { step++; renderSide(); };
+  if ($('#next-exercise')) $('#next-exercise').onclick = () => { location.hash = `aprender/${nextEx.id}`; };
 }
 
 // ---------- exam ----------
