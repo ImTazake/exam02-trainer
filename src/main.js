@@ -75,7 +75,13 @@ const vimMode = new Compartment();
 const themeComp = new Compartment();
 let theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 
-const DARK_EDITOR = [oneDark, Prec.highest(EditorView.theme({
+// escape sequences (\n, \t, \0, \\ …) stand out from the rest of the string: in C they are one
+// character, and missing a \n (or writing /n) is a common exam mistake
+const escapeStyle = (color) => Prec.highest(syntaxHighlighting(HighlightStyle.define([
+  { tag: tags.escape, color, fontWeight: '700' },
+])));
+
+const DARK_EDITOR = [oneDark, escapeStyle('#56b6c2'), Prec.highest(EditorView.theme({
   '&': { backgroundColor: '#0f1319', color: '#d8dee9' },
   '.cm-gutters': { backgroundColor: '#0f1319', color: '#4b5565', border: 'none', paddingLeft: '6px' },
   '.cm-activeLine': { backgroundColor: 'rgba(255, 255, 255, 0.035)' },
@@ -99,7 +105,7 @@ const LIGHT_HIGHLIGHT = HighlightStyle.define([
   { tag: tags.variableName, color: '#161b22' },
   { tag: tags.propertyName, color: '#0b6e70' },
 ]);
-const LIGHT_EDITOR = [syntaxHighlighting(LIGHT_HIGHLIGHT), Prec.highest(EditorView.theme({
+const LIGHT_EDITOR = [syntaxHighlighting(LIGHT_HIGHLIGHT), escapeStyle('#0b62c4'), Prec.highest(EditorView.theme({
   '&': { backgroundColor: '#ffffff', color: '#161b22' },
   '.cm-gutters': { backgroundColor: '#ffffff', color: '#a0a8b5', border: 'none', paddingLeft: '6px' },
   '.cm-activeLine': { backgroundColor: 'rgba(0, 137, 139, 0.05)' },
