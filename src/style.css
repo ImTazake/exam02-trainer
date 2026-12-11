@@ -363,6 +363,13 @@ details.solution > summary { color: var(--accent); }
 .steps-nav .dot.quiz-dot.on { background: var(--warn); }
 .step.quiz .kicker { color: var(--warn); display: flex; align-items: center; gap: 6px; }
 .step.quiz .meta { margin-bottom: 14px; }
+.step.quiz code { white-space: pre-wrap; } /* "   " keeps its 3 spaces */
+.quiz code.out .sp { position: relative; }
+.quiz code.out .sp::after, .sp-key {
+  content: '·'; color: var(--faint); font-weight: 700;
+}
+.quiz code.out .sp::after { position: absolute; left: 0; right: 0; text-align: center; }
+.sp-key { font-family: var(--mono); padding: 0 2px; }
 .quiz-q { padding: 12px 0; border-top: 1px solid var(--line-soft); }
 .quiz-text { margin: 0 0 10px !important; }
 .quiz-opts { display: grid; gap: 6px; }

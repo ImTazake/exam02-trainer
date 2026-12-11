@@ -4,12 +4,13 @@
 // Same ids and number of questions as quiz.pt.js (checked by tools/check-tests.mjs).
 // Program outputs were checked against ref().
 const h = String.raw;
-const out = (s) => `<code>${s}</code>`;
+// a program's output: each space shows as a faint · so "$" and "   $" look different
+const out = (s) => `<code class="out">${s.replace(/ /g, '<span class="sp"> </span>')}</code>`;
 
 export default {
   first_word: [
     [h`What does <code>./first_word "   " | cat -e</code> print?`, [out('$'), out('   $'), 'nothing'],
-      h`The string is only spaces, so there is no word, but the <code>\n</code> is always written.`],
+      h`The string is only spaces, so there is no word, but the <code>\n</code> is always written. The spaces are not copied: the output is just <code>$</code>.`],
     [h`And <code>./first_word "a" "b" | cat -e</code>?`, [out('$'), out('a$'), out('a b$')],
       h`There must be exactly 1 argument (<code>argc == 2</code>). With 2, only <code>\n</code> is written.`],
   ],

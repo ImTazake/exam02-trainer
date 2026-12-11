@@ -4,12 +4,13 @@
 // A versão inglesa (quiz.en.js) tem os mesmos ids e o mesmo número de perguntas
 // (verificado por tools/check-tests.mjs). As saídas de programas foram conferidas com ref().
 const h = String.raw;
-const out = (s) => `<code>${s}</code>`;
+// a program's output: each space shows as a faint · so "$" and "   $" look different
+const out = (s) => `<code class="out">${s.replace(/ /g, '<span class="sp"> </span>')}</code>`;
 
 export default {
   first_word: [
     [h`O que mostra <code>./first_word "   " | cat -e</code>?`, [out('$'), out('   $'), 'nada'],
-      h`A string só tem espaços, por isso não há palavra, mas o <code>\n</code> é escrito sempre.`],
+      h`A string só tem espaços, por isso não há palavra, mas o <code>\n</code> é escrito sempre. Os espaços não são copiados: a saída é só <code>$</code>.`],
     [h`E <code>./first_word "a" "b" | cat -e</code>?`, [out('$'), out('a$'), out('a b$')],
       h`Tem de haver exatamente 1 argumento (<code>argc == 2</code>). Com 2, escreve-se só <code>\n</code>.`],
   ],
