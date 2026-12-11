@@ -49,10 +49,8 @@ const D = {
 
     // side panel
     'meta': (lvl, file, allowed) => `Nível ${lvl} · ficheiro <code>${file}</code> · funções permitidas: <code>${allowed}</code>`,
-    'summary': 'Resumo em português',
     'subject.pt': 'Português',
     'subject.en': 'Original (inglês)',
-    'step.of': (i, n, title) => `Passo ${i} de ${n} — ${title}`,
     'step.prev': '← anterior',
     'step.next': 'próximo passo →',
     'step.nextEx': (id) => `próximo: ${id} →`,
@@ -124,7 +122,6 @@ const D = {
     'solution.title': 'Ver uma solução de referência',
     'solution.note': 'Há muitas soluções certas; esta é só uma, escrita ao estilo da Norm da 42.',
     'home.pick': 'sortear',
-    'home.review': 'A rever',
     'home.reviewText': 'Os exercícios em que falhaste mais vezes no grademe (no treino e nos exames).',
     'home.fails': (n) => `${n} falha${n === 1 ? '' : 's'}`,
     'home.history': 'Histórico de exames',
@@ -286,10 +283,8 @@ const D = {
     'level': (n) => `Level ${n}`,
 
     'meta': (lvl, file, allowed) => `Level ${lvl} · file <code>${file}</code> · allowed functions: <code>${allowed}</code>`,
-    'summary': 'Summary in Portuguese',
     'subject.pt': 'Portuguese',
     'subject.en': 'Original (English)',
-    'step.of': (i, n, title) => `Step ${i} of ${n} — ${title}`,
     'step.prev': '← previous',
     'step.next': 'next step →',
     'step.nextEx': (id) => `next: ${id} →`,
@@ -359,7 +354,6 @@ const D = {
     'solution.title': 'See a reference solution',
     'solution.note': 'There are many correct solutions; this is just one, written in the style of the 42 Norm.',
     'home.pick': 'random',
-    'home.review': 'To review',
     'home.reviewText': 'The exercises you failed most often with grademe (in practice and in exams).',
     'home.fails': (n) => `${n} fail${n === 1 ? '' : 's'}`,
     'home.history': 'Exam history',
