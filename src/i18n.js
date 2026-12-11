@@ -44,6 +44,7 @@ const D = {
     'status.loading': 'a carregar o compilador…',
     'status.loadingPct': (p) => `a carregar o compilador… ${p}%`,
     'status.ready': 'compilador pronto',
+    'status.readyShort': 'pronto',
     'level': (n) => `Nível ${n}`,
 
     // side panel
@@ -279,6 +280,7 @@ const D = {
     'status.loading': 'loading the compiler…',
     'status.loadingPct': (p) => `loading the compiler… ${p}%`,
     'status.ready': 'compiler ready',
+    'status.readyShort': 'ready',
     'level': (n) => `Level ${n}`,
 
     'meta': (lvl, file, allowed) => `Level ${lvl} · file <code>${file}</code> · allowed functions: <code>${allowed}</code>`,

@@ -481,9 +481,28 @@ const escapeHtml = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt
  * The exam subject. In Portuguese the translation is shown, with a toggle to the English original
  * (the one the real exam uses); in English, the original.
  */
+/**
+ * On phones the subject wraps, so the line breaks the original puts in the middle of a sentence
+ * become spaces there (.nl / .sp in the CSS); on wider screens the text keeps its exact layout.
+ * The ---- rule under the header is cut instead of wrapped.
+ */
+function softWrap(html) {
+  const header = /^[^:]{3,30}:\s/;
+  const joins = (a, b) => a.length >= 45 && /^[A-Za-zÀ-ÿ(«"'`]/.test(a) && /^[A-Za-zÀ-ÿ(«"'`0-9]/.test(b)
+    && !/[:;{},]$/.test(a.trimEnd()) && !header.test(a) && !header.test(b);
+  const lines = html.split('\n');
+  return lines.map((line, i) => {
+    if (/^-{10,}$/.test(line)) return `<span class="rule">${line}</span>`;
+    if (i === lines.length - 1) return line;
+    const next = lines[i + 1];
+    if (/^-{10,}$/.test(next)) return line + '\n';
+    return joins(line, next) ? `${line.trimEnd()}<span class="nl">\n</span><span class="sp"> </span>` : line + '\n';
+  }).join('');
+}
+
 function subjectHtml(ex) {
   if (!ex.original) return ex.subject;
-  const pre = (text) => `<pre class="subject">${escapeHtml(text)}</pre>`;
+  const pre = (text) => `<pre class="subject">${softWrap(escapeHtml(text))}</pre>`;
   if (lang !== 'pt' || !ex.originalPt) return pre(ex.original);
   const sl = store.get('subjectLang', 'pt');
   const btn = (v, label) => `<button class="${sl === v ? 'active' : ''}" data-subject-lang="${v}">${label}</button>`;
@@ -987,7 +1006,8 @@ setInterval(() => {
 let compilerPct = 0;
 function renderStatus() {
   const text = compilerPct >= 100 ? t('status.ready') : compilerPct ? t('status.loadingPct', compilerPct) : t('status.loading');
-  $('#status').innerHTML = `<span class="txt">${text}</span>`;
+  const short = compilerPct >= 100 ? t('status.readyShort') : compilerPct ? `${compilerPct}%` : '…';
+  $('#status').innerHTML = `<span class="txt">${text}</span><span class="short">${short}</span>`;
   $('#status').dataset.state = compilerPct >= 100 ? 'ready' : 'loading';
   $('#status').title = text;
 }
