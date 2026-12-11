@@ -25,6 +25,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # nothing is published if a test fails
+      - name: Testes dos exercícios (soluções de referência compiladas com gcc)
+        run: npm run check
+        env:
+          RANDOM_TESTS: 100
+      - name: Instalar o Chromium para os testes no browser
+        run: npx playwright install --with-deps chromium
+      - name: Testes no browser
+        run: npm run e2e
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

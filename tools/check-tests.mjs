@@ -2,7 +2,7 @@
 // for each test, the real program's output must equal ref(args).
 // Also runs RANDOM_TESTS (default 300) random tests per exercise, from src/exercises/random.js.
 // Usage: node tools/check-tests.mjs   (needs gcc)
-import { exercises } from '../src/exercises/index.js';
+import { exercises, loadSteps } from '../src/exercises/index.js';
 import { randomTests } from '../src/exercises/random.js';
 import { GUARD_H, GUARD_C, readGuard } from '../src/guard.js';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+await loadSteps();
 const SOL = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'solutions');
 const out = mkdtempSync(join(tmpdir(), 'exam02-'));
 let bad = 0;

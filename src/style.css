@@ -196,6 +196,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(320px, 42%) 1fr; mi
 .ex-head { margin-bottom: 16px; }
 .ex-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .side h1 { font: 700 22px/1.3 var(--mono); margin: 0; letter-spacing: -0.02em; }
+.side h1.plain { font-family: var(--font); letter-spacing: -0.01em; }
 .side h2 { font-size: 15px; margin: 0 0 8px; }
 .badge {
   display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px;
@@ -233,7 +234,13 @@ main { flex: 1; display: grid; grid-template-columns: minmax(320px, 42%) 1fr; mi
   .side pre.subject .sp { display: inline; }
 }
 .status .short { display: none; font: 500 11.5px var(--mono); }
-.subject-bar { display: flex; justify-content: flex-end; margin: 14px 0 -4px; }
+.subject-box { margin: 14px 0 12px; background: var(--bg-2); border: 1px solid var(--line-soft); border-radius: var(--radius); overflow: hidden; }
+.subject-box pre.subject { margin: 0; border: 0; border-radius: 0; background: transparent; }
+.subject-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--line-soft); background: var(--tab-bg); }
+.subject-bar .name { display: inline-flex; align-items: center; gap: 7px; font: 12px var(--mono); color: var(--muted); }
+.side pre.subject .hd { color: var(--muted); }
+.side pre.subject .cmd { color: var(--accent); }
+.side pre.subject .out { color: var(--code); }
 .seg.small button { height: 24px; padding: 0 10px; font-size: 12px; }
 details.fold { margin: 10px 0; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--bg-2); }
 details.fold > summary {
@@ -355,15 +362,14 @@ body.home-view .switch .sw.active { background: transparent; color: var(--muted)
   display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 22px; color: var(--text); text-decoration: none;
   background: var(--bg-2); border: 1px solid var(--line-soft); border-radius: 14px; transition: border-color 0.15s, transform 0.15s, background 0.15s;
 }
-a.feature:hover, .feature.exam-card:hover { border-color: rgba(0, 186, 188, 0.45); background: var(--tab-bg); }
+a.feature:hover { border-color: rgba(0, 186, 188, 0.45); background: var(--tab-bg); }
 a.feature:hover { transform: translateY(-2px); }
 .feature .icon-box { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 6px; }
 .feature h2 { margin: 0; font-size: 17px; }
 .feature p { margin: 0; color: var(--muted); }
 .feature .more { margin-top: auto; padding-top: 10px; display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 600; font-size: 13px; }
-.feature .exam-status { margin-top: 4px; padding: 10px 12px; border-radius: 9px; background: var(--bg); color: var(--muted); font-size: 13px; }
+.feature .exam-status { font-size: 13px; }
 .feature .exam-status b { color: var(--text); }
-.feature .btn { margin-top: auto; align-self: flex-start; }
 
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
 .section-head h2 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 21px; letter-spacing: -0.02em; }
@@ -427,7 +433,6 @@ a.feature:hover { transform: translateY(-2px); }
   .hero h1 { font-size: 34px; }
   .stats, .features, .levels-grid { grid-template-columns: 1fr; }
   .home-inner { padding: 0 16px 32px; }
-  .subject-bar { justify-content: flex-start; }
   .stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .stat { padding: 12px; }
   .stat .label { font-size: 11.5px; align-items: flex-start; }

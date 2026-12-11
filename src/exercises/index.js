@@ -17,12 +17,11 @@ import level3 from './level3.js';
 import level4 from './level4.js';
 import subjects from './subjects.js';
 import subjectsPt from './subjects.pt.js';
-import stepsPt from './steps.pt.js';
-import stepsEn from './steps.en.js';
 
 // original: the exam's own subject text, when we have it (see tools/add-subject.py).
 // originalPt: its Portuguese translation (subjects.pt.js), with the same examples.
 // steps / stepsEn: the "learn step by step" steps, in Portuguese (steps.pt.js) and English (steps.en.js).
+//   They are loaded only when needed: call loadSteps() first (until then both are null).
 export const exercises = [...level1, ...level2, ...level3, ...level4]
   .map((e) => ({
     ...e,
@@ -30,9 +29,22 @@ export const exercises = [...level1, ...level2, ...level3, ...level4]
     originalPt: subjectsPt[e.id] ?? null,
     // guard: grademe checks heap use (src/guard.js) when the subject allows malloc or free
     guard: /\b(malloc|free)\b/.test(e.allowed),
-    steps: stepsPt[e.id]?.map(([title, body]) => ({ title, body })) ?? [],
-    stepsEn: stepsEn[e.id]?.map(([title, body]) => ({ title, body })) ?? null,
+    steps: null,
+    stepsEn: null,
   }));
+
+let stepsPromise = null;
+/** Loads the steps of every exercise (a separate file, so the first page load stays small). */
+export function loadSteps() {
+  stepsPromise ??= Promise.all([import('./steps.pt.js'), import('./steps.en.js')]).then(([pt, en]) => {
+    const toSteps = (list) => list?.map(([title, body]) => ({ title, body })) ?? null;
+    for (const e of exercises) {
+      e.steps = toSteps(pt.default[e.id]) ?? [];
+      e.stepsEn = toSteps(en.default[e.id]);
+    }
+  });
+  return stepsPromise;
+}
 export const byId = Object.fromEntries(exercises.map((e) => [e.id, e]));
 export const byLevel = (n) => exercises.filter((e) => e.level === n);
 export const LEVELS = [1, 2, 3, 4];

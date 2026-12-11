@@ -14,9 +14,8 @@ import { keymap } from '@codemirror/view';
 import { indentWithTab } from '@codemirror/commands';
 import { cpp } from '@codemirror/lang-cpp';
 import { oneDark } from '@codemirror/theme-one-dark';
-import { vim } from '@replit/codemirror-vim';
 
-import { exercises, byId, LEVELS } from './exercises/index.js';
+import { exercises, byId, LEVELS, loadSteps } from './exercises/index.js';
 import { Shell } from './shell.js';
 import { traceText, traceHtml, traceCommand } from './trace.js';
 import { icon } from './icons.js';
@@ -118,7 +117,7 @@ const editor = new EditorView({
   state: EditorState.create({
     doc: '',
     extensions: [
-      vimMode.of(vimOn ? vim() : []),
+      vimMode.of([]), // vim is loaded only when it is turned on (setVim)
       readOnly.of([]),
       basicSetup,
       keymap.of([indentWithTab]),
@@ -146,11 +145,17 @@ function loadEditor(text, locked) {
   loading = false;
 }
 
-$('#vim').onclick = () => {
-  vimOn = !vimOn;
+// The vim keymap is a big module: it is fetched the first time vim mode is turned on.
+async function setVim(on) {
+  vimOn = on;
   store.set('vim', vimOn);
-  editor.dispatch({ effects: vimMode.reconfigure(vimOn ? vim() : []) });
   updateVimButton();
+  const { vim } = on ? await import('@replit/codemirror-vim') : {};
+  if (vimOn === on) editor.dispatch({ effects: vimMode.reconfigure(on ? vim() : []) });
+}
+if (vimOn) setVim(true);
+$('#vim').onclick = () => {
+  setVim(!vimOn);
   editor.focus();
 };
 function updateVimButton() {
@@ -301,6 +306,16 @@ function examshellStatus() {
 }
 
 $('#grade').onclick = () => { shell.typeAndRun('grademe'); term.focus(); };
+// Ctrl+Enter (Cmd+Enter on a Mac) runs grademe from anywhere, the editor included
+// (captured before CodeMirror, which would insert a blank line).
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !(isMac ? e.metaKey : e.ctrlKey) || e.altKey || e.shiftKey) return;
+  if (view !== 'work' || shell.busy || $('#grade').disabled || document.querySelector('dialog[open]')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  $('#grade').click();
+}, true);
 
 function setTheme(next) {
   theme = next;
@@ -319,6 +334,7 @@ function renderThemeButton() {
 $('#theme').onclick = () => setTheme(theme === 'light' ? 'dark' : 'light');
 
 /** Print a line above the prompt when the shell is idle (e.g. from a timer or a button). */
+let announcedApp = null; // the mode the terminal last announced (route)
 function announce(text) {
   if (shell.busy) { shell.println(text); return; }
   term.write(`\r\x1b[K${text}\n`);
@@ -482,32 +498,43 @@ const escapeHtml = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt
  * (the one the real exam uses); in English, the original.
  */
 /**
- * On phones the subject wraps, so the line breaks the original puts in the middle of a sentence
- * become spaces there (.nl / .sp in the CSS); on wider screens the text keeps its exact layout.
+ * The subject text, with a little colour: the header (name, files, functions), and in the examples
+ * the commands ($>...) apart from the output they must give.
+ * On narrow panels the subject wraps, so the line breaks the original puts in the middle of a sentence
+ * become spaces there (.nl / .sp in the CSS); on wide ones the text keeps its exact layout.
  * The ---- rule under the header is cut instead of wrapped.
  */
 function softWrap(html) {
   const header = /^[^:]{3,30}:\s/;
+  const isRule = (l) => /^-{10,}$/.test(l);
   const joins = (a, b) => a.length >= 45 && /^[A-Za-zÀ-ÿ(«"'`]/.test(a) && /^[A-Za-zÀ-ÿ(«"'`0-9]/.test(b)
     && !/[:;{},]$/.test(a.trimEnd()) && !header.test(a) && !header.test(b);
   const lines = html.split('\n');
+  const ruleAt = lines.findIndex(isRule);
+  let example = false; // inside an example: after a $> line, until a blank line
   return lines.map((line, i) => {
-    if (/^-{10,}$/.test(line)) return `<span class="rule">${line}</span>`;
-    if (i === lines.length - 1) return line;
+    if (isRule(line)) return `<span class="rule">${line}</span>`;
+    const end = i === lines.length - 1 ? '' : '\n';
+    if (i < ruleAt) return `<span class="hd">${line}</span>${end}`;
+    if (line.startsWith('$&gt;')) { example = true; return `<span class="cmd">${line}</span>${end}`; }
+    if (!line.trim()) example = false;
+    if (example) return `<span class="out">${line}</span>${end}`;
+    if (!end) return line;
     const next = lines[i + 1];
-    if (/^-{10,}$/.test(next)) return line + '\n';
-    return joins(line, next) ? `${line.trimEnd()}<span class="nl">\n</span><span class="sp"> </span>` : line + '\n';
+    return !isRule(next) && !next.startsWith('$&gt;') && joins(line, next)
+      ? `${line.trimEnd()}<span class="nl">\n</span><span class="sp"> </span>` : line + end;
   }).join('');
 }
-
 function subjectHtml(ex) {
   if (!ex.original) return ex.subject;
-  const pre = (text) => `<pre class="subject">${softWrap(escapeHtml(text))}</pre>`;
-  if (lang !== 'pt' || !ex.originalPt) return pre(ex.original);
-  const sl = store.get('subjectLang', 'pt');
+  const both = lang === 'pt' && ex.originalPt;
+  const sl = both ? store.get('subjectLang', 'pt') : 'en';
   const btn = (v, label) => `<button class="${sl === v ? 'active' : ''}" data-subject-lang="${v}">${label}</button>`;
-  return `<div class="subject-bar"><div class="seg small">${btn('pt', t('subject.pt'))}${btn('en', t('subject.en'))}</div></div>
-    ${pre(sl === 'en' ? ex.original : ex.originalPt)}`;
+  // the box looks like the file in ~/subjects, with the language toggle in its header
+  return `<div class="subject-box">
+    <div class="subject-bar"><span class="name">${icon('file', 13)}subject.${sl}.txt</span>
+      ${both ? `<div class="seg small">${btn('pt', t('subject.pt'))}${btn('en', t('subject.en'))}</div>` : ''}</div>
+    <pre class="subject">${softWrap(escapeHtml(sl === 'en' ? ex.original : ex.originalPt))}</pre></div>`;
 }
 
 $('#side').addEventListener('click', (e) => {
@@ -544,6 +571,11 @@ function renderTrainingSide(side) {
   if (sideMode === 'subject') {
     side.innerHTML = `${exHead(ex, { showDone: true, timer: true })}${subjectHtml(ex)}${solutionHtml(ex)}`;
     renderTimer();
+    return;
+  }
+  if (!ex.steps) {
+    side.innerHTML = `${exHead(ex, { showDone: true })}<p class="loading-steps">${t('step.loading')}</p>`;
+    loadSteps().then(() => { if (sideMode === 'learn') renderSide(); });
     return;
   }
   const steps = lang === 'en' && ex.stepsEn ? ex.stepsEn : ex.steps;
@@ -649,7 +681,7 @@ function renderExamBar() {
 function renderExamSide(side) {
   if (!exam.state) {
     side.innerHTML = `
-      <div class="ex-head"><h1>${t('exam.title')}</h1></div>
+      <div class="ex-head"><h1 class="plain">${t('exam.title')}</h1></div>
       <div class="card">
         <div class="lobby-clock">${icon('timer', 34)}<span class="big">${formatClock(EXAM_MS)}</span></div>
         <h2>${t('exam.rules')}</h2>
@@ -769,7 +801,7 @@ function setSideMode(mode) {
 function route() {
   if (shell.busy) return;
   const [where, id] = location.hash.replace(/^#\/?/, '').split('/');
-  const prevApp = app, prevView = view, prevEx = trainEx;
+  const prevEx = trainEx;
   if (where === 'treino' || where === 'aprender') {
     if (id && byId[id] && byId[id] !== trainEx) { trainEx = byId[id]; store.set('current', id); step = 0; }
     setSideMode(where === 'aprender' ? 'learn' : 'subject');
@@ -785,8 +817,14 @@ function route() {
   document.body.classList.toggle('home-view', view === 'home');
   if (view === 'work') {
     requestAnimationFrame(() => fit.fit());
-    if (prevView === 'work' && prevApp !== app) announce(`${ANSI.dim}${t('term.mode', app === 'exam')}${ANSI.reset}`);
-    else if (app === 'train' && trainEx !== prevEx) announce(`${ANSI.dim}${t('term.exercise', trainEx.id)}${ANSI.reset}`);
+    // say the mode whenever the terminal is shown in a different one than it last said
+    // (the exam never mentions the practice exercise)
+    const line = (s) => `${ANSI.dim}${s}${ANSI.reset}`;
+    if (announcedApp !== app) {
+      announce(app === 'exam' ? line(t('term.mode', true))
+        : `${line(t('term.mode', false))}\r\n${line(t('term.exercise', trainEx.id))}`);
+      announcedApp = app;
+    } else if (app === 'train' && trainEx !== prevEx) announce(line(t('term.exercise', trainEx.id)));
   }
 }
 window.addEventListener('hashchange', route);
@@ -807,15 +845,10 @@ function renderHome() {
       <div class="bar"><i style="width:${(100 * n) / list.length}%"></i></div><div class="chips">${chips}</div></div>`;
   }).join('');
 
-  let examStatus;
-  let examButton;
-  if (exam.running) {
-    examStatus = t('home.exam.running', exam.current.level, exam.state.points, formatClock(exam.remaining()));
-    examButton = `<a class="btn primary" href="#exame">${icon('play', 13)}${t('home.continueExam')}</a>`;
-  } else {
-    examStatus = best === null ? t('home.exam.new') : t('home.exam.last', history[0].points, max);
-    examButton = `<a class="btn primary" href="#exame">${icon('play', 13)}${t(best === null ? 'home.exam.go' : 'report.again')}</a>`;
-  }
+  // the exam card looks like the other two; a running or last exam is one extra line
+  const examStatus = exam.running ? t('home.exam.running', exam.current.level, exam.state.points, formatClock(exam.remaining()))
+    : best === null ? '' : t('home.exam.last', history[0].points, max);
+  const examMore = t(exam.running ? 'home.continueExam' : best === null ? 'home.exam.go' : 'report.again');
 
   $('#home').innerHTML = `
     <div class="home-inner">
@@ -867,13 +900,13 @@ hello$
           <p>${t('home.learn.text')}</p>
           <span class="more">${t('home.learn.more')}${icon('arrow', 14)}</span>
         </a>
-        <div class="feature exam-card">
+        <a class="feature" href="#exame">
           <span class="icon-box">${icon('timer', 19)}</span>
           <h2>${t('exam.title')}</h2>
           <p>${t('home.exam.text', EXAM_MS / 3_600_000, LEVELS.length, POINTS, PENALTY_MIN.slice(0, -1), PENALTY_MIN.at(-1))}</p>
-          <div class="exam-status">${examStatus}</div>
-          ${examButton}
-        </div>
+          ${examStatus ? `<p class="exam-status">${examStatus}</p>` : ''}
+          <span class="more">${examMore}${icon('arrow', 14)}</span>
+        </a>
       </section>
 
       <section class="block">
@@ -980,6 +1013,7 @@ function renderStaticText() {
   $('#random').title = t('btn.random.title');
   renderNextButton();
   $('#grade').innerHTML = `${icon('play', 12)}grademe`;
+  $('#grade').title = t('btn.grade.title', isMac ? '⌘+Enter' : 'Ctrl+Enter');
   $('#term-head').innerHTML = `${icon('terminal', 13)}${t('term.title')}<span class="hint">help · gcc · ./a.out · examshell · grademe</span>`;
   renderThemeButton();
   renderTraceButton();
@@ -1021,7 +1055,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
+term.write(t('term.banner').join('\n') + '\n\n');
 route();
 checkClock();
-term.write(t('term.banner').join('\n') + '\n\n');
-shell.prompt();
+// fetch the steps once the page has settled, so "learn step by step" opens at once later
+setTimeout(() => loadSteps(), 3000);
+if (announcedApp === null) shell.prompt();

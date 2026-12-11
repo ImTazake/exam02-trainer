@@ -1,0 +1,168 @@
+// Browser tests of the built site (dist/): they open it in Chromium and use it like a person would.
+// Usage: npm run build && npm run e2e      (needs Playwright's Chromium: npx playwright install chromium)
+// Runs in GitHub Actions before every deploy (.github/workflows/pages.yml).
+import { chromium, devices } from 'playwright';
+import { spawn } from 'node:child_process';
+import { exercises } from '../src/exercises/index.js';
+
+const PORT = 4179;
+const URL = `http://localhost:${PORT}/`;
+// --bypass-lock: another preview of this project (e.g. one you have open) may already be running
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: ['ignore', 'ignore', 'pipe'] });
+let serverErr = '';
+server.stderr.on('data', (d) => { serverErr += d; });
+for (let i = 0; ; i++) {
+  try { await fetch(URL); break; } catch { if (i > 100) throw new Error(`vite preview did not start\n${serverErr}`); }
+  await new Promise((r) => setTimeout(r, 200));
+}
+
+// the compiler is WebAssembly; headless Chromium in containers needs this flag for it
+const browser = await chromium.launch({ args: ['--disable-features=WebAssemblyTrapHandler'] });
+let failed = 0;
+const results = [];
+
+/** A fresh page in Portuguese, with no saved progress; it fails the test on any page error. */
+async function page(options = { viewport: { width: 1600, height: 900 } }) {
+  const ctx = await browser.newContext(options);
+  const p = await ctx.newPage();
+  p.errors = [];
+  p.on('pageerror', (e) => p.errors.push(e.message));
+  await p.goto(URL);
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('lang', 'pt'); });
+  return p;
+}
+const open = async (p, hash) => { await p.goto(URL + hash); await p.reload(); await p.waitForTimeout(500); };
+const terminal = (p) => p.evaluate(() => [...document.querySelectorAll('.xterm-rows > div')].map((d) => d.textContent.trimEnd()).join('\n'));
+const compilerReady = (p) => p.waitForFunction(() => document.querySelector('#status').dataset.state === 'ready', null, { timeout: 180_000 });
+async function setCode(p, code) {
+  await p.click('.cm-content');
+  await p.keyboard.press('Control+A');
+  await p.keyboard.press('Delete');
+  await p.keyboard.insertText(code);
+}
+async function grade(p) {
+  await p.keyboard.press('Control+Enter');
+  await p.waitForFunction(() => /SUCCESS|FAILURE/.test(document.querySelector('.xterm-rows').textContent), null, { timeout: 120_000 });
+  return terminal(p);
+}
+function assert(ok, message) { if (!ok) throw new Error(message); }
+
+async function test(name, fn) {
+  const t0 = Date.now();
+  let p;
+  try {
+    await fn(async (options) => (p = await page(options)));
+    assert(!p || !p.errors.length, `erros na página: ${p?.errors.join(' / ')}`);
+    results.push(`ok    ${name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+  } catch (e) {
+    failed++;
+    results.push(`FALHA ${name}\n      ${e.message.split('\n')[0]}`);
+  }
+  await p?.context().close();
+  console.log(results.at(-1));
+}
+
+const FIRST_WORD = `#include <unistd.h>
+
+int main(int argc, char **argv)
+{
+    int i = 0;
+
+    if (argc == 2)
+    {
+        while (argv[1][i] == ' ' || argv[1][i] == '\\t')
+            i++;
+        while (argv[1][i] && argv[1][i] != ' ' && argv[1][i] != '\\t')
+            write(1, &argv[1][i++], 1);
+    }
+    write(1, "\\n", 1);
+    return (0);
+}
+`;
+
+await test('página inicial', async (newPage) => {
+  const p = await newPage();
+  await open(p, '');
+  assert(await p.isVisible('.hero h1'), 'sem título');
+  assert((await p.$$('.levels-grid .level')).length === 4, 'não há 4 níveis');
+});
+
+await test('treino: grademe passa com uma solução certa (Ctrl+Enter)', async (newPage) => {
+  const p = await newPage();
+  await open(p, '#treino/first_word');
+  await compilerReady(p);
+  await setCode(p, FIRST_WORD);
+  const out = await grade(p);
+  assert(/SUCCESS/.test(out), `esperava SUCCESS:\n${out}`);
+  assert(/Próximo sugerido: fizzbuzz/.test(out), 'sem sugestão do próximo exercício');
+  assert(await p.isVisible('.ex-title .badge.ok'), 'não ficou marcado como passado');
+});
+
+await test('treino: uma solução errada falha, com dica e trace', async (newPage) => {
+  const p = await newPage();
+  await open(p, '#treino/first_word');
+  await compilerReady(p);
+  await setCode(p, FIRST_WORD.replace("write(1, \"\\n\", 1);", ''));
+  const out = await grade(p);
+  assert(/FAILURE/.test(out), `esperava FAILURE:\n${out}`);
+  assert(/dica:/.test(out), 'sem dica');
+  assert(await p.isVisible('#trace'), 'sem botão trace');
+  await p.click('#trace');
+  assert(await p.isVisible('#trace-dialog[open] .trace-cols'), 'o trace não abriu');
+});
+
+await test('exame: o terminal diz o modo e o exame começa', async (newPage) => {
+  const p = await newPage();
+  await open(p, '#exame');
+  const out = await terminal(p);
+  assert(/modo: exame/.test(out) && !/exercício:/.test(out), `terminal do exame:\n${out}`);
+  await p.click('#start');
+  await p.waitForTimeout(500);
+  assert(/~\/rendu\//.test(await terminal(p)), 'o exame não começou');
+});
+
+await test('aprender: os passos carregam e o último leva ao próximo exercício', async (newPage) => {
+  const p = await newPage();
+  await open(p, '#aprender/ft_swap');
+  await p.waitForSelector('.step h2');
+  while (await p.$('#next')) await p.click('#next');
+  assert(await p.isVisible('#next-exercise'), 'sem botão de próximo exercício');
+  await p.click('#next-exercise');
+  await p.waitForTimeout(300);
+  assert((await p.evaluate(() => location.hash)).startsWith('#aprender/'), 'não mudou de exercício');
+  assert(!(await p.$('#ex-timer')), 'há cronómetro no modo aprender');
+});
+
+await test('inglês: interface e passos mudam de idioma', async (newPage) => {
+  const p = await newPage();
+  await open(p, '#aprender/ft_itoa');
+  await p.waitForSelector('.step h2');
+  await p.click('.lang button[data-lang="en"]');
+  await p.waitForTimeout(300);
+  assert((await p.textContent('.step h2')) === 'The idea', 'passo não está em inglês');
+});
+
+await test('enunciados: no computador o texto é igual ao original (58)', async (newPage) => {
+  const p = await newPage();
+  for (const e of exercises) {
+    await p.goto(`${URL}#treino/${e.id}`);
+    await p.waitForTimeout(30);
+    // innerText puts a line break before the block that draws the ---- rule; the text has none
+    const text = await p.$eval('pre.subject', (el) => el.innerText.replace(/\n(\n?)(-{10,})\n/g, '\n$2\n'));
+    assert([e.original, e.originalPt].some((o) => o?.trimEnd() === text.trimEnd()), `${e.id}: o texto mudou`);
+  }
+});
+
+await test('telemóvel: nada sai do ecrã', async (newPage) => {
+  const p = await newPage({ ...devices['iPhone 13'] });
+  for (const hash of ['', '#treino/inter', '#aprender/flood_fill', '#exame']) {
+    await open(p, hash);
+    const [sw, w] = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert(sw <= w, `${hash || 'início'}: a página tem ${sw}px num ecrã de ${w}px`);
+  }
+});
+
+await browser.close();
+server.kill();
+console.log(failed ? `\n${failed} teste(s) falharam` : '\ntodos os testes passaram');
+process.exit(failed ? 1 : 0);
