@@ -26,7 +26,8 @@
       <button class="sw" data-app="exam">Exame</button>
     </nav>
     <div class="train-only ctx">
-      <div class="select"><select id="exercise" aria-label="Exercício"></select></div>
+      <div class="select ex-select"><select id="exercise" aria-label="Exercício"></select><button id="ex-btn" class="ex-btn" type="button" aria-haspopup="listbox" aria-expanded="false"></button>
+        <div id="ex-pop" class="ex-pop" hidden><input id="ex-search" class="ex-search" type="search" autocomplete="off" spellcheck="false"><div id="ex-list" class="ex-list" role="listbox"></div><div id="ex-legend" class="ex-legend"></div></div></div>
       <button id="random" class="btn ghost"></button>
       <button id="next-ex" class="btn ghost"></button>
       <div class="seg tabs" role="tablist">

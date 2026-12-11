@@ -472,7 +472,105 @@ function renderSelect() {
     sel.append(group);
   }
   sel.value = trainEx.id;
+  renderPicker();
 }
+
+// ---------- exercise picker (desktop) ----------
+// The system <select> list can barely be styled, so on desktop a button opens our own list:
+// a search box, the levels with how many are done, a mark per exercise and the best time.
+// Phones and tablets keep the <select> (CSS), whose system picker works better there.
+const exStatus = (id) => (reviewDue(id) ? 'rev' : store.get(`done:${id}`) ? 'done' : 'todo');
+const MARK = { done: '✓', rev: '↻', todo: '' };
+const markHtml = (st) => `<span class="mark ${st}">${MARK[st]}</span>`;
+let pickerActive = null;
+function renderPicker() {
+  $('#ex-btn').innerHTML = `${markHtml(exStatus(trainEx.id))}<span class="id">${trainEx.id}</span>`;
+  $('#ex-btn').setAttribute('aria-label', t('picker.search'));
+  if (!$('#ex-pop').hidden) renderPickerList();
+}
+function pickerItems() { return [...$('#ex-list').querySelectorAll('.ex-item')]; }
+function setPickerActive(id, scroll) {
+  pickerActive = id;
+  for (const el of pickerItems()) el.classList.toggle('active', el.dataset.id === id);
+  if (scroll) scrollPickerTo(id, false);
+}
+// scroll only the list (scrollIntoView would also scroll the popup and hide the search box);
+// the level header is sticky, so keep the item below it
+function scrollPickerTo(id, center) {
+  const list = $('#ex-list');
+  const item = list.querySelector(`.ex-item[data-id="${id}"]`);
+  if (!item) return;
+  const head = list.querySelector('.ex-group')?.offsetHeight ?? 0;
+  const top = item.offsetTop;
+  const bottom = top + item.offsetHeight;
+  if (center) list.scrollTop = top - list.clientHeight / 2;
+  else if (top - head < list.scrollTop) list.scrollTop = top - head;
+  else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight + 6;
+}
+function renderPickerList() {
+  const q = $('#ex-search').value.trim().toLowerCase().replace(/\s+/g, '_');
+  let html = '';
+  for (const level of LEVELS) {
+    const all = exercises.filter((e) => e.level === level);
+    const shown = all.filter((e) => e.id.includes(q));
+    if (!shown.length) continue;
+    const done = all.filter((e) => store.get(`done:${e.id}`)).length;
+    html += `<div class="ex-group"><span>${t('level', level)}</span><span class="cnt ${done === all.length ? 'all' : ''}">${done}/${all.length}</span></div>`;
+    for (const e of shown) {
+      const best = store.get(`best:${e.id}`);
+      const cur = e.id === trainEx.id;
+      html += `<div class="ex-item${cur ? ' current' : ''}" role="option" aria-selected="${cur}" data-id="${e.id}">${markHtml(exStatus(e.id))}<span class="id">${e.id}</span>${best === null ? '' : `<span class="best">${formatMs(best)}</span>`}</div>`;
+    }
+  }
+  $('#ex-list').innerHTML = html || `<div class="ex-empty">${t('picker.empty')}</div>`;
+  const ids = pickerItems().map((el) => el.dataset.id);
+  setPickerActive(ids.includes(pickerActive) ? pickerActive : ids.includes(trainEx.id) ? trainEx.id : ids[0] ?? null, false);
+}
+function openPicker() {
+  $('#ex-pop').hidden = false;
+  $('#ex-btn').setAttribute('aria-expanded', 'true');
+  $('#ex-search').value = '';
+  $('#ex-search').placeholder = t('picker.search');
+  $('#ex-legend').innerHTML = `<span>${markHtml('done')}${t('picker.done')}</span><span>${markHtml('rev')}${t('picker.rev')}</span><span>${icon('trophy', 12)}${t('picker.best')}</span>`;
+  pickerActive = trainEx.id;
+  renderPickerList();
+  scrollPickerTo(trainEx.id, true);
+  $('#ex-search').focus();
+}
+function closePicker(focusButton) {
+  if ($('#ex-pop').hidden) return;
+  $('#ex-pop').hidden = true;
+  $('#ex-btn').setAttribute('aria-expanded', 'false');
+  if (focusButton) $('#ex-btn').focus();
+}
+function choosePicked(id) {
+  closePicker(false);
+  if (!id || id === trainEx.id) return;
+  $('#exercise').value = id;
+  $('#exercise').dispatchEvent(new Event('change'));
+}
+$('#ex-btn').onclick = () => ($('#ex-pop').hidden ? openPicker() : closePicker(false));
+$('#ex-search').oninput = () => { pickerActive = null; renderPickerList(); };
+$('#ex-list').addEventListener('mousemove', (e) => {
+  const item = e.target.closest('.ex-item');
+  if (item && item.dataset.id !== pickerActive) setPickerActive(item.dataset.id, false);
+});
+$('#ex-list').addEventListener('click', (e) => choosePicked(e.target.closest('.ex-item')?.dataset.id));
+$('#ex-search').addEventListener('keydown', (e) => {
+  const ids = pickerItems().map((el) => el.dataset.id);
+  const i = ids.indexOf(pickerActive);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (ids.length) setPickerActive(ids[(i + (e.key === 'ArrowDown' ? 1 : -1) + ids.length) % ids.length], true);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    choosePicked(pickerActive);
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    closePicker(true);
+  } else if (e.key === 'Tab') closePicker(false);
+});
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.ex-select')) closePicker(false); });
 
 $('#exercise').onchange = (e) => {
   trainEx = byId[e.target.value];

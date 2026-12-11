@@ -162,6 +162,21 @@ await test('enunciados: no computador o texto é igual ao original (58)', async 
   }
 });
 
+await test('computador: a lista de exercícios procura e escolhe com o teclado', async (newPage) => {
+  const p = await newPage({ viewport: { width: 1400, height: 850 } });
+  await open(p, '#treino/first_word');
+  await p.click('#ex-btn');
+  const items = () => p.$$eval('#ex-list .ex-item', (els) => els.map((e) => e.dataset.id));
+  assert((await items()).length === 58, `a lista tem ${(await items()).length} exercícios`);
+  await p.keyboard.type('capital');
+  assert(JSON.stringify(await items()) === '["rstr_capitalizer","str_capitalizer"]', `pesquisa: ${await items()}`);
+  await p.keyboard.press('ArrowDown');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(300);
+  assert((await p.evaluate(() => location.hash)) === '#treino/str_capitalizer', `escolheu ${await p.evaluate(() => location.hash)}`);
+  assert(await p.evaluate(() => document.querySelector('#ex-pop').hidden), 'a lista não fechou');
+});
+
 await test('computador: as barras mudam o tamanho das partes e ficam guardadas', async (newPage) => {
   const p = await newPage({ viewport: { width: 1500, height: 900 } });
   await open(p, '#treino/inter');
