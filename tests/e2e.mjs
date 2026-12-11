@@ -234,10 +234,16 @@ await test('telemóvel: Enter indenta e a barra de teclas escreve no editor', as
   await p.keyboard.insertText('void f(void)'); await p.keyboard.press('Enter');
   await p.tap('#keybar [data-k="{"]'); await p.keyboard.press('Enter');
   await p.keyboard.insertText('if (1)'); await p.keyboard.press('Enter');
-  await p.keyboard.insertText('return'); await p.tap('#keybar [data-k=";"]');
+  await p.keyboard.insertText('return'); await p.tap('#keybar [data-k=";"]'); await p.keyboard.press('Enter');
+  // a { typed under a while lines up with it (Norm), even after Enter indented the line for the body
+  await p.keyboard.insertText('while (1)'); await p.keyboard.press('Enter');
+  await p.tap('#keybar [data-k="{"]');
   await p.waitForTimeout(200);
   const code = await p.evaluate(() => JSON.parse(localStorage['code:ft_swap'] ?? 'null'));
-  assert(code === 'void f(void)\n{\n\tif (1)\n\t\treturn;', `código: ${JSON.stringify(code)}`);
+  assert(code === 'void f(void)\n{\n\tif (1)\n\t\treturn;\n\twhile (1)\n\t{', `código: ${JSON.stringify(code)}`);
+  // the header (logo, Practice/Exam, status, theme, PT/EN) fits on one row
+  const tops = await p.$$eval('header.top > .brand, header.top > .top-right', (els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  assert(Math.abs(tops[0] - tops[1]) < 20, `o cabeçalho partiu em duas linhas: ${tops}`);
 });
 
 await test('computador: a lista de exercícios procura e escolhe com o teclado', async (newPage) => {

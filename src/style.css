@@ -602,12 +602,21 @@ a.feature:hover { transform: translateY(-2px); }
   .levels-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 520px) {
+  /* phones: logo, Practice/Exam, status, theme and PT/EN stay on one row */
+  header.top { gap: 8px; }
+  .top-right { gap: 8px; }
+  .status[data-state='ready'] .short { display: none; }
   .filename .dir { display: none; }
   #vim { display: none; }
   .mock pre { font-size: 11px; }
   .pane-head .hint { display: none; }
   .step { padding: 16px; }
   .step pre { font-size: 12px; }
+}
+@media (max-width: 380px) {
+  .seg.switch button { padding: 0 10px; }
+  .lang button { padding: 0 6px; }
+  .status .short { display: none; }
 }
 
 /* ---------- light theme tweaks ---------- */

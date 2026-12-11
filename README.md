@@ -18,7 +18,7 @@ Online: https://imtazake.github.io/exam02-trainer/
 
 **Erros de compilação no editor:** depois de cada `gcc` ou `grademe`, os erros e avisos do compilador sobre o teu ficheiro ficam sublinhados na linha certa, com um ponto na margem e a mensagem ao passar o rato (ou tocar). Editar a linha tira a marca; a compilação seguinte substitui-as todas.
 
-**Indentação:** o Tab insere um tab com largura de 4, como na Norm. Ao correr o `grademe`, o código é indentado primeiro (`src/reindent.js`: um tab por nível, chavetas ao nível do `if`/`while`, corpo sem chavetas um nível para dentro); só muda o espaço no início das linhas e Ctrl+Z desfaz. No telemóvel, o Enter também indenta a linha nova e há uma barra de teclas por cima do editor com ⇥ / ⇤ e os símbolos de C ({ } ( ) ; …).
+**Indentação:** o Tab insere um tab com largura de 4, como na Norm. Ao correr o `grademe`, o código é indentado primeiro (`src/reindent.js`: um tab por nível, chavetas ao nível do `if`/`while`, corpo sem chavetas um nível para dentro); só muda o espaço no início das linhas e Ctrl+Z desfaz. Enquanto escreves, o editor segue as mesmas regras: a linha nova depois de Enter fica no nível certo e um `{`, `}` ou `else` escrito no início da linha passa logo para o nível certo (um `{` debaixo de um `while (…)` alinha com o `while`). No telemóvel, o Enter também indenta a linha nova e há uma barra de teclas por cima do editor com ⇥ / ⇤ e os símbolos de C ({ } ( ) ; …).
 
 **Lista de exercícios (no computador):** tem uma caixa para procurar, mostra quantos exercícios de cada nível já passaste, a marca de cada um (✓ passado, ↻ para rever) e o teu melhor tempo. Escolhe-se com o rato ou com as setas e Enter. No telemóvel e no tablet fica a lista do sistema.
 

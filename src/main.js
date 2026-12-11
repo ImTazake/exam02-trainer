@@ -7,7 +7,7 @@ import '@xterm/xterm/css/xterm.css';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { EditorView, basicSetup } from 'codemirror';
-import { syntaxHighlighting, HighlightStyle, indentUnit } from '@codemirror/language';
+import { syntaxHighlighting, HighlightStyle, indentUnit, indentService } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 import { EditorState, Compartment, Prec } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
@@ -18,7 +18,7 @@ import { oneDark } from '@codemirror/theme-one-dark';
 
 import { exercises, byId, LEVELS, loadSteps } from './exercises/index.js';
 import { Shell } from './shell.js';
-import { reindent } from './reindent.js';
+import { reindent, lineIndent } from './reindent.js';
 import { traceText, traceHtml, traceCommand } from './trace.js';
 import { icon } from './icons.js';
 import { onCompilerProgress, warmUp } from './toolchain.js';
@@ -128,8 +128,18 @@ const editor = new EditorView({
       EditorState.tabSize.of(4),
       // phone keyboards send Enter as text input, not as a key: indent the new line there too
       EditorView.inputHandler.of((view, from, to, text) => (text === '\n' ? insertNewlineAndIndent(view) : false)),
-      indentUnit.of('\t'),
-      lintGutter(), // Tab and auto-indent insert a real tab, 4 columns wide (as the Norm and vim at the exam)
+      indentUnit.of('\t'), // Tab and auto-indent insert a real tab, 4 columns wide (as the Norm and vim at the exam)
+      // new lines, and a { } or else typed at the start of a line, take the Norm's indentation
+      // (the same rules grademe uses to re-indent, src/reindent.js), so a { lines up with its while
+      indentService.of((cx, pos) => {
+        const line = cx.lineAt(pos, 1);
+        // a simulated break (Enter) starts the line without a newline before it
+        const end = cx.simulatedBreak === line.from ? line.from : Math.max(line.from - 1, 0);
+        const tabs = lineIndent(cx.state.doc.sliceString(0, end), line.text);
+        return tabs === null ? null : tabs * cx.unit;
+      }),
+      EditorState.languageData.of(() => [{ indentOnInput: /^\s*(?:\{|\}|else)$/ }]),
+      lintGutter(),
       EditorView.updateListener.of((u) => {
         if (!u.docChanged || loading) return;
         if (diagnosticCount(u.state)) dropEditedDiagnostics(u);

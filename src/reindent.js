@@ -30,7 +30,7 @@ function code(line) {
   return line.replace(/\/\/.*$/, '').replace(/\/\*.*?\*\//g, '').trimEnd();
 }
 
-export function reindent(text) {
+function run(text) {
   const out = [];
   const levels = []; // indent of the contents of each open brace
   const state = { comment: false };
@@ -62,5 +62,21 @@ export function reindent(text) {
     if (header && !/[;{}]$/.test(end)) pending++;
     else if (/[;{}]$/.test(end)) pending = 0;
   }
-  return out.join('\n');
+  return { out, comment: state.comment };
+}
+
+export function reindent(text) {
+  return run(text).out.join('\n');
+}
+
+// The indentation (in tabs) the Norm wants for a line, given the code above it.
+// `line` is what the line holds (empty for a new line). Returns null inside a block
+// comment, where the editor keeps its own indentation.
+export function lineIndent(before, line) {
+  const above = run(before);
+  if (above.comment) return null;
+  const text = line.trim() || 'x'; // an empty line is indented as a statement would be
+  if (text.startsWith('#')) return 0;
+  const { out } = run(`${before}\n${text}`);
+  return out.at(-1).match(/^\t*/)[0].length;
 }
