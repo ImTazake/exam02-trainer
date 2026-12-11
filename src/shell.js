@@ -383,6 +383,7 @@ export class Shell {
     const fixed = exercise.tests.length;
     const tests = [...exercise.tests, ...randomTests(exercise.id, (Date.now() ^ (Math.random() * 2 ** 32)) >>> 0, RANDOM_TESTS)];
     let leak = null;
+    let overflow = null;
     const finish = (ok, passed) => {
       const total = tests.length;
       if (strict) this.println(ok ? `${C.green}${C.bold}>>>>>>>>>> SUCCESS <<<<<<<<<<${C.reset}` : `${C.red}${C.bold}>>>>>>>>>> FAILURE <<<<<<<<<<${C.reset}`);
@@ -431,7 +432,10 @@ export class Shell {
       else if (res.status === 'crash') problem = crashText(res.message);
       else {
         const heap = readGuard(res.stderr);
-        if (heap.error) problem = t(`sh.heap.${heap.error.kind}`, heap.error.size);
+        // In the exam, a heap overflow is only a warning: the real grader often does not notice it.
+        const warnOnly = strict && heap.error?.kind === 'overflow';
+        if (warnOnly) overflow ??= heap.error;
+        if (heap.error && !warnOnly) problem = t(`sh.heap.${heap.error.kind}`, heap.error.size);
         else if (res.stdout !== expected) problem = t('sh.diffOut');
         if (heap.leak && !leak) leak = { ...heap.leak, args };
       }
@@ -452,6 +456,7 @@ export class Shell {
       this.println(`  ${t('sh.args')} ${showArgs(leak.args)}`);
     }
     if (strict) this.write('\r\x1b[K');
+    if (overflow && strict) this.println(`${C.yellow}⚠ ${t('sh.heapWarn', overflow.size)}${C.reset}`);
     return finish(passed === tests.length, passed);
   }
 

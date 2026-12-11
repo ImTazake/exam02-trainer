@@ -8,7 +8,7 @@ Online: https://imtazake.github.io/exam02-trainer/
 
 **Idiomas:** português e inglês (botão PT/EN no canto superior direito). A primeira visita segue o idioma do browser. Os textos da interface estão em `src/i18n.js` e os passos em inglês em `src/exercises/steps.en.js`; em inglês o painel mostra só o enunciado original.
 
-**grademe:** corre os testes fixos de cada exercício e mais 15 aleatórios, diferentes de cada vez (`src/exercises/random.js`), por isso não dá para decorar os testes. Nos exercícios que podem usar `malloc`/`free`, a memória é vigiada (`src/guard.js`): escrever para lá do fim de um bloco, `free` duas vezes ou de um ponteiro inválido dá FAILURE; um leak só aparece como aviso no treino (não conta para a nota). Um bloco novo vem cheio de lixo, por isso esquecer o `'\0'` nota-se logo.
+**grademe:** corre os testes fixos de cada exercício e mais 15 aleatórios, diferentes de cada vez (`src/exercises/random.js`), por isso não dá para decorar os testes. Nos exercícios que podem usar `malloc`/`free`, a memória é vigiada (`src/guard.js`): `free` duas vezes ou de um ponteiro inválido dá FAILURE; escrever para lá do fim de um bloco dá FAILURE no treino mas no exame é só um aviso (a moulinette muitas vezes não o apanha); um leak só aparece como aviso no treino (não conta para a nota). Um bloco novo vem cheio de lixo, por isso esquecer o `'\0'` nota-se logo.
 
 **Treino:** botão «🎲 aleatório» para um exercício do mesmo nível (os que ainda não passaste e os que falhaste mais saem mais vezes). Depois de passares um exercício aparece uma solução de referência no fim do enunciado (`src/solutions/`, escritas ao estilo da Norm e só com as funções permitidas).
 
