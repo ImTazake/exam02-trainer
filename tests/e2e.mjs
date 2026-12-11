@@ -272,6 +272,35 @@ await test('telemóvel: Enter indenta e a barra de teclas escreve no editor', as
   assert(Math.abs(tops[0] - tops[1]) < 20, `o cabeçalho partiu em duas linhas: ${tops}`);
 });
 
+await test('definições: letra, tema do terminal e ajudas ficam guardados', async (newPage) => {
+  const p = await newPage({ viewport: { width: 1400, height: 850 } });
+  await open(p, '#treino/first_word');
+  await p.click('#settings');
+  await p.waitForSelector('#settings-dialog[open]');
+  await p.fill('#set-font', '16');
+  await p.dispatchEvent('#set-font', 'input');
+  await p.click('.set-term[data-term="exam"]');
+  await p.click('.set-switch[data-key="format"]');
+  await p.click('.set-switch[data-key="keybar"]');
+  await p.click('#settings-close');
+  await p.reload();
+  await p.waitForSelector('.cm-content');
+  const fs = await p.$eval('.cm-scroller', (e) => getComputedStyle(e).fontSize);
+  assert(fs === '16.5px', `letra do editor: ${fs}`);
+  const bg = await p.$eval('.term-wrap', (e) => getComputedStyle(e).backgroundColor);
+  assert(bg === 'rgb(0, 0, 0)', `fundo do terminal: ${bg}`);
+  assert(await p.evaluate(() => document.body.classList.contains('no-keybar')), 'a barra de teclas não foi desligada');
+  // without "indent on grademe", grademe leaves the code as it is
+  await setCode(p, 'int\tmain(void)\n{\n  return (0);\n}\n');
+  await p.keyboard.press('Control+Enter');
+  await p.waitForTimeout(300);
+  const code = await p.evaluate(() => JSON.parse(localStorage['code:first_word']));
+  assert(code.includes('\n  return (0);'), `o código foi indentado: ${JSON.stringify(code)}`);
+  await p.click('#settings');
+  await p.click('#set-reset');
+  assert(await p.evaluate(() => localStorage.settings === '{}'), 'repor tudo não limpou as definições');
+});
+
 await test('computador: a lista de exercícios procura e escolhe com o teclado', async (newPage) => {
   const p = await newPage({ viewport: { width: 1400, height: 850 } });
   await open(p, '#treino/first_word');

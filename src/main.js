@@ -43,6 +43,9 @@ let trainEx = byId[store.get('current', 'first_word')] || exercises[0];
 let sideMode = 'subject'; // training side panel: 'subject' | 'learn'
 let step = 0;
 const exam = new Exam();
+// settings from the ⚙ dialog (see renderSettings)
+const SETTINGS = { font: 13, term: 'site', format: true, marks: true, recheck: true, keybar: true };
+const settings = { ...SETTINGS, ...store.get('settings', {}) };
 
 // Placeholder shown in exam mode before an exam starts or after it ends.
 const LOBBY = { id: 'exame', file: 'nada.c', kind: 'program', tests: [], lobby: true };
@@ -151,7 +154,7 @@ const editor = new EditorView({
       EditorState.transactionExtender.of(dropEditedDiagnostics),
       EditorView.updateListener.of((u) => {
         if (!u.docChanged || loading) return;
-        if (diagLive) scheduleRecheck();
+        if (diagLive && settings.recheck) scheduleRecheck();
         const ex = currentExercise();
         if (ex.lobby) return;
         const code = u.state.doc.toString();
@@ -218,14 +221,43 @@ const TERM_THEMES = {
     brightBlack: '#6e7781', brightRed: '#a40e26', brightGreen: '#116329', brightYellow: '#7d4e00',
     brightBlue: '#0550ae', brightMagenta: '#6639ba', brightCyan: '#005c5e', brightWhite: '#1f2630',
   },
+  // plain black and white, like the terminal on the exam machines
+  exam: {
+    background: '#000000', foreground: '#e5e5e5', cursor: '#e5e5e5', cursorAccent: '#000000',
+    selectionBackground: 'rgba(255, 255, 255, 0.25)',
+    black: '#000000', red: '#cd3131', green: '#0dbc79', yellow: '#e5e510', blue: '#2472c8',
+    magenta: '#bc3fbc', cyan: '#11a8cd', white: '#e5e5e5',
+    brightBlack: '#666666', brightRed: '#f14c4c', brightGreen: '#23d18b', brightYellow: '#f5f543',
+    brightBlue: '#3b8eea', brightMagenta: '#d670d6', brightCyan: '#29b8db', brightWhite: '#ffffff',
+  },
+  // green phosphor; errors stay red so they still stand out
+  green: {
+    background: '#020a04', foreground: '#4af27a', cursor: '#4af27a', cursorAccent: '#020a04',
+    selectionBackground: 'rgba(74, 242, 122, 0.25)',
+    black: '#0b1a0f', red: '#ff6b5e', green: '#7dff9f', yellow: '#d7f25c', blue: '#5fd7a8',
+    magenta: '#9ff2b8', cyan: '#8affc1', white: '#4af27a',
+    brightBlack: '#2a7a43', brightRed: '#ff8f84', brightGreen: '#a6ffbe', brightYellow: '#ebff8a',
+    brightBlue: '#8af0c8', brightMagenta: '#c2ffd3', brightCyan: '#b5ffd8', brightWhite: '#d9ffe4',
+  },
+  // warm dark blue, easy on the eyes
+  night: {
+    background: '#0d1526', foreground: '#c8d3f5', cursor: '#ffc777', cursorAccent: '#0d1526',
+    selectionBackground: 'rgba(130, 170, 255, 0.28)',
+    black: '#1b2540', red: '#ff757f', green: '#c3e88d', yellow: '#ffc777', blue: '#82aaff',
+    magenta: '#c099ff', cyan: '#86e1fc', white: '#c8d3f5',
+    brightBlack: '#5b6a96', brightRed: '#ff98a0', brightGreen: '#d3f0a8', brightYellow: '#ffd79e',
+    brightBlue: '#a4c2ff', brightMagenta: '#d4b8ff', brightCyan: '#b2ecfd', brightWhite: '#ffffff',
+  },
 };
-const termTheme = (th) => TERM_THEMES[th];
+const TERM_CHOICES = ['site', 'dark', 'light', 'exam', 'green', 'night'];
+// 'site' follows the light/dark theme of the site
+const termTheme = (th) => TERM_THEMES[settings.term === 'site' || !TERM_THEMES[settings.term] ? th : settings.term];
 const TERM_FONT = "'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace";
 const term = new Terminal({
   convertEol: true,
   cursorBlink: true,
   fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
-  fontSize: 13,
+  fontSize: settings.font,
   lineHeight: 1.25,
   fontWeight: 'normal',
   fontWeightBold: '700',
@@ -254,8 +286,8 @@ const shell = new Shell(term, {
   },
   onGrade: (ex, ok) => { recordActivity(ok); return app === 'exam' ? examGraded(ok) : trainingGraded(ex, ok); },
   status: examshellStatus,
-  beforeGrade: () => formatCode(),
-  onCompile: showDiagnostics,
+  beforeGrade: () => { if (settings.format) formatCode(); },
+  onCompile: (stderr) => { if (settings.marks) showDiagnostics(stderr); },
   onTrace: saveTrace,
   traces: () => loadTraces().map((tr) => ({ name: traceName(tr), text: traceText(tr) })),
 });
@@ -352,7 +384,7 @@ function setTheme(next) {
   store.set('theme', theme);
   document.documentElement.dataset.theme = theme;
   editor.dispatch({ effects: themeComp.reconfigure(editorTheme(theme)) });
-  term.options.theme = termTheme(theme);
+  applySettings();
   renderThemeButton();
 }
 function renderThemeButton() {
@@ -1276,7 +1308,7 @@ function historyHtml() {
 }
 
 // ---------- export / import ----------
-const OUR_KEY = /^(app|current|vim|lang|theme|subjectLang|exam|examHistory|traces|activity|pane:side|pane:term)$|^(code|examcode|done|fails|best|rev|passes):/;
+const OUR_KEY = /^(app|current|vim|lang|theme|settings|subjectLang|exam|examHistory|traces|activity|pane:side|pane:term)$|^(code|examcode|done|fails|best|rev|passes):/;
 
 function exportProgress() {
   const data = {};
@@ -1484,6 +1516,12 @@ function renderStaticText() {
   $('#term-head').innerHTML = `${icon('terminal', 13)}${t('term.title')}<span class="hint">help · gcc · ./a.out · examshell · grademe</span>`;
   renderThemeButton();
   renderTraceButton();
+  $('#settings').innerHTML = icon('settings', 16);
+  $('#settings').title = t('set.open');
+  $('#settings').setAttribute('aria-label', t('set.open'));
+  $('#settings-title').innerHTML = `${icon('settings', 16)}${t('set.title')}`;
+  $('#settings-close').innerHTML = `${icon('x', 13)}${t('trace.close')}`;
+  if ($('#settings-dialog').open) renderSettings();
   document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
 }
 document.querySelectorAll('.lang button').forEach((b) => { b.onclick = () => setLang(b.dataset.lang); });
@@ -1503,6 +1541,94 @@ setInterval(() => {
   if (view === 'work' && app === 'exam') renderExamBar();
 }, 1000);
 
+// ---------- settings ----------
+// Font size (editor and terminal) and the editor helpers, each of which can be turned off.
+function applySettings() {
+  document.documentElement.style.setProperty('--editor-fs', `${settings.font + 0.5}px`);
+  editor.requestMeasure();
+  if (term.options.fontSize !== settings.font) { term.options.fontSize = settings.font; fit.fit(); }
+  term.options.theme = termTheme(theme);
+  // the terminal pane takes the terminal's background
+  $('.term-wrap').style.setProperty('--term-bg', settings.term === 'site' ? '' : termTheme(theme).background);
+  $('.term-wrap').dataset.termTheme = settings.term;
+  document.body.classList.toggle('no-keybar', !settings.keybar);
+  if (!settings.marks) { stopRecheck(); if (diagnosticCount(editor.state)) editor.dispatch(setDiagnostics(editor.state, [])); }
+  if (!settings.recheck) clearTimeout(recheckTimer);
+}
+function saveSettings() {
+  const changed = Object.fromEntries(Object.entries(settings).filter(([k, v]) => SETTINGS[k] !== v));
+  store.set('settings', changed);
+  applySettings();
+}
+function renderSettings() {
+  const toggle = (key, disabled = false) => `
+    <label class="set-row ${disabled ? 'off' : ''}">
+      <span><b>${t(`set.${key}`)}</b><small>${t(`set.${key}Sub`)}</small></span>
+      <input type="checkbox" class="set-switch" data-key="${key}" ${settings[key] ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
+    </label>`;
+  $('#settings-body').innerHTML = `
+    <section class="set-group">
+      <h3>${t('set.text')}</h3>
+      <label class="set-row" for="set-font"><span><b>${t('set.font')}</b><small>${t('set.fontSub')}</small></span></label>
+      <div class="set-font">
+        <input type="range" id="set-font" min="11" max="20" step="1" value="${settings.font}">
+        <output id="set-font-val">${settings.font} px</output>
+      </div>
+      <div class="set-sample" style="font-size:${settings.font + 0.5}px">write(1, "<b class="esc">\\n</b>", 1);</div>
+    </section>
+    <section class="set-group">
+      <h3>${t('set.terminal')}</h3>
+      <div class="set-terms" role="radiogroup" aria-label="${t('set.terminal')}">
+        ${TERM_CHOICES.map((k) => {
+          const th = TERM_THEMES[k === 'site' ? theme : k];
+          return `<button type="button" class="set-term ${settings.term === k ? 'on' : ''}" role="radio" aria-checked="${settings.term === k}" data-term="${k}">
+            <span class="set-term-prev" style="background:${th.background};color:${th.foreground}"><span style="color:${th.green}">$&gt;</span> gcc<br><span style="color:${th.red}">error</span></span>
+            <span class="set-term-name">${t(`set.term.${k}`)}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </section>
+    <section class="set-group">
+      <h3>${t('set.helpers')}</h3>
+      ${toggle('format')}
+      ${toggle('marks')}
+      ${toggle('recheck', !settings.marks)}
+      ${toggle('keybar')}
+    </section>
+    <div class="set-foot"><span>${t('set.note')}</span><button class="btn ghost small" id="set-reset" type="button">${icon('reset', 13)}${t('set.reset')}</button></div>`;
+}
+$('#settings').onclick = () => { renderSettings(); $('#settings-dialog').showModal(); };
+$('#settings-close').onclick = () => $('#settings-dialog').close();
+$('#settings-dialog').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('#settings-body').addEventListener('input', (e) => {
+  if (e.target.id !== 'set-font') return;
+  settings.font = Number(e.target.value);
+  $('#set-font-val').textContent = `${settings.font} px`;
+  $('.set-sample').style.fontSize = `${settings.font + 0.5}px`;
+  saveSettings();
+});
+$('#settings-body').addEventListener('change', (e) => {
+  const key = e.target.dataset?.key;
+  if (!key) return;
+  settings[key] = e.target.checked;
+  saveSettings();
+  if (key === 'marks') renderSettings(); // the re-check needs the marks
+});
+$('#settings-body').addEventListener('click', (e) => {
+  const pick = e.target.closest('.set-term');
+  if (pick) {
+    settings.term = pick.dataset.term;
+    saveSettings();
+    renderSettings();
+    $(`.set-term[data-term="${settings.term}"]`).focus();
+    return;
+  }
+  if (!e.target.closest('#set-reset')) return;
+  Object.assign(settings, SETTINGS);
+  saveSettings();
+  renderSettings();
+});
+
 // ---------- boot ----------
 let compilerPct = 0;
 function renderStatus() {
@@ -1516,6 +1642,7 @@ onCompilerProgress((pct) => { compilerPct = pct; renderStatus(); });
 renderStatus();
 warmUp().then(() => { compilerPct = 100; renderStatus(); });
 renderStaticText();
+applySettings();
 
 // Keep the site and the compiler in the browser (see src/sw.template.js). Only in the built site.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

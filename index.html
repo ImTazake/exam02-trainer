@@ -38,6 +38,7 @@
     <div class="exam-only exam-bar" id="exam-bar"></div>
     <div class="top-right">
       <div id="status" class="status"></div>
+      <button id="settings" class="btn ghost theme-btn" type="button"></button>
       <button id="theme" class="btn ghost theme-btn" type="button"></button>
       <div class="seg lang" role="group" aria-label="Language / Idioma"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div>
     </div>
@@ -67,6 +68,10 @@
   <dialog id="trace-dialog" class="trace-dialog">
     <div class="dlg-head"><h2 id="trace-title"></h2><div class="select"><select id="trace-pick"></select></div><button class="btn ghost small" id="trace-close" autofocus></button></div>
     <div id="trace-body" class="dlg-body"></div>
+  </dialog>
+  <dialog id="settings-dialog" class="trace-dialog settings-dialog" aria-labelledby="settings-title">
+    <div class="dlg-head"><h2 id="settings-title"></h2><button class="btn ghost small" id="settings-close" autofocus></button></div>
+    <div id="settings-body" class="dlg-body"></div>
   </dialog>
   <script type="module" src="/src/main.js"></script>
 </body>
