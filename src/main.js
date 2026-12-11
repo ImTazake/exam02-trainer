@@ -328,6 +328,7 @@ function announce(text) {
 // ---------- training ----------
 // Time on the current practice exercise: counts while the exercise is open and the page is visible,
 // and stops at the first grademe that passes. The best time is kept in best:<id>.
+// It does not run in "learn step by step" (no timer there, and a pass there sets no record).
 let attempt = { id: null, ms: 0, passedMs: null };
 let lastTick = Date.now();
 function startAttempt(id) { attempt = { id, ms: 0, passedMs: null }; }
@@ -342,7 +343,7 @@ function tickTimer() {
   const now = Date.now();
   const dt = Math.min(now - lastTick, 5000); // a sleeping laptop does not count
   lastTick = now;
-  if (view !== 'work' || app !== 'train' || document.hidden || attempt.passedMs !== null) return;
+  if (view !== 'work' || app !== 'train' || sideMode === 'learn' || document.hidden || attempt.passedMs !== null) return;
   if (attempt.id !== trainEx.id) startAttempt(trainEx.id);
   attempt.ms += dt;
   renderTimer();
@@ -378,7 +379,7 @@ function trainingGraded(ex, ok) {
     store.set(`fails:${ex.id}`, store.get(`fails:${ex.id}`, 0) + 1);
     return;
   }
-  if (attempt.id === ex.id && attempt.passedMs === null) {
+  if (attempt.id === ex.id && attempt.passedMs === null && sideMode !== 'learn') {
     attempt.passedMs = attempt.ms;
     const best = store.get(`best:${ex.id}`);
     const record = best === null || attempt.ms < best;
@@ -496,7 +497,7 @@ function renderTrainingSide(side) {
   const steps = lang === 'en' && ex.stepsEn ? ex.stepsEn : ex.steps;
   const s = steps[step];
   side.innerHTML = `
-    ${exHead(ex, { showDone: true, timer: true })}
+    ${exHead(ex, { showDone: true })}
     <div class="steps-nav">${steps.map((_, i) => `<span class="dot ${i <= step ? 'on' : ''}"></span>`).join('')}</div>
     <div class="step">
       <div class="kicker">${t('step.kicker', step + 1, steps.length)}</div>
@@ -507,7 +508,6 @@ function renderTrainingSide(side) {
       <button class="btn" id="prev" ${step === 0 ? 'disabled' : ''}>${t('step.prev')}</button>
       <button class="btn primary" id="next" ${step === steps.length - 1 ? 'disabled' : ''}>${t('step.next')}</button>
     </div>`;
-  renderTimer();
   $('#prev').onclick = () => { step--; renderSide(); };
   $('#next').onclick = () => { step++; renderSide(); };
 }
