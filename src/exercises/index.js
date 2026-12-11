@@ -16,10 +16,16 @@ import level2 from './level2.js';
 import level3 from './level3.js';
 import level4 from './level4.js';
 import subjects from './subjects.js';
+import stepsEn from './steps.en.js';
 
 // original: the exam's own subject text, when we have it (see tools/add-subject.py).
+// stepsEn: the steps in English (steps.en.js), shown when the interface is in English.
 export const exercises = [...level1, ...level2, ...level3, ...level4]
-  .map((e) => ({ ...e, original: subjects[e.id] ?? null }));
+  .map((e) => ({
+    ...e,
+    original: subjects[e.id] ?? null,
+    stepsEn: stepsEn[e.id]?.map(([title, body]) => ({ title, body })) ?? null,
+  }));
 export const byId = Object.fromEntries(exercises.map((e) => [e.id, e]));
 export const byLevel = (n) => exercises.filter((e) => e.level === n);
 export const LEVELS = [1, 2, 3, 4];

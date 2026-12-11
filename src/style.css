@@ -142,3 +142,8 @@ a.feature:hover { border-color: var(--accent); }
   .features { grid-template-columns: 1fr; }
   .hero h1 { font-size: 28px; }
 }
+
+/* language switch */
+.lang { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.lang button { background: var(--bg); color: var(--muted); border: none; padding: 3px 8px; cursor: pointer; font: 600 11.5px var(--font); }
+.lang button.active { background: var(--line); color: var(--text); }

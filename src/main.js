@@ -13,6 +13,7 @@ import { vim } from '@replit/codemirror-vim';
 import { exercises, byId, LEVELS } from './exercises/index.js';
 import { Shell } from './shell.js';
 import { onCompilerProgress, warmUp } from './toolchain.js';
+import { t, lang, setLang, onLangChange, LANGS } from './i18n.js';
 import { Exam, EXAM_MS, PENALTY_MIN, POINTS, formatClock, formatDuration } from './exam.js';
 
 const $ = (s) => document.querySelector(s);
@@ -107,7 +108,7 @@ function updateVimButton() {
 updateVimButton();
 
 $('#reset').onclick = () => {
-  if (!confirm('Repor o código inicial? Perdes o que escreveste neste exercício.')) return;
+  if (!confirm(t('confirm.reset'))) return;
   editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: trainEx.starter } });
 };
 
@@ -135,8 +136,8 @@ const shell = new Shell(term, {
   canGrade: () => {
     if (app === 'train') return null;
     checkClock();
-    if (!exam.state) return 'Ainda não começaste o exame: carrega em "Começar exame" no painel da esquerda.';
-    if (exam.finished) return 'O exame terminou. Vê o relatório no painel da esquerda.';
+    if (!exam.state) return t('grade.notStarted');
+    if (exam.finished) return t('grade.finished');
     return null;
   },
   onGrade: (ex, ok) => (app === 'exam' ? examGraded(ok) : trainingGraded(ex, ok)),
@@ -161,7 +162,7 @@ function renderSelect() {
   sel.innerHTML = '';
   for (const level of LEVELS) {
     const group = document.createElement('optgroup');
-    group.label = `Nível ${level}`;
+    group.label = t('level', level);
     for (const ex of exercises.filter((e) => e.level === level)) {
       const o = document.createElement('option');
       o.value = ex.id;
@@ -179,7 +180,7 @@ $('#exercise').onchange = (e) => {
   step = 0;
   syncHash();
   openCurrent();
-  announce(`${ANSI.dim}exercício: ${trainEx.id}${ANSI.reset}`);
+  announce(`${ANSI.dim}${t('term.exercise', trainEx.id)}${ANSI.reset}`);
 };
 
 document.querySelectorAll('.tab').forEach((t) => {
@@ -195,11 +196,14 @@ const escapeHtml = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt
 /** The original subject (as in the exam) with the Portuguese summary folded below it. */
 function subjectHtml(ex) {
   if (!ex.original) return ex.subject;
-  return `<pre class="subject">${escapeHtml(ex.original)}</pre>
-    <details class="summary"><summary>Resumo em português</summary>${ex.subject}</details>`;
+  const original = `<pre class="subject">${escapeHtml(ex.original)}</pre>`;
+  // The original is in English; the Portuguese summary is only offered in Portuguese.
+  if (lang !== 'pt') return original;
+  return `${original}
+    <details class="summary"><summary>${t('summary')}</summary>${ex.subject}</details>`;
 }
 
-const meta = (ex) => `<div class="meta">Nível ${ex.level} · ficheiro <code>${ex.file}</code> · funções permitidas: <code>${ex.allowed}</code></div>`;
+const meta = (ex) => `<div class="meta">${t('meta', ex.level, ex.file, ex.allowed)}</div>`;
 
 function renderTrainingSide(side) {
   const ex = trainEx;
@@ -207,17 +211,18 @@ function renderTrainingSide(side) {
     side.innerHTML = `<h1>${ex.id}</h1>${meta(ex)}${subjectHtml(ex)}`;
     return;
   }
-  const s = ex.steps[step];
+  const steps = lang === 'en' && ex.stepsEn ? ex.stepsEn : ex.steps;
+  const s = steps[step];
   side.innerHTML = `
     <h1>${ex.id}</h1>${meta(ex)}
-    <div class="steps-nav">${ex.steps.map((_, i) => `<span class="dot ${i <= step ? 'on' : ''}"></span>`).join('')}</div>
+    <div class="steps-nav">${steps.map((_, i) => `<span class="dot ${i <= step ? 'on' : ''}"></span>`).join('')}</div>
     <div class="step">
-      <h2>Passo ${step + 1} de ${ex.steps.length} — ${s.title}</h2>
+      <h2>${t('step.of', step + 1, steps.length, s.title)}</h2>
       ${s.body}
     </div>
     <div class="step-buttons">
-      <button class="btn" id="prev" ${step === 0 ? 'disabled' : ''}>← anterior</button>
-      <button class="btn primary" id="next" ${step === ex.steps.length - 1 ? 'disabled' : ''}>próximo passo →</button>
+      <button class="btn" id="prev" ${step === 0 ? 'disabled' : ''}>${t('step.prev')}</button>
+      <button class="btn primary" id="next" ${step === steps.length - 1 ? 'disabled' : ''}>${t('step.next')}</button>
     </div>`;
   $('#prev').onclick = () => { step--; renderSide(); };
   $('#next').onclick = () => { step++; renderSide(); };
@@ -227,20 +232,20 @@ function renderTrainingSide(side) {
 function examGraded(ok) {
   if (ok) {
     const next = exam.pass();
-    shell.println(`${ANSI.green}+${POINTS} pontos${ANSI.reset} (total: ${exam.state.points})`);
+    shell.println(`${ANSI.green}${t('term.points', POINTS)}${ANSI.reset} ${t('term.total', exam.state.points)}`);
     if (next) {
       const ex = byId[next];
-      shell.println(`${ANSI.bold}Nível ${ex.level}:${ANSI.reset} o teu novo exercício é ${ANSI.cyan}${ex.id}${ANSI.reset}. O enunciado está à esquerda.`);
+      shell.println(`${ANSI.bold}${t('term.nextEx', ex.level, `${ANSI.cyan}${ex.id}${ANSI.reset}`)}`);
     } else {
-      shell.println(`${ANSI.green}${ANSI.bold}Completaste os ${LEVELS.length} níveis! Exame terminado.${ANSI.reset}`);
+      shell.println(`${ANSI.green}${ANSI.bold}${t('term.allDone', LEVELS.length)}${ANSI.reset}`);
     }
     openCurrent();
   } else {
     const min = exam.fail();
-    shell.println(`${ANSI.yellow}Penalização: −${min} min no cronómetro.${ANSI.reset} Continuas no mesmo exercício.`);
+    shell.println(`${ANSI.yellow}${t('term.penalty', min)}${ANSI.reset} ${t('term.sameEx')}`);
     flash(`−${min} min`);
     if (exam.finished) {
-      shell.println(`${ANSI.red}${ANSI.bold}Tempo esgotado. Exame terminado.${ANSI.reset}`);
+      shell.println(`${ANSI.red}${ANSI.bold}${t('term.timeUp')}${ANSI.reset}`);
       openCurrent();
     }
   }
@@ -251,7 +256,7 @@ function checkClock() {
   if (exam.running && exam.remaining() <= 0) {
     exam.finish('time');
     if (app === 'exam') {
-      announce(`${ANSI.red}${ANSI.bold}Tempo esgotado. Exame terminado.${ANSI.reset}`);
+      announce(`${ANSI.red}${ANSI.bold}${t('term.timeUp')}${ANSI.reset}`);
       openCurrent();
     }
   }
@@ -268,28 +273,28 @@ function renderExamBar() {
   const bar = $('#exam-bar');
   const ms = exam.remaining();
   if (!exam.state) {
-    bar.innerHTML = `<span class="clock">${formatClock(EXAM_MS)}</span><span class="pill">pronto a começar</span>`;
+    bar.innerHTML = `<span class="clock">${formatClock(EXAM_MS)}</span><span class="pill">${t('exam.ready')}</span>`;
     return;
   }
   const cur = exam.current;
   const pills = [
     `<span class="clock ${ms < 15 * 60_000 ? 'low' : ''}">${formatClock(ms)}</span>`,
-    `<span class="pill">nível <b>${exam.finished ? '—' : `${cur.level}/${LEVELS.length}`}</b></span>`,
-    `<span class="pill"><b>${exam.state.points}</b> pontos</span>`,
+    `<span class="pill">${t('exam.level')} <b>${exam.finished ? '—' : `${cur.level}/${LEVELS.length}`}</b></span>`,
+    `<span class="pill"><b>${exam.state.points}</b> ${t('exam.points')}</span>`,
   ];
   if (exam.running) {
-    pills.push(`<span class="pill">falhas neste exercício: <b>${cur.fails}</b></span>`);
+    pills.push(`<span class="pill">${t('exam.fails')} <b>${cur.fails}</b></span>`);
     if (flashText) pills.push(`<span class="flash">${flashText}</span>`);
-    pills.push(`<button class="btn" id="quit">terminar</button>`);
+    pills.push(`<button class="btn" id="quit">${t('exam.quit')}</button>`);
   } else {
-    pills.push(`<span class="pill">exame terminado</span>`);
+    pills.push(`<span class="pill">${t('exam.over')}</span>`);
   }
   bar.innerHTML = pills.join('');
   const quit = $('#quit');
   if (quit) quit.onclick = () => {
-    if (!confirm('Terminar o exame agora? Ficas com os pontos que já tens.')) return;
+    if (!confirm(t('confirm.quit'))) return;
     exam.finish('quit');
-    announce(`${ANSI.yellow}Exame terminado por ti.${ANSI.reset}`);
+    announce(`${ANSI.yellow}${t('term.quit')}${ANSI.reset}`);
     openCurrent();
   };
 }
@@ -297,21 +302,13 @@ function renderExamBar() {
 function renderExamSide(side) {
   if (!exam.state) {
     side.innerHTML = `
-      <h1>Modo exame</h1>
+      <h1>${t('exam.title')}</h1>
       <div class="card">
-        <h2>Regras</h2>
-        <ul>
-          <li>Tens <b>3 horas</b>.</li>
-          <li>Recebes um exercício aleatório do nível 1. Escreves a solução no editor e corres <code>grademe</code>.</li>
-          <li>Se passar: <b>+${POINTS} pontos</b> e passas ao nível seguinte (${LEVELS.length} níveis, ${POINTS * LEVELS.length} pontos no total).</li>
-          <li>Se falhar: continuas no mesmo exercício e perdes tempo no cronómetro:
-            −${PENALTY_MIN.slice(0, -1).join(', −')} e depois −${PENALTY_MIN.at(-1)} min por cada falha seguinte.</li>
-          <li>O <code>grademe</code> só diz SUCCESS ou FAILURE; não mostra os testes.</li>
-          <li>Não há passos nem soluções. O editor começa vazio.</li>
-        </ul>
-        <button class="btn primary big-btn" id="start">Começar exame</button>
+        <h2>${t('exam.rules')}</h2>
+        <ul>${t('exam.rulesList', LEVELS.length, POINTS, PENALTY_MIN.slice(0, -1), PENALTY_MIN.at(-1)).map((li) => `<li>${li}</li>`).join('')}</ul>
+        <button class="btn primary big-btn" id="start">${t('exam.start')}</button>
       </div>
-      <p class="meta">O exame fica guardado no browser: se fechares a página, continua onde estava (e o tempo continua a contar).</p>`;
+      <p class="meta">${t('exam.saved')}</p>`;
     $('#start').onclick = startExam;
     return;
   }
@@ -330,28 +327,28 @@ function renderExamSide(side) {
 
 function renderReport() {
   const st = exam.state;
-  const reason = { done: `Completaste os ${LEVELS.length} níveis.`, time: 'O tempo acabou.', quit: 'Terminaste o exame antes do tempo.' }[st.finished.reason];
+  const reason = { done: t('report.done', LEVELS.length), time: t('report.time'), quit: t('report.quit') }[st.finished.reason];
   const used = st.finished.at - st.startedAt;
   const rows = st.log.map((e) => {
     const end = e.passedAt ?? st.finished.at;
     return `<tr>
       <td>${e.level}</td><td><code>${e.id}</code></td>
-      <td>${e.passedAt ? '<span class="ok">✓ passou</span>' : '<span class="ko">✗ por acabar</span>'}</td>
+      <td>${e.passedAt ? `<span class="ok">${t('report.passed')}</span>` : `<span class="ko">${t('report.unfinished')}</span>`}</td>
       <td>${e.fails}</td><td>${e.penaltyMs ? `−${formatDuration(e.penaltyMs)}` : '—'}</td>
       <td>${formatDuration(end - e.startedAt)}</td></tr>`;
   }).join('');
   return `
-    <h1>Relatório do exame</h1>
+    <h1>${t('report.title')}</h1>
     <div class="card">
       <div class="score">${st.points} / ${POINTS * LEVELS.length}</div>
-      <p>${reason} Tempo usado: ${formatDuration(used)}, penalizações: ${formatDuration(st.penaltyMs)}.</p>
+      <p>${reason} ${t('report.used', formatDuration(used), formatDuration(st.penaltyMs))}</p>
       <div class="table-wrap"><table class="report">
-        <tr><th>Nível</th><th>Exercício</th><th>Resultado</th><th>Falhas</th><th>Penaliz.</th><th>Tempo</th></tr>
+        <tr>${t('report.cols').map((c) => `<th>${c}</th>`).join('')}</tr>
         ${rows}
       </table></div>
     </div>
-    <p class="meta">Para perceberes um exercício que falhaste, abre-o no modo <b>Treino</b>: aí o grademe mostra o teste que falhou e há passos.</p>
-    <button class="btn primary big-btn" id="again">Novo exame</button>`;
+    <p class="meta">${t('report.hint')}</p>
+    <button class="btn primary big-btn" id="again">${t('report.again')}</button>`;
 }
 
 function startExam() {
@@ -360,7 +357,7 @@ function startExam() {
   exam.start();
   const ex = byId[exam.current.id];
   openCurrent();
-  announce(`${ANSI.bold}Exame começou.${ANSI.reset} Nível 1: o teu exercício é ${ANSI.cyan}${ex.id}${ANSI.reset}. Boa sorte!`);
+  announce(`${ANSI.bold}${t('term.examStart', `${ANSI.cyan}${ex.id}${ANSI.reset}`)}${ANSI.reset}`);
   editor.focus();
 }
 
@@ -375,7 +372,7 @@ function openCurrent() {
   const ex = currentExercise();
   if (ex.lobby) {
     $('#filename').textContent = '';
-    const msg = exam.finished ? '// O exame terminou. Vê o relatório à esquerda.\n' : '// Começa o exame no painel da esquerda.\n';
+    const msg = exam.finished ? t('editor.over') : t('editor.lobby');
     loadEditor(msg, true);
   } else {
     $('#filename').textContent = `~/rendu/${ex.id}/${ex.file}`;
@@ -434,8 +431,8 @@ function route() {
   document.body.classList.toggle('home-view', view === 'home');
   if (view === 'work') {
     requestAnimationFrame(() => fit.fit());
-    if (prevView === 'work' && prevApp !== app) announce(`${ANSI.dim}modo: ${app === 'exam' ? 'exame' : 'treino'}${ANSI.reset}`);
-    else if (app === 'train' && trainEx !== prevEx) announce(`${ANSI.dim}exercício: ${trainEx.id}${ANSI.reset}`);
+    if (prevView === 'work' && prevApp !== app) announce(`${ANSI.dim}${t('term.mode', app === 'exam')}${ANSI.reset}`);
+    else if (app === 'train' && trainEx !== prevEx) announce(`${ANSI.dim}${t('term.exercise', trainEx.id)}${ANSI.reset}`);
   }
 }
 window.addEventListener('hashchange', route);
@@ -446,60 +443,75 @@ function renderHome() {
     const list = exercises.filter((e) => e.level === level);
     const n = list.filter((e) => store.get(`done:${e.id}`)).length;
     const chips = list.map((e) => `<a class="chip ${store.get(`done:${e.id}`) ? 'done' : ''}" href="#treino/${e.id}">${e.id}</a>`).join('');
-    return `<div class="level"><div class="level-head"><h3>Nível ${level}</h3><span>${n} / ${list.length}</span></div>
+    return `<div class="level"><div class="level-head"><h3>${t('level', level)}</h3><span>${n} / ${list.length}</span></div>
       <div class="bar"><i style="width:${(100 * n) / list.length}%"></i></div><div class="chips">${chips}</div></div>`;
   }).join('');
 
   let examCard;
   if (exam.running) {
-    examCard = `<p>Tens um exame a decorrer: nível <b>${exam.current.level}</b>, <b>${exam.state.points}</b> pontos,
-      faltam <b>${formatClock(exam.remaining())}</b>.</p><a class="btn primary big-btn" href="#exame">Continuar exame</a>`;
+    examCard = `<p>${t('home.exam.running', exam.current.level, exam.state.points, formatClock(exam.remaining()))}</p>
+      <a class="btn primary big-btn" href="#exame">${t('home.continueExam')}</a>`;
   } else if (exam.finished) {
-    examCard = `<p>Último exame: <b>${exam.state.points} / ${POINTS * LEVELS.length}</b> pontos.</p><a class="btn primary big-btn" href="#exame">Novo exame</a>`;
+    examCard = `<p>${t('home.exam.last', exam.state.points, POINTS * LEVELS.length)}</p><a class="btn primary big-btn" href="#exame">${t('report.again')}</a>`;
   } else {
-    examCard = `<p>Simula o exame a sério: um exercício aleatório por nível, o grademe só diz SUCCESS ou FAILURE.</p><a class="btn primary big-btn" href="#exame">Fazer um exame</a>`;
+    examCard = `<p>${t('home.exam.new')}</p><a class="btn primary big-btn" href="#exame">${t('home.exam.go')}</a>`;
   }
 
   $('#home').innerHTML = `
     <div class="home-inner">
       <section class="hero">
-        <h1>Prepara o <span>Exam Rank 02</span> da 42</h1>
-        <p>Os ${exercises.length} exercícios do exame, com os enunciados originais. Escreves o código no editor,
-          compilas no terminal com <code>gcc</code> e corres <code>grademe</code>, tudo no browser, sem instalar nada.</p>
+        <h1>${t('home.h1')}</h1>
+        <p>${t('home.lead', exercises.length)}</p>
         <div class="hero-buttons">
-          <a class="btn primary big-btn" href="#treino/${trainEx.id}">${done ? 'Continuar a treinar' : 'Começar a treinar'}</a>
-          <a class="btn big-btn" href="#exame">${exam.running ? 'Continuar exame' : 'Modo exame'}</a>
+          <a class="btn primary big-btn" href="#treino/${trainEx.id}">${t(done ? 'home.continueTrain' : 'home.startTrain')}</a>
+          <a class="btn big-btn" href="#exame">${t(exam.running ? 'home.continueExam' : 'home.examMode')}</a>
         </div>
       </section>
 
       <section class="features">
         <a class="card feature" href="#treino/${trainEx.id}">
-          <h2>Treino</h2>
-          <p>Escolhe qualquer exercício. O <code>grademe</code> diz que testes falharam e mostra a diferença entre o que esperava e o que o teu programa escreveu.</p>
+          <h2>${t('home.train.title')}</h2>
+          <p>${t('home.train.text')}</p>
         </a>
         <a class="card feature" href="#aprender/${trainEx.id}">
-          <h2>Aprender passo a passo</h2>
-          <p>Cada exercício explicado aos poucos: a ideia, os casos difíceis e como construir a solução, sem a dar de uma vez.</p>
+          <h2>${t('home.learn.title')}</h2>
+          <p>${t('home.learn.text')}</p>
         </a>
         <div class="card feature">
-          <h2>Modo exame</h2>
-          <p>${EXAM_MS / 3_600_000} horas, ${LEVELS.length} níveis, ${POINTS} pontos por exercício. Cada falha tira tempo ao cronómetro
-            (−${PENALTY_MIN.slice(0, -1).join(', −')}, depois −${PENALTY_MIN.at(-1)} min).</p>
+          <h2>${t('exam.title')}</h2>
+          <p>${t('home.exam.text', EXAM_MS / 3_600_000, LEVELS.length, POINTS, PENALTY_MIN.slice(0, -1), PENALTY_MIN.at(-1))}</p>
           ${examCard}
         </div>
       </section>
 
       <section class="progress">
-        <div class="progress-head"><h2>O teu progresso</h2><span><b>${done}</b> de ${exercises.length} exercícios passados no treino</span></div>
+        <div class="progress-head"><h2>${t('home.progress')}</h2><span>${t('home.progressCount', done, exercises.length)}</span></div>
         ${levels}
       </section>
 
-      <footer class="home-foot">
-        O compilador (clang) corre no teu browser; o primeiro carregamento demora um pouco.
-        O progresso e o código ficam guardados neste browser.
-      </footer>
+      <footer class="home-foot">${t('home.foot')}</footer>
     </div>`;
 }
+
+// ---------- language ----------
+function renderStaticText() {
+  $('a.brand').title = t('nav.home');
+  document.querySelectorAll('.sw').forEach((b) => { b.textContent = t(b.dataset.app === 'exam' ? 'nav.exam' : 'nav.train'); });
+  document.querySelectorAll('.tab').forEach((b) => { b.textContent = t(`tab.${b.dataset.mode}`); });
+  $('#vim').title = t('btn.vim.title');
+  $('#reset').textContent = t('btn.reset');
+  $('#reset').title = t('btn.reset.title');
+  document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
+}
+document.querySelectorAll('.lang button').forEach((b) => { b.onclick = () => setLang(b.dataset.lang); });
+onLangChange(() => {
+  renderStaticText();
+  renderStatus();
+  if (view === 'home') renderHome();
+  else { renderSelect(); renderSide(); renderExamBar(); if (currentExercise().lobby) openCurrent(); }
+  announce(`${ANSI.dim}${t('term.lang')}${ANSI.reset}`);
+});
+
 $('#home').addEventListener('click', (e) => { if (e.target.closest('a')) window.scrollTo(0, 0); });
 
 setInterval(() => {
@@ -508,16 +520,16 @@ setInterval(() => {
 }, 1000);
 
 // ---------- boot ----------
-const status = $('#status');
-onCompilerProgress((pct) => {
-  status.textContent = pct < 100 ? `a carregar o compilador… ${pct}%` : 'compilador pronto';
-});
-status.textContent = 'a carregar o compilador…';
-warmUp().then(() => { status.textContent = 'compilador pronto'; });
+let compilerPct = 0;
+function renderStatus() {
+  $('#status').textContent = compilerPct >= 100 ? t('status.ready') : compilerPct ? t('status.loadingPct', compilerPct) : t('status.loading');
+}
+onCompilerProgress((pct) => { compilerPct = pct; renderStatus(); });
+renderStatus();
+warmUp().then(() => { compilerPct = 100; renderStatus(); });
+renderStaticText();
 
 route();
 checkClock();
-term.write('\x1b[1mExam Rank 02 — treino\x1b[0m\n');
-term.write('Escreve o código no editor e usa este terminal para compilar e testar.\n');
-term.write('Escreve \x1b[36mhelp\x1b[0m para ver os comandos.\n\n');
+term.write(t('term.banner').join('\n') + '\n\n');
 shell.prompt();

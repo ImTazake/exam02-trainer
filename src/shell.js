@@ -3,6 +3,7 @@
 // and ./program runs the result in a Web Worker.
 
 import { compile, run, runCollect } from './toolchain.js';
+import { t } from './i18n.js';
 import { toLP64 } from './lp64.js';
 
 const C = {
@@ -29,7 +30,7 @@ export function tokenize(line) {
     cur ??= '';
     if (c === "'") {
       const end = line.indexOf("'", i + 1);
-      if (end < 0) throw new Error('aspas simples por fechar');
+      if (end < 0) throw new Error(t('sh.quote1'));
       cur += line.slice(i + 1, end);
       i = end + 1;
     } else if (c === '"') {
@@ -38,7 +39,7 @@ export function tokenize(line) {
         if (line[i] === '\\' && i + 1 < line.length && '"\\$`'.includes(line[i + 1])) i++;
         cur += line[i++];
       }
-      if (i >= line.length) throw new Error('aspas duplas por fechar');
+      if (i >= line.length) throw new Error(t('sh.quote2'));
       i++;
     } else if (c === '\\' && i + 1 < line.length) {
       cur += line[i + 1];
@@ -68,14 +69,14 @@ export function catE(text) {
 }
 
 function showArgs(args) {
-  if (!args.length) return '(sem argumentos)';
+  if (!args.length) return t('sh.noArgs');
   return args.map((a) => `"${a.replace(/\t/g, '\\t')}"`).join(' ');
 }
 
 function crashText(message) {
-  if (/out of bounds/i.test(message)) return 'Segmentation fault (acesso a memória inválida)';
-  if (/unreachable/i.test(message)) return 'Abort (o programa terminou de forma anormal)';
-  if (/call stack/i.test(message)) return 'Segmentation fault (recursão infinita?)';
+  if (/out of bounds/i.test(message)) return t('sh.segv');
+  if (/unreachable/i.test(message)) return t('sh.abort');
+  if (/call stack/i.test(message)) return t('sh.stack');
   return `crash: ${message}`;
 }
 
@@ -239,13 +240,13 @@ export class Shell {
       if (t.op === '|') parts.push([]);
       else parts[parts.length - 1].push(t.word);
     }
-    if (parts.some((p) => !p.length)) throw new Error('erro de sintaxe perto de `|`');
-    if (parts.length > 2) throw new Error('só é suportado um pipe (ex.: ./a.out "abc" | cat -e)');
+    if (parts.some((p) => !p.length)) throw new Error(t('sh.pipeSyntax'));
+    if (parts.length > 2) throw new Error(t('sh.onePipe'));
     let filter = null;
     if (parts.length === 2) {
       const [name, ...rest] = parts[1];
       if (name !== 'cat' || rest.some((f) => f !== '-e')) {
-        throw new Error('nos pipes só é suportado `| cat` ou `| cat -e`');
+        throw new Error(t('sh.catOnly'));
       }
       filter = rest.includes('-e') ? 'cat-e' : 'cat';
     }
@@ -261,15 +262,7 @@ export class Shell {
     switch (name) {
       case 'help':
         this.out([
-          `${C.bold}Comandos disponíveis${C.reset}`,
-          '  gcc -Wall -Wextra -Werror ficheiro.c   compila (gera a.out)',
-          '  ./a.out "arg1" "arg2"                 corre o programa (Ctrl+C para parar)',
-          '  ./a.out "abc" | cat -e                mostra $ no fim de cada linha',
-          '  grademe                               corrige o exercício atual',
-          '  ls, cat [-e] ficheiro, rm, pwd, echo, clear, subject',
-          '',
-          'O código escreve-se no editor; o ficheiro é guardado automaticamente.',
-          'Tab completa nomes, ↑/↓ percorre o histórico.',
+          ...t('sh.help').map((l, i) => (i === 0 ? `${C.bold}${l}${C.reset}` : l)),
           '',
         ].join('\n'), filter);
         return 0;
@@ -296,30 +289,30 @@ export class Shell {
         for (const f of args.filter((a) => a !== '-e')) {
           const file = files.get(f);
           if (!file) { this.println(`cat: ${f}: No such file or directory`); status = 1; continue; }
-          if (file.exec) { this.println(`cat: ${f}: ficheiro binário (WebAssembly)`); continue; }
+          if (file.exec) { this.println(`cat: ${f}: ${t('sh.binary')}`); continue; }
           this.out(e || filter === 'cat-e' ? catE(file.data) : file.data, null);
         }
         return status;
       }
       case 'rm': {
         for (const f of args.filter((a) => !a.startsWith('-'))) {
-          if (f === exercise.file) { this.println(`rm: ${f}: este ficheiro é o do editor, não pode ser apagado`); return 1; }
+          if (f === exercise.file) { this.println(`rm: ${f}: ${t('sh.rmEditor')}`); return 1; }
           if (!files.delete(f)) { this.println(`rm: ${f}: No such file or directory`); return 1; }
         }
         return 0;
       }
       case 'subject':
-        this.println('O enunciado está no painel da esquerda.');
+        this.println(t('sh.subject'));
         return 0;
       case 'vim': case 'vi': case 'nano': case 'emacs':
-        this.println(`Usa o editor acima do terminal (liga o modo vim no botão "vim").`);
+        this.println(t('sh.editor'));
         return 0;
       case 'gcc': case 'cc': case 'clang':
         return this.gcc(args);
       case 'grademe':
         return this.grademe();
       case 'cd':
-        this.println('cd: neste ambiente trabalhas sempre no diretório do exercício.');
+        this.println(t('sh.cd'));
         return 1;
       default:
         if (name.startsWith('./')) return this.runProgram(name.slice(2), args, filter);
@@ -343,7 +336,7 @@ export class Shell {
         return 1;
       }
     }
-    this.write(`${C.dim}a compilar...${C.reset}`);
+    this.write(`${C.dim}${t('sh.compiling')}${C.reset}`);
     const r = await compile(['clang', ...args, ...GCC_COMPAT], this.sources());
     this.write('\r\x1b[K');
     if (r.stderr) this.write(r.stderr);
@@ -370,7 +363,7 @@ export class Shell {
     this.killCurrent = kill;
     const r = await promise;
     const nl = atLineStart ? '' : '\n';
-    if (r.status === 'timeout') { this.println(`${nl}${C.yellow}Programa parado ao fim de 5 s (ciclo infinito?)${C.reset}`); return 124; }
+    if (r.status === 'timeout') { this.println(`${nl}${C.yellow}${t('sh.timeout')}${C.reset}`); return 124; }
     if (r.status === 'killed') { this.println(); return 130; }
     if (r.status === 'crash') { this.println(`${nl}${C.red}${crashText(r.message)}${C.reset}`); return 139; }
     return r.code;
@@ -386,8 +379,8 @@ export class Shell {
       const total = exercise.tests.length;
       if (strict) this.println(ok ? `${C.green}${C.bold}>>>>>>>>>> SUCCESS <<<<<<<<<<${C.reset}` : `${C.red}${C.bold}>>>>>>>>>> FAILURE <<<<<<<<<<${C.reset}`);
       else this.println(ok
-        ? `${C.green}${C.bold}SUCCESS${C.reset} — ${passed}/${total} testes`
-        : `${C.red}${C.bold}FAILURE${C.reset} — passou ${passed}/${total}`);
+        ? `${C.green}${C.bold}SUCCESS${C.reset} — ${t('sh.okTests', passed, total)}`
+        : `${C.red}${C.bold}FAILURE${C.reset} — ${t('sh.koTests', passed, total)}`);
       this.onGrade?.(exercise, ok);
       return ok ? 0 : 1;
     };
@@ -398,40 +391,40 @@ export class Shell {
     const inputs = [exercise.file];
     if (exercise.kind === 'function') {
       if (/\bmain\s*\(/.test(src[exercise.file])) {
-        this.println(`${C.red}✗${C.reset} o ficheiro ${exercise.file} não deve ter uma função main.`);
+        this.println(`${C.red}✗${C.reset} ${t('sh.noMain', exercise.file)}`);
         return finish(false, 0);
       }
       src['__grade_main.c'] = exercise.testMain;
       inputs.push('__grade_main.c');
     }
-    this.write(`${C.dim}a compilar com ${EXAM_FLAGS.join(' ')}...${C.reset}`);
+    this.write(`${C.dim}${t('sh.compilingWith', EXAM_FLAGS.join(' '))}${C.reset}`);
     const r = await compile(['clang', ...EXAM_FLAGS, ...GCC_COMPAT, ...inputs, '-o', '__grade'], src);
     this.write('\r\x1b[K');
     if (r.code !== 0 || !r.produced.__grade) {
       this.write(r.stderr);
-      this.println(`${C.red}✗${C.reset} não compila.`);
+      this.println(`${C.red}✗${C.reset} ${t('sh.noCompile')}`);
       return finish(false, 0);
     }
     const wasm = r.produced.__grade;
     let passed = 0;
-    if (strict) this.write(`${C.dim}a correr os testes...${C.reset}`);
+    if (strict) this.write(`${C.dim}${t('sh.running')}${C.reset}`);
     for (const [i, args] of exercise.tests.entries()) {
       const expected = exercise.ref(args);
       const res = await runCollect(wasm, [exercise.id, ...args], 3000);
       let problem = null;
-      if (res.status === 'timeout') problem = 'demorou demasiado (ciclo infinito?)';
+      if (res.status === 'timeout') problem = t('sh.slow');
       else if (res.status === 'crash') problem = crashText(res.message);
-      else if (res.stdout !== expected) problem = 'saída diferente';
+      else if (res.stdout !== expected) problem = t('sh.diffOut');
       if (problem) {
         if (!strict) {
-          this.println(`${C.red}✗ teste ${i + 1}${C.reset}: ${problem}`);
-          this.println(`  argumentos: ${showArgs(args)}`);
+          this.println(`${C.red}✗ ${t('sh.test', i + 1)}${C.reset}: ${problem}`);
+          this.println(`  ${t('sh.args')} ${showArgs(args)}`);
           if (res.status === 'exit') this.showDiff(expected, res.stdout);
         }
         break;
       }
       passed++;
-      if (!strict) this.println(`${C.green}✓${C.reset} teste ${i + 1} ${C.dim}${showArgs(args)}${C.reset}`);
+      if (!strict) this.println(`${C.green}✓${C.reset} ${t('sh.test', i + 1)} ${C.dim}${showArgs(args)}${C.reset}`);
     }
     if (strict) this.write('\r\x1b[K');
     return finish(passed === exercise.tests.length, passed);
@@ -447,13 +440,13 @@ export class Shell {
     const to = first + 3;
     const slice = (lines) => {
       const part = lines.slice(from, to).filter((l, i, a) => i < a.length - 1 || l !== '');
-      const body = part.length ? part.map((l) => `    ${l}`).join('\n') + '\n' : '    (nada)\n';
+      const body = part.length ? part.map((l) => `    ${l}`).join('\n') + '\n' : `    ${t('sh.nothing')}\n`;
       return (from > 0 ? '    ...\n' : '') + body + (lines.length > to ? '    ...\n' : '');
     };
-    this.println(`  primeira diferença na linha ${first + 1}`);
-    this.println(`  ${C.green}esperado${C.reset} (cat -e):`);
+    this.println(`  ${t('sh.firstDiff', first + 1)}`);
+    this.println(`  ${C.green}${t('sh.expected')}${C.reset} (cat -e):`);
     this.write(slice(exp));
-    this.println(`  ${C.red}obtido${C.reset} (cat -e):`);
+    this.println(`  ${C.red}${t('sh.got')}${C.reset} (cat -e):`);
     this.write(slice(out));
   }
 }

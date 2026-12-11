@@ -12,6 +12,10 @@ const SOL = join(dirname(fileURLToPath(import.meta.url)), 'solutions');
 const out = mkdtempSync(join(tmpdir(), 'exam02-'));
 let bad = 0;
 for (const ex of exercises) {
+  if (ex.stepsEn?.length !== ex.steps.length) {
+    console.log(`FAIL L${ex.level} ${ex.id}: ${ex.steps.length} passos em PT, ${ex.stepsEn?.length ?? 0} em EN`);
+    bad++;
+  }
   const src = join(SOL, `${ex.id}.c`);
   if (!existsSync(src)) { console.log(`skip L${ex.level} ${ex.id} (sem solução de referência)`); continue; }
   const files = [src];
