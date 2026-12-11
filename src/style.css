@@ -102,6 +102,8 @@ button.link:hover { background: var(--accent-soft); }
 }
 .seg button:hover { color: var(--text); }
 .seg button.active { background: var(--surface-2); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+.tabs .tab { display: inline-flex; align-items: center; gap: 6px; }
+.tabs .tab svg { color: var(--warn); }
 .switch .sw.active { background: var(--accent); color: var(--accent-ink); font-weight: 650; }
 
 .select { position: relative; }
