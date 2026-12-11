@@ -10,6 +10,8 @@ const C = {
   red: '\x1b[31m', green: '\x1b[32m', yellow: '\x1b[33m', blue: '\x1b[34m', cyan: '\x1b[36m',
 };
 const EXAM_FLAGS = ['-Wall', '-Wextra', '-Werror'];
+// gcc (used in the exam) accepts old-style `int (*cmp)()` calls under -Werror; recent clang does not.
+const GCC_COMPAT = ['-Wno-deprecated-non-prototype'];
 const COMMANDS = ['help', 'ls', 'cat', 'pwd', 'clear', 'echo', 'rm', 'gcc', 'cc', 'clang', 'grademe', 'subject'];
 
 /** Split a command line into words and operators, honouring quotes like bash. */
@@ -342,7 +344,7 @@ export class Shell {
       }
     }
     this.write(`${C.dim}a compilar...${C.reset}`);
-    const r = await compile(['clang', ...args], this.sources());
+    const r = await compile(['clang', ...args, ...GCC_COMPAT], this.sources());
     this.write('\r\x1b[K');
     if (r.stderr) this.write(r.stderr);
     if (r.code !== 0) return r.code;
@@ -391,6 +393,8 @@ export class Shell {
     };
     this.println(`${C.bold}== grademe: ${exercise.id} ==${C.reset}`);
     const src = { [exercise.file]: toLP64(files.get(exercise.file).data) };
+    // Headers the subject asks for (e.g. ft_list.h) are provided here, as given in the subject.
+    for (const [name, data] of Object.entries(exercise.extraFiles ?? {})) src[name] = data;
     const inputs = [exercise.file];
     if (exercise.kind === 'function') {
       if (/\bmain\s*\(/.test(src[exercise.file])) {
@@ -401,7 +405,7 @@ export class Shell {
       inputs.push('__grade_main.c');
     }
     this.write(`${C.dim}a compilar com ${EXAM_FLAGS.join(' ')}...${C.reset}`);
-    const r = await compile(['clang', ...EXAM_FLAGS, ...inputs, '-o', '__grade'], src);
+    const r = await compile(['clang', ...EXAM_FLAGS, ...GCC_COMPAT, ...inputs, '-o', '__grade'], src);
     this.write('\r\x1b[K');
     if (r.code !== 0 || !r.produced.__grade) {
       this.write(r.stderr);

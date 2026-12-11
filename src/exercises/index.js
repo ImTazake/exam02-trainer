@@ -7,6 +7,7 @@
 //   subject                         HTML summary in Portuguese (side panel)
 //   starter                         initial code in training mode (exam mode starts empty)
 //   testMain                        (functions) a main.c that calls the function and prints
+//   extraFiles                      { name: text } extra files given in the workspace (e.g. ft_list.h)
 //   tests                           list of argument lists given to the program / test main
 //   ref(args)                       the expected stdout for those arguments
 //   steps                           [{ title, body }] for the "learn step by step" mode

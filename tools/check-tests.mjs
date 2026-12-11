@@ -19,8 +19,9 @@ for (const ex of exercises) {
     files.push(join(out, `${ex.id}__main.c`));
     writeFileSync(files[1], ex.testMain);
   }
+  for (const [name, data] of Object.entries(ex.extraFiles ?? {})) writeFileSync(join(out, name), data);
   const bin = join(out, ex.id);
-  execFileSync('gcc', ['-Wall', '-Wextra', '-Werror', ...files, '-o', bin]);
+  execFileSync('gcc', ['-Wall', '-Wextra', '-Werror', '-I', out, ...files, '-o', bin]);
   let fails = 0;
   for (const args of ex.tests) {
     const r = spawnSync(bin, args, { encoding: 'utf8' });

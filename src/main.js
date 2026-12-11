@@ -48,6 +48,7 @@ function workspaceFor(ex) {
       const initial = app === 'exam' ? '' : ex.starter;
       files.set(ex.file, { data: store.get(codeKey(ex), initial), exec: false });
       if (ex.kind === 'function') files.set('main.c', { data: ex.testMain, exec: false });
+      for (const [name, data] of Object.entries(ex.extraFiles ?? {})) files.set(name, { data, exec: false });
     }
     workspaces.set(key, files);
   }

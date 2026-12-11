@@ -23,6 +23,10 @@ Build estático (para GitHub Pages, Netlify, Vercel…): `npm run build` → pas
 
 A primeira visita descarrega o compilador (~100 MB; ~50 MB com compressão do servidor). Depois fica em cache.
 
+## Exercícios
+
+Os 58 exercícios do Exam Rank 02 (12 + 20 + 15 + 11), cada um com o enunciado original (`src/exercises/subjects.js`), um resumo em português, passos para aprender e testes.
+
 ## Adicionar um exercício
 
 No ficheiro do nível (`src/exercises/level1.js` a `level4.js`), junta um objeto com:
@@ -30,7 +34,10 @@ No ficheiro do nível (`src/exercises/level1.js` a `level4.js`), junta um objeto
 - `subject` (HTML), `starter` (código inicial);
 - `tests` (lista de listas de argumentos) e `ref(args)` (a saída esperada, calculada em JS);
 - para funções: `testMain` (um `main.c` que chama a função e escreve o resultado);
-- `steps` (os passos do modo aprender: `{ title, body }`).
+- `steps` (os passos do modo aprender: `{ title, body }`);
+- `extraFiles` (opcional): ficheiros dados no diretório, como o `ft_list.h`.
+
+O enunciado original junta-se com `python3 tools/add-subject.py <id> <ficheiro.txt>`, e a solução de referência vai para `tools/solutions/<id>.c` (para o `npm run check`).
 
 ## Verificar os testes
 
@@ -40,5 +47,6 @@ No ficheiro do nível (`src/exercises/level1.js` a `level4.js`), junta um objeto
 
 - Não há valgrind, e escrever fora de um array dentro da memória do programa não dá segfault (só acessos fora da memória toda).
 - O compilador gera WebAssembly de 32 bits. Para se comportar como o Linux de 64 bits do exame, o código é reescrito antes de compilar: `long` passa a `long long` e `%ld` a `%lld` (`src/lp64.js`). Os ponteiros e o `size_t` continuam a ter 4 bytes.
+- O aviso `-Wdeprecated-non-prototype` do clang está desligado, porque o gcc do exame aceita `int (*cmp)()` (usado no `ft_list_remove_if`).
 - O compilador é o clang, não o gcc: os avisos de `-Wall -Wextra -Werror` são quase iguais, mas não idênticos.
 - A correção corre no browser, por isso não serve para avaliação "a sério".

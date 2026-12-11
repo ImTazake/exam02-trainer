@@ -452,8 +452,9 @@ bonono$
 $&gt; ./search_and_replace "banana" "an" "o" | cat -e
 $</pre>`,
     starter: PROGRAM_STARTER,
-    tests: [['banana', 'a', 'o'], ['hello world', 'l', 'L'], ['nada', 'x', 'y'], ['banana', 'an', 'o'],
-      ['banana', 'a', ''], ['banana', 'a'], []],
+    tests: [['Papache est un sabre', 'a', 'o'], ['zaz', 'art', 'zul'], ['zaz', 'r', 'u'],
+      ['jacob', 'a', 'b', 'c', 'e'], ['ZoZ eT Dovid oiME le METol.', 'o', 'a'],
+      ['wNcOre Un ExEmPle Pas Facilw a Ecrirw ', 'w', 'e'], ['banana', 'a', ''], ['banana', 'a'], []],
     ref: (args) => {
       if (args.length !== 3 || args[1].length !== 1 || args[2].length !== 1) return '\n';
       return args[0].split(args[1]).join(args[2]) + '\n';
@@ -485,7 +486,11 @@ $</pre>`,
       <pre>$&gt; ./ulstr "Hello World 42" | cat -e
 hELLO wORLD 42$</pre>`,
     starter: PROGRAM_STARTER,
-    tests: [['Hello World 42'], ['abc'], ['ABC'], ['!?'], [''], [], ['a', 'b']],
+    tests: [
+      ["L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification."],
+      ["S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  "],
+      ["3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot"], [], ['!?'], [''], ['a', 'b'],
+    ],
     ref: (args) => (args.length === 1
       ? args[0].replace(/[a-zA-Z]/g, (c) => (c <= 'Z' ? c.toLowerCase() : c.toUpperCase()))
       : '') + '\n',
