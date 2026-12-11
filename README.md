@@ -4,6 +4,8 @@ Site estático para treinar os exercícios do Exam Rank 02: enunciado, editor, t
 
 Online: https://imtazake.github.io/exam02-trainer/
 
+**Página inicial:** apresenta o site e mostra o progresso por nível (os exercícios passados no treino). Os endereços são `#treino/<id>`, `#aprender/<id>` e `#exame`, por isso dá para partilhar o link de um exercício.
+
 **Modo exame:** 3 horas, um exercício aleatório por nível, +25 pontos por cada um que passa (4 níveis, 100 pontos). Cada falha tira tempo ao cronómetro (−2, −4, −8 e depois −15 min) e continuas no mesmo exercício. As regras estão em `src/exam.js`.
 
 Tudo corre no browser, sem servidor:

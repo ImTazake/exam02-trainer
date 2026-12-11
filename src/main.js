@@ -177,14 +177,15 @@ $('#exercise').onchange = (e) => {
   trainEx = byId[e.target.value];
   store.set('current', trainEx.id);
   step = 0;
+  syncHash();
   openCurrent();
   announce(`${ANSI.dim}exercício: ${trainEx.id}${ANSI.reset}`);
 };
 
 document.querySelectorAll('.tab').forEach((t) => {
   t.onclick = () => {
-    sideMode = t.dataset.mode;
-    document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
+    setSideMode(t.dataset.mode);
+    syncHash();
     renderSide();
   };
 });
@@ -395,16 +396,115 @@ function setApp(next) {
 }
 
 document.querySelectorAll('.sw').forEach((b) => {
-  b.onclick = () => {
-    if (b.dataset.app === app) return;
-    setApp(b.dataset.app);
-    announce(`${ANSI.dim}modo: ${app === 'exam' ? 'exame' : 'treino'}${ANSI.reset}`);
-  };
+  b.onclick = () => { location.hash = b.dataset.app === 'exam' ? 'exame' : `treino/${trainEx.id}`; };
 });
+
+// ---------- home page & routing ----------
+// #            → página inicial
+// #treino/<id> → treino, enunciado      #aprender/<id> → treino, passo a passo
+// #exame       → modo exame
+let view = null; // 'home' | 'work'
+
+/** Keep the address bar in step with the training exercise and tab, without adding history entries. */
+function syncHash() {
+  history.replaceState(null, '', `#${sideMode === 'learn' ? 'aprender' : 'treino'}/${trainEx.id}`);
+}
+
+function setSideMode(mode) {
+  sideMode = mode;
+  document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x.dataset.mode === mode));
+}
+
+function route() {
+  if (shell.busy) return;
+  const [where, id] = location.hash.replace(/^#\/?/, '').split('/');
+  const prevApp = app, prevView = view, prevEx = trainEx;
+  if (where === 'treino' || where === 'aprender') {
+    if (id && byId[id] && byId[id] !== trainEx) { trainEx = byId[id]; store.set('current', id); step = 0; }
+    setSideMode(where === 'aprender' ? 'learn' : 'subject');
+    view = 'work';
+    setApp('train');
+  } else if (where === 'exame') {
+    view = 'work';
+    setApp('exam');
+  } else {
+    view = 'home';
+    renderHome();
+  }
+  document.body.classList.toggle('home-view', view === 'home');
+  if (view === 'work') {
+    requestAnimationFrame(() => fit.fit());
+    if (prevView === 'work' && prevApp !== app) announce(`${ANSI.dim}modo: ${app === 'exam' ? 'exame' : 'treino'}${ANSI.reset}`);
+    else if (app === 'train' && trainEx !== prevEx) announce(`${ANSI.dim}exercício: ${trainEx.id}${ANSI.reset}`);
+  }
+}
+window.addEventListener('hashchange', route);
+
+function renderHome() {
+  const done = exercises.filter((e) => store.get(`done:${e.id}`)).length;
+  const levels = LEVELS.map((level) => {
+    const list = exercises.filter((e) => e.level === level);
+    const n = list.filter((e) => store.get(`done:${e.id}`)).length;
+    const chips = list.map((e) => `<a class="chip ${store.get(`done:${e.id}`) ? 'done' : ''}" href="#treino/${e.id}">${e.id}</a>`).join('');
+    return `<div class="level"><div class="level-head"><h3>Nível ${level}</h3><span>${n} / ${list.length}</span></div>
+      <div class="bar"><i style="width:${(100 * n) / list.length}%"></i></div><div class="chips">${chips}</div></div>`;
+  }).join('');
+
+  let examCard;
+  if (exam.running) {
+    examCard = `<p>Tens um exame a decorrer: nível <b>${exam.current.level}</b>, <b>${exam.state.points}</b> pontos,
+      faltam <b>${formatClock(exam.remaining())}</b>.</p><a class="btn primary big-btn" href="#exame">Continuar exame</a>`;
+  } else if (exam.finished) {
+    examCard = `<p>Último exame: <b>${exam.state.points} / ${POINTS * LEVELS.length}</b> pontos.</p><a class="btn primary big-btn" href="#exame">Novo exame</a>`;
+  } else {
+    examCard = `<p>Simula o exame a sério: um exercício aleatório por nível, o grademe só diz SUCCESS ou FAILURE.</p><a class="btn primary big-btn" href="#exame">Fazer um exame</a>`;
+  }
+
+  $('#home').innerHTML = `
+    <div class="home-inner">
+      <section class="hero">
+        <h1>Prepara o <span>Exam Rank 02</span> da 42</h1>
+        <p>Os ${exercises.length} exercícios do exame, com os enunciados originais. Escreves o código no editor,
+          compilas no terminal com <code>gcc</code> e corres <code>grademe</code>, tudo no browser, sem instalar nada.</p>
+        <div class="hero-buttons">
+          <a class="btn primary big-btn" href="#treino/${trainEx.id}">${done ? 'Continuar a treinar' : 'Começar a treinar'}</a>
+          <a class="btn big-btn" href="#exame">${exam.running ? 'Continuar exame' : 'Modo exame'}</a>
+        </div>
+      </section>
+
+      <section class="features">
+        <a class="card feature" href="#treino/${trainEx.id}">
+          <h2>Treino</h2>
+          <p>Escolhe qualquer exercício. O <code>grademe</code> diz que testes falharam e mostra a diferença entre o que esperava e o que o teu programa escreveu.</p>
+        </a>
+        <a class="card feature" href="#aprender/${trainEx.id}">
+          <h2>Aprender passo a passo</h2>
+          <p>Cada exercício explicado aos poucos: a ideia, os casos difíceis e como construir a solução, sem a dar de uma vez.</p>
+        </a>
+        <div class="card feature">
+          <h2>Modo exame</h2>
+          <p>${EXAM_MS / 3_600_000} horas, ${LEVELS.length} níveis, ${POINTS} pontos por exercício. Cada falha tira tempo ao cronómetro
+            (−${PENALTY_MIN.slice(0, -1).join(', −')}, depois −${PENALTY_MIN.at(-1)} min).</p>
+          ${examCard}
+        </div>
+      </section>
+
+      <section class="progress">
+        <div class="progress-head"><h2>O teu progresso</h2><span><b>${done}</b> de ${exercises.length} exercícios passados no treino</span></div>
+        ${levels}
+      </section>
+
+      <footer class="home-foot">
+        O compilador (clang) corre no teu browser; o primeiro carregamento demora um pouco.
+        O progresso e o código ficam guardados neste browser.
+      </footer>
+    </div>`;
+}
+$('#home').addEventListener('click', (e) => { if (e.target.closest('a')) window.scrollTo(0, 0); });
 
 setInterval(() => {
   checkClock();
-  if (app === 'exam') renderExamBar();
+  if (view === 'work' && app === 'exam') renderExamBar();
 }, 1000);
 
 // ---------- boot ----------
@@ -415,7 +515,7 @@ onCompilerProgress((pct) => {
 status.textContent = 'a carregar o compilador…';
 warmUp().then(() => { status.textContent = 'compilador pronto'; });
 
-setApp(app);
+route();
 checkClock();
 term.write('\x1b[1mExam Rank 02 — treino\x1b[0m\n');
 term.write('Escreve o código no editor e usa este terminal para compilar e testar.\n');
