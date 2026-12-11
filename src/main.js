@@ -387,6 +387,7 @@ function trainingGraded(ex, ok) {
     shell.println(`${ANSI.cyan}${t('term.time', formatMs(attempt.ms))}${ANSI.reset} ${record ? `${ANSI.green}${t('term.record')}${ANSI.reset}` : t('term.bestWas', formatMs(best))}`);
     renderTimer();
   }
+  store.set(`passes:${ex.id}`, passes(ex.id) + 1);
   recordReview(ex.id);
   const first = !store.get(`done:${ex.id}`);
   store.set(`done:${ex.id}`, true);
@@ -408,21 +409,27 @@ function pickRandom(level, avoid) {
 
 /**
  * The suggested next exercise: the first one not passed yet, going on from the current one in its level,
- * then the following levels, then the earlier ones. With everything passed, one that is due for review.
+ * then the following levels, then the earlier ones. With everything passed, one that is due for review,
+ * or else the one practised the fewest times (ties: the one practised longest ago).
  */
 function nextSuggestion(from = trainEx) {
   const i = exercises.indexOf(from);
   const order = [...exercises.slice(i + 1), ...exercises.slice(0, i)]
     .sort((a, b) => rank(a) - rank(b));
   function rank(e) { return e.level === from.level ? 0 : e.level > from.level ? e.level : 10 + e.level; }
-  return order.find((e) => !store.get(`done:${e.id}`)) ?? order.find((e) => reviewDue(e.id)) ?? null;
+  const least = (a, b) => passes(a.id) - passes(b.id) || (reviewOf(a.id)?.at ?? 0) - (reviewOf(b.id)?.at ?? 0);
+  return order.find((e) => !store.get(`done:${e.id}`)) ?? order.find((e) => reviewDue(e.id))
+    ?? order.slice().sort(least)[0] ?? null;
 }
+// How many times an exercise was passed in practice (older data: at least its review count).
+const passes = (id) => store.get(`passes:${id}`) ?? reviewOf(id)?.n ?? 0;
 function renderNextButton() {
   const next = nextSuggestion();
   const b = $('#next-ex');
   b.innerHTML = `${icon('arrow', 15)}<span>${t('btn.next')}</span>`;
   b.disabled = !next;
-  b.title = !next ? t('btn.next.none') : store.get(`done:${next.id}`) ? t('btn.next.review', next.id) : t('btn.next.title', next.id);
+  b.title = !next ? '' : !store.get(`done:${next.id}`) ? t('btn.next.title', next.id)
+    : reviewDue(next.id) ? t('btn.next.review', next.id) : t('btn.next.least', next.id, passes(next.id));
 }
 $('#next-ex').onclick = () => {
   const next = nextSuggestion();
@@ -909,7 +916,7 @@ function historyHtml() {
 }
 
 // ---------- export / import ----------
-const OUR_KEY = /^(app|current|vim|lang|theme|subjectLang|exam|examHistory|traces)$|^(code|examcode|done|fails|best|rev):/;
+const OUR_KEY = /^(app|current|vim|lang|theme|subjectLang|exam|examHistory|traces)$|^(code|examcode|done|fails|best|rev|passes):/;
 
 function exportProgress() {
   const data = {};
