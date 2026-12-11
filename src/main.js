@@ -7,7 +7,7 @@ import '@xterm/xterm/css/xterm.css';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { EditorView, basicSetup } from 'codemirror';
-import { syntaxHighlighting, HighlightStyle } from '@codemirror/language';
+import { syntaxHighlighting, HighlightStyle, indentUnit } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 import { EditorState, Compartment, Prec } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
@@ -124,6 +124,7 @@ const editor = new EditorView({
       cpp(),
       themeComp.of(editorTheme(theme)),
       EditorState.tabSize.of(4),
+      indentUnit.of('\t'), // Tab and auto-indent insert a real tab, 4 columns wide (as the Norm and vim at the exam)
       EditorView.updateListener.of((u) => {
         if (!u.docChanged || loading) return;
         const ex = currentExercise();
