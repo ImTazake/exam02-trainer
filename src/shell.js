@@ -7,6 +7,7 @@ import { t } from './i18n.js';
 import { GUARD_H, GUARD_C, readGuard } from './guard.js';
 import { randomTests } from './exercises/random.js';
 import { hintsFor } from './hints.js';
+import { makeTrace } from './trace.js';
 
 // Random tests added to the fixed ones on every grademe (see exercises/random.js).
 const RANDOM_TESTS = 15;
@@ -94,14 +95,18 @@ export class Shell {
    * @param opts.strict()    true in exam mode: grademe hides the test details
    * @param opts.canGrade()  a message if grademe is not allowed right now, else null
    * @param opts.status()    lines describing the exam/practice state, for `examshell`
+   * @param opts.onTrace(trace)  stores the trace of a failed grademe, returns its file name
+   * @param opts.traces()    the stored traces: [{ name, text }]
    */
-  constructor(term, { workspace, onGrade, strict, canGrade, status }) {
+  constructor(term, { workspace, onGrade, strict, canGrade, status, onTrace, traces }) {
     this.term = term;
     this.workspace = workspace;
     this.onGrade = onGrade;
     this.strict = strict;
     this.canGrade = canGrade;
     this.status = status;
+    this.onTrace = onTrace;
+    this.traces = traces;
     // Current directory, from the home directory. '@' stands for the current exercise's name,
     // so ~/rendu/@ follows the exercise when it changes.
     this.dir = ['rendu', '@'];
@@ -126,7 +131,12 @@ export class Shell {
     const { files, exercise } = this.workspace();
     const key = path.join('/');
     const has = !exercise.lobby;
-    if (key === '') return { dir: ['rendu', 'subjects'] };
+    if (key === '') return { dir: ['rendu', 'subjects', 'traces'] };
+    if (key === 'traces') return { dir: (this.traces?.() ?? []).map((x) => x.name) };
+    if (path.length === 2 && path[0] === 'traces') {
+      const tr = (this.traces?.() ?? []).find((x) => x.name === path[1]);
+      return tr ? { file: { data: tr.text, exec: false } } : null;
+    }
     if (key === 'rendu') return { dir: has ? [exercise.id] : [] };
     if (key === 'subjects') return { dir: has && exercise.original ? [exercise.id] : [] };
     if (key === 'rendu/@') return has ? { dir: [...files.keys()] } : null;
@@ -477,12 +487,18 @@ export class Shell {
     const tests = [...exercise.tests, ...randomTests(exercise.id, (Date.now() ^ (Math.random() * 2 ** 32)) >>> 0, RANDOM_TESTS)];
     let leak = null;
     let overflow = null;
+    let trace = null;
+    const mode = strict ? 'exam' : 'train';
     const finish = (ok, passed) => {
       const total = tests.length;
       if (strict) this.println(ok ? `${C.green}${C.bold}>>>>>>>>>> SUCCESS <<<<<<<<<<${C.reset}` : `${C.red}${C.bold}>>>>>>>>>> FAILURE <<<<<<<<<<${C.reset}`);
       else this.println(ok
         ? `${C.green}${C.bold}SUCCESS${C.reset} — ${t('sh.okTests', passed, total)}`
         : `${C.red}${C.bold}FAILURE${C.reset} — ${t('sh.koTests', passed, total)}`);
+      if (!ok && trace && this.onTrace) {
+        const name = this.onTrace(trace);
+        this.println(`${C.dim}${t('sh.traceSaved', `~/traces/${name}`)}${C.reset}`);
+      }
       this.onGrade?.(exercise, ok);
       return ok ? 0 : 1;
     };
@@ -494,6 +510,7 @@ export class Shell {
     if (exercise.kind === 'function') {
       if (/\bmain\s*\(/.test(src[exercise.file])) {
         this.println(`${C.red}✗${C.reset} ${t('sh.noMain', exercise.file)}`);
+        trace = makeTrace({ exercise, mode, kind: 'nomain', problem: t('sh.noMain', exercise.file) });
         return finish(false, 0);
       }
       src['__grade_main.c'] = exercise.testMain;
@@ -512,6 +529,7 @@ export class Shell {
     if (r.code !== 0 || !r.produced.__grade) {
       this.write(r.stderr);
       this.println(`${C.red}✗${C.reset} ${t('sh.noCompile')}`);
+      trace = makeTrace({ exercise, mode, kind: 'compile', stderr: r.stderr });
       return finish(false, 0);
     }
     const wasm = r.produced.__grade;
@@ -533,6 +551,10 @@ export class Shell {
         if (heap.leak && !leak) leak = { ...heap.leak, args };
       }
       if (problem) {
+        trace = makeTrace({
+          exercise, mode, kind: 'test', test: i + 1, total: tests.length, random: i >= fixed,
+          args, expected, got: res.stdout ?? '', problem,
+        });
         if (!strict) {
           this.println(`${C.red}✗ ${t('sh.test', i + 1)}${i >= fixed ? ` ${t('sh.random')}` : ''}${C.reset}: ${problem}`);
           this.println(`  ${t('sh.args')} ${showArgs(args)}`);

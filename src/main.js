@@ -18,6 +18,7 @@ import { vim } from '@replit/codemirror-vim';
 
 import { exercises, byId, LEVELS } from './exercises/index.js';
 import { Shell } from './shell.js';
+import { traceText, traceHtml, traceCommand } from './trace.js';
 import { icon } from './icons.js';
 import { onCompilerProgress, warmUp } from './toolchain.js';
 import { t, lang, setLang, onLangChange, LANGS } from './i18n.js';
@@ -220,7 +221,61 @@ const shell = new Shell(term, {
   },
   onGrade: (ex, ok) => (app === 'exam' ? examGraded(ok) : trainingGraded(ex, ok)),
   status: examshellStatus,
+  onTrace: saveTrace,
+  traces: () => loadTraces().map((tr) => ({ name: traceName(tr), text: traceText(tr) })),
 });
+
+// ---------- traces ----------
+// Failed grademe runs (src/trace.js), newest first, kept in localStorage and shown in ~/traces.
+const TRACES_MAX = 30;
+const loadTraces = () => store.get('traces', []);
+const traceName = (tr) => `${tr.n}-${tr.id}.trace`;
+function saveTrace(tr) {
+  const list = loadTraces();
+  const entry = { n: (list[0]?.n ?? -1) + 1, ...tr };
+  list.unshift(entry);
+  store.set('traces', list.slice(0, TRACES_MAX));
+  renderTraceButton();
+  return traceName(entry);
+}
+/** The latest trace of the exercise on screen, in the current mode. */
+function currentTrace() {
+  const ex = currentExercise();
+  return loadTraces().find((tr) => tr.id === ex.id && tr.mode === app) ?? null;
+}
+function renderTraceButton() {
+  const b = $('#trace');
+  b.hidden = !currentTrace();
+  b.innerHTML = `${icon('list', 13)}<span>trace</span>`;
+  b.title = t('btn.trace.title');
+}
+function openTraces(n) {
+  const list = loadTraces();
+  const pick = $('#trace-pick');
+  const date = (ms) => new Date(ms).toLocaleTimeString(lang === 'pt' ? 'pt-PT' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+  pick.innerHTML = list.map((tr) => `<option value="${tr.n}">${traceName(tr)} · ${date(tr.at)}</option>`).join('');
+  pick.parentElement.hidden = !list.length;
+  $('#trace-title').innerHTML = `${icon('list', 17)}${t('trace.title')}`;
+  $('#trace-close').innerHTML = `${icon('x', 13)}${t('trace.close')}`;
+  const tr = list.find((x) => x.n === n) ?? list[0];
+  if (tr) pick.value = String(tr.n);
+  $('#trace-body').innerHTML = tr ? traceHtml(tr, icon) : `<p class="meta">${t('trace.empty')}</p>`;
+  const runBtn = $('#trace-run');
+  if (runBtn) {
+    const ex = currentExercise();
+    runBtn.hidden = !(tr.id === ex.id && tr.mode === app && !shell.busy);
+    runBtn.onclick = () => {
+      $('#trace-dialog').close();
+      shell.typeAndRun(`cd ~/rendu/${tr.id} && ${traceCommand(tr)}`);
+      term.focus();
+    };
+  }
+  if (!$('#trace-dialog').open) $('#trace-dialog').showModal();
+}
+$('#trace').onclick = () => openTraces(currentTrace()?.n);
+$('#trace-pick').onchange = (e) => openTraces(Number(e.target.value));
+$('#trace-close').onclick = () => $('#trace-dialog').close();
+$('#trace-dialog').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 
 /** What `examshell` prints: the mode, the exercise and where its files are. */
 function examshellStatus() {
@@ -623,6 +678,7 @@ function openCurrent() {
   renderSelect();
   renderSide();
   renderExamBar();
+  renderTraceButton();
 }
 
 function setApp(next) {
@@ -823,7 +879,7 @@ function historyHtml() {
 }
 
 // ---------- export / import ----------
-const OUR_KEY = /^(app|current|vim|lang|theme|subjectLang|exam|examHistory)$|^(code|examcode|done|fails|best|rev):/;
+const OUR_KEY = /^(app|current|vim|lang|theme|subjectLang|exam|examHistory|traces)$|^(code|examcode|done|fails|best|rev):/;
 
 function exportProgress() {
   const data = {};
@@ -869,6 +925,7 @@ function renderStaticText() {
   $('#grade').innerHTML = `${icon('play', 12)}grademe`;
   $('#term-head').innerHTML = `${icon('terminal', 13)}${t('term.title')}<span class="hint">help · gcc · ./a.out · examshell · grademe</span>`;
   renderThemeButton();
+  renderTraceButton();
   document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
 }
 document.querySelectorAll('.lang button').forEach((b) => { b.onclick = () => setLang(b.dataset.lang); });

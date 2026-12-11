@@ -49,6 +49,7 @@
         <span class="spacer"></span>
         <button id="vim" class="btn ghost small" title="Atalhos do vim no editor">vim</button>
         <button id="reset" class="btn ghost small train-only" title="Repor o código inicial"></button>
+        <button id="trace" class="btn ghost small" type="button" hidden></button>
         <button id="grade" class="btn primary"></button>
       </div>
       <div id="editor" class="editor"></div>
@@ -58,6 +59,10 @@
       </div>
     </section>
   </main>
+  <dialog id="trace-dialog" class="trace-dialog">
+    <div class="dlg-head"><h2 id="trace-title"></h2><div class="select"><select id="trace-pick"></select></div><button class="btn ghost small" id="trace-close" autofocus></button></div>
+    <div id="trace-body" class="dlg-body"></div>
+  </dialog>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
