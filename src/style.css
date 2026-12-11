@@ -56,7 +56,7 @@ select {
 .tab.active { color: var(--text); border-color: var(--line); background: var(--bg); }
 .status { margin-left: auto; color: var(--muted); font-size: 12px; }
 
-main { flex: 1; display: grid; grid-template-columns: minmax(300px, 34%) 1fr; min-height: 0; }
+main { flex: 1; display: grid; grid-template-columns: minmax(300px, 40%) 1fr; min-height: 0; }
 .side { overflow: auto; padding: 18px 22px; border-right: 1px solid var(--line); }
 .side h1 { font-size: 20px; margin: 0 0 4px; font-family: var(--mono); }
 .meta { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
@@ -67,6 +67,9 @@ main { flex: 1; display: grid; grid-template-columns: minmax(300px, 34%) 1fr; mi
 }
 .side code { font-family: var(--mono); font-size: 12.5px; color: #e6c07b; }
 .side pre code, .side pre { color: var(--text); }
+.side pre.subject { white-space: pre; font-size: 10.4px; padding: 10px; line-height: 1.5; tab-size: 4; }
+details.summary { margin: 10px 0; }
+details.summary summary { cursor: pointer; color: var(--muted); }
 
 .steps-nav { display: flex; gap: 6px; margin: 4px 0 16px; }
 .dot { width: 26px; height: 4px; border-radius: 2px; background: var(--line); }

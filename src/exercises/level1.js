@@ -25,8 +25,8 @@ int\tmain(int argc, char **argv)
 }
 `,
     tests: [
-      ['hello world'], ['   espaços antes'], ['\t tab e espaço'], ['única'], [''], ['    '],
-      [], ['a', 'b'], ['fim com espaços   '], ['  um\tdois'],
+      ['FOR PONY'], ['this        ...    is sparta, then again, maybe    not'], ['   '], ['a', 'b'],
+      ['  lorem,ipsum  '], ['\t tab e espaço'], ['única'], [''], [], ['  um\tdois'],
     ],
     ref: (args) => {
       if (args.length !== 1) return '\n';
@@ -339,7 +339,7 @@ abbccc$
 $&gt; ./repeat_alpha "A-b" | cat -e
 A-bb$</pre>`,
     starter: PROGRAM_STARTER,
-    tests: [['abc'], ['A-b'], ['Zz!'], [''], ['hello 42'], [], ['a', 'b']],
+    tests: [['abc'], ['Alex.'], ['abacadaba 42!'], [], [''], ['A-b'], ['Zz!'], ['a', 'b']],
     ref: (args) => {
       if (args.length !== 1) return '\n';
       return args[0].replace(/[a-zA-Z]/g, (c) => c.repeat(c.toLowerCase().charCodeAt(0) - 96)) + '\n';
@@ -372,7 +372,7 @@ else
       <pre>$&gt; ./rev_print "hello" | cat -e
 olleh$</pre>`,
     starter: PROGRAM_STARTER,
-    tests: [['hello'], ['42 Lisboa'], ['a'], [''], [], ['a', 'b']],
+    tests: [['zaz'], ['dub0 a POIL'], [], ['hello'], ['a'], [''], ['a', 'b']],
     ref: (args) => (args.length === 1 ? [...args[0]].reverse().join('') : '') + '\n',
     steps: [
       { title: 'Encontrar o fim',
@@ -401,7 +401,7 @@ while (argv[1][i])
       <pre>$&gt; ./rot_13 "abc XYZ" | cat -e
 nop KLM$</pre>`,
     starter: PROGRAM_STARTER,
-    tests: [['abc XYZ'], ['Hello, World!'], ['nopqrstuvwxyz'], [''], [], ['a', 'b']],
+    tests: [['abc'], ['My horse is Amazing.'], ['AkjhZ zLKIJz , 23y '], [], [''], ['nopqrstuvwxyz'], ['a', 'b']],
     ref: (args) => (args.length === 1 ? mapLetters(args[0], (i) => (i + 13) % 26) : '') + '\n',
     steps: [
       { title: 'A ideia',
@@ -426,7 +426,7 @@ write(1, &amp;c, 1);</pre>` },
       <pre>$&gt; ./rotone "abc Zz" | cat -e
 bcd Aa$</pre>`,
     starter: PROGRAM_STARTER,
-    tests: [['abc Zz'], ['Hello, World!'], ['zzz'], [''], [], ['a', 'b']],
+    tests: [['abc'], ['Les stagiaires du staff ne sentent pas toujours tres bon.'], ['AkjhZ zLKIJz , 23y '], [], [''], ['zzz ZZZ'], ['a', 'b']],
     ref: (args) => (args.length === 1 ? mapLetters(args[0], (i) => (i + 1) % 26) : '') + '\n',
     steps: [
       { title: 'A ideia',

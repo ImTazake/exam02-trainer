@@ -4,7 +4,7 @@
 //   id, level, file, allowed        name, exam level, file to hand in, allowed functions
 //   kind                            'program' (has its own main) or 'function'
 //   prototype                       (functions) the prototype to implement
-//   subject                         HTML shown in the side panel
+//   subject                         HTML summary in Portuguese (side panel)
 //   starter                         initial code in training mode (exam mode starts empty)
 //   testMain                        (functions) a main.c that calls the function and prints
 //   tests                           list of argument lists given to the program / test main
@@ -14,8 +14,11 @@ import level1 from './level1.js';
 import level2 from './level2.js';
 import level3 from './level3.js';
 import level4 from './level4.js';
+import subjects from './subjects.js';
 
-export const exercises = [...level1, ...level2, ...level3, ...level4];
+// original: the exam's own subject text, when we have it (see tools/add-subject.py).
+export const exercises = [...level1, ...level2, ...level3, ...level4]
+  .map((e) => ({ ...e, original: subjects[e.id] ?? null }));
 export const byId = Object.fromEntries(exercises.map((e) => [e.id, e]));
 export const byLevel = (n) => exercises.filter((e) => e.level === n);
 export const LEVELS = [1, 2, 3, 4];

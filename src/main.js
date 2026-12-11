@@ -188,12 +188,21 @@ document.querySelectorAll('.tab').forEach((t) => {
   };
 });
 
+const escapeHtml = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/** The original subject (as in the exam) with the Portuguese summary folded below it. */
+function subjectHtml(ex) {
+  if (!ex.original) return ex.subject;
+  return `<pre class="subject">${escapeHtml(ex.original)}</pre>
+    <details class="summary"><summary>Resumo em português</summary>${ex.subject}</details>`;
+}
+
 const meta = (ex) => `<div class="meta">Nível ${ex.level} · ficheiro <code>${ex.file}</code> · funções permitidas: <code>${ex.allowed}</code></div>`;
 
 function renderTrainingSide(side) {
   const ex = trainEx;
   if (sideMode === 'subject') {
-    side.innerHTML = `<h1>${ex.id}</h1>${meta(ex)}${ex.subject}`;
+    side.innerHTML = `<h1>${ex.id}</h1>${meta(ex)}${subjectHtml(ex)}`;
     return;
   }
   const s = ex.steps[step];
@@ -306,7 +315,7 @@ function renderExamSide(side) {
   }
   if (exam.running) {
     const ex = byId[exam.current.id];
-    side.innerHTML = `<h1>${ex.id}</h1>${meta(ex)}${ex.subject}`;
+    side.innerHTML = `<h1>${ex.id}</h1>${meta(ex)}${subjectHtml(ex)}`;
     return;
   }
   side.innerHTML = renderReport();
