@@ -1,9 +1,13 @@
+import '@fontsource-variable/inter';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/700.css';
 import './style.css';
 import '@xterm/xterm/css/xterm.css';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { EditorView, basicSetup } from 'codemirror';
-import { EditorState, Compartment } from '@codemirror/state';
+import { EditorState, Compartment, Prec } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
 import { indentWithTab } from '@codemirror/commands';
 import { cpp } from '@codemirror/lang-cpp';
@@ -12,6 +16,7 @@ import { vim } from '@replit/codemirror-vim';
 
 import { exercises, byId, LEVELS } from './exercises/index.js';
 import { Shell } from './shell.js';
+import { icon } from './icons.js';
 import { onCompilerProgress, warmUp } from './toolchain.js';
 import { t, lang, setLang, onLangChange, LANGS } from './i18n.js';
 import { Exam, EXAM_MS, PENALTY_MIN, POINTS, formatClock, formatDuration, examHistory } from './exam.js';
@@ -77,6 +82,17 @@ const editor = new EditorView({
       keymap.of([indentWithTab]),
       cpp(),
       oneDark,
+      Prec.highest(EditorView.theme({
+        '&': { backgroundColor: '#0f1319', color: '#d8dee9' },
+        '.cm-gutters': { backgroundColor: '#0f1319', color: '#4b5565', border: 'none', paddingLeft: '6px' },
+        '.cm-activeLine': { backgroundColor: 'rgba(255, 255, 255, 0.035)' },
+        '.cm-activeLineGutter': { backgroundColor: 'transparent', color: '#9aa4b5' },
+        '.cm-content': { caretColor: '#00babc', padding: '10px 0' },
+        '.cm-cursor': { borderLeftColor: '#00babc', borderLeftWidth: '2px' },
+        '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': { backgroundColor: 'rgba(0, 186, 188, 0.22) !important' },
+        '.cm-foldGutter span': { color: '#4b5565' },
+        '&.cm-focused': { outline: 'none' },
+      }, { dark: true })),
       EditorState.tabSize.of(4),
       EditorView.updateListener.of((u) => {
         if (!u.docChanged || loading) return;
@@ -107,8 +123,9 @@ $('#vim').onclick = () => {
   editor.focus();
 };
 function updateVimButton() {
-  $('#vim').textContent = `vim: ${vimOn ? 'on' : 'off'}`;
+  $('#vim').textContent = 'vim';
   $('#vim').classList.toggle('on', vimOn);
+  $('#vim').setAttribute('aria-pressed', String(vimOn));
 }
 updateVimButton();
 
@@ -118,19 +135,31 @@ $('#reset').onclick = () => {
 };
 
 // ---------- terminal ----------
+const TERM_FONT = "'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace";
 const term = new Terminal({
   convertEol: true,
   cursorBlink: true,
-  fontFamily: getComputedStyle(document.body).getPropertyValue('--mono'),
+  fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
   fontSize: 13,
+  lineHeight: 1.25,
   fontWeight: 'normal',
-  theme: { background: '#0b0d10', foreground: '#d7dce4', cursor: '#00babc' },
+  fontWeightBold: '700',
+  theme: {
+    background: '#080a0e', foreground: '#d8dee9', cursor: '#00babc', cursorAccent: '#080a0e',
+    selectionBackground: 'rgba(0, 186, 188, 0.3)',
+    black: '#1b212b', red: '#f85149', green: '#3fb950', yellow: '#e3a23b', blue: '#58a6ff',
+    magenta: '#bc8cff', cyan: '#2ee6d6', white: '#d8dee9',
+    brightBlack: '#5d6778', brightRed: '#ff7b72', brightGreen: '#56d364', brightYellow: '#f2cc60',
+    brightBlue: '#79c0ff', brightMagenta: '#d2a8ff', brightCyan: '#56f0e3', brightWhite: '#ffffff',
+  },
 });
 const fit = new FitAddon();
 term.loadAddon(fit);
 term.open($('#terminal'));
-new ResizeObserver(() => fit.fit()).observe($('.term-wrap'));
+new ResizeObserver(() => fit.fit()).observe($('#terminal'));
 fit.fit();
+// Switch to the bundled mono font once it has loaded (xterm measures the font when it is set).
+document.fonts.load(`13px ${TERM_FONT}`).then(() => { term.options.fontFamily = TERM_FONT; fit.fit(); });
 
 const shell = new Shell(term, {
   workspace: () => {
@@ -228,30 +257,40 @@ function subjectHtml(ex) {
   // The original is in English; the Portuguese summary is only offered in Portuguese.
   if (lang !== 'pt') return original;
   return `${original}
-    <details class="summary"><summary>${t('summary')}</summary>${ex.subject}</details>`;
+    <details class="fold summary"><summary>${t('summary')}</summary><div class="fold-body">${ex.subject}</div></details>`;
 }
 
 function solutionHtml(ex) {
   if (!SOLUTIONS[ex.id] || !store.get(`done:${ex.id}`)) return '';
-  return `<details class="solution"><summary>${t('solution.title')}</summary>
-    <p class="meta">${t('solution.note')}</p><pre>${escapeHtml(SOLUTIONS[ex.id])}</pre></details>`;
+  return `<details class="fold solution"><summary>${icon('code', 15)} ${t('solution.title')}</summary>
+    <div class="fold-body"><p class="meta">${t('solution.note')}</p><pre>${escapeHtml(SOLUTIONS[ex.id])}</pre></div></details>`;
 }
 
-const meta = (ex) => `<div class="meta">${t('meta', ex.level, ex.file, ex.allowed)}</div>`;
+/** Exercise title with level, file and allowed functions. */
+function exHead(ex, { showDone = false } = {}) {
+  const fns = ex.allowed.startsWith('(') ? `<span class="tag">${t('tag.noFunctions')}</span>`
+    : ex.allowed.split(/,\s*/).map((f) => `<span class="tag"><code>${f}</code></span>`).join('');
+  const done = showDone && store.get(`done:${ex.id}`) ? `<span class="badge ok">${icon('check', 12)} ${t('tag.passed')}</span>` : '';
+  return `<div class="ex-head">
+    <div class="ex-title"><h1>${ex.id}</h1>${done}</div>
+    <div class="tags"><span class="tag level">${t('level', ex.level)}</span>
+      <span class="tag">${icon('file', 13)}<b>${ex.file}</b></span>${fns}</div></div>`;
+}
 
 function renderTrainingSide(side) {
   const ex = trainEx;
   if (sideMode === 'subject') {
-    side.innerHTML = `<h1>${ex.id}</h1>${meta(ex)}${subjectHtml(ex)}${solutionHtml(ex)}`;
+    side.innerHTML = `${exHead(ex, { showDone: true })}${subjectHtml(ex)}${solutionHtml(ex)}`;
     return;
   }
   const steps = lang === 'en' && ex.stepsEn ? ex.stepsEn : ex.steps;
   const s = steps[step];
   side.innerHTML = `
-    <h1>${ex.id}</h1>${meta(ex)}
+    ${exHead(ex, { showDone: true })}
     <div class="steps-nav">${steps.map((_, i) => `<span class="dot ${i <= step ? 'on' : ''}"></span>`).join('')}</div>
     <div class="step">
-      <h2>${t('step.of', step + 1, steps.length, s.title)}</h2>
+      <div class="kicker">${t('step.kicker', step + 1, steps.length)}</div>
+      <h2>${s.title}</h2>
       ${s.body}
     </div>
     <div class="step-buttons">
@@ -307,21 +346,27 @@ function renderExamBar() {
   const bar = $('#exam-bar');
   const ms = exam.remaining();
   if (!exam.state) {
-    bar.innerHTML = `<span class="clock">${formatClock(EXAM_MS)}</span><span class="pill">${t('exam.ready')}</span>`;
+    bar.innerHTML = `<span class="clock">${icon('timer', 15)}${formatClock(EXAM_MS)}</span><span class="pill">${t('exam.ready')}</span>`;
     return;
   }
   const cur = exam.current;
+  const dots = LEVELS.map((l) => {
+    const entry = exam.state.log.find((e) => e.level === l);
+    const cls = entry?.passedAt ? 'done' : exam.running && l === cur.level ? 'cur' : '';
+    return `<i class="${cls}"></i>`;
+  }).join('');
   const pills = [
-    `<span class="clock ${ms < 15 * 60_000 ? 'low' : ''}">${formatClock(ms)}</span>`,
-    `<span class="pill">${t('exam.level')} <b>${exam.finished ? '—' : `${cur.level}/${LEVELS.length}`}</b></span>`,
+    `<span class="clock ${ms < 15 * 60_000 ? 'low' : ''}">${icon('timer', 15)}${formatClock(ms)}</span>`,
+    `<span class="pill">${t('exam.level')} <b>${exam.finished ? '—' : `${cur.level}/${LEVELS.length}`}</b> <span class="levels">${dots}</span></span>`,
+    '<span class="sep"></span>',
     `<span class="pill"><b>${exam.state.points}</b> ${t('exam.points')}</span>`,
   ];
   if (exam.running) {
-    pills.push(`<span class="pill">${t('exam.fails')} <b>${cur.fails}</b></span>`);
+    pills.push('<span class="sep"></span>', `<span class="pill">${t('exam.fails')} <b>${cur.fails}</b></span>`);
     if (flashText) pills.push(`<span class="flash">${flashText}</span>`);
-    pills.push(`<button class="btn" id="quit">${t('exam.quit')}</button>`);
+    pills.push(`<button class="btn ghost small danger" id="quit">${icon('flag', 13)}${t('exam.quit')}</button>`);
   } else {
-    pills.push(`<span class="pill">${t('exam.over')}</span>`);
+    pills.push(`<span class="badge">${t('exam.over')}</span>`);
   }
   bar.innerHTML = pills.join('');
   const quit = $('#quit');
@@ -336,11 +381,12 @@ function renderExamBar() {
 function renderExamSide(side) {
   if (!exam.state) {
     side.innerHTML = `
-      <h1>${t('exam.title')}</h1>
+      <div class="ex-head"><h1>${t('exam.title')}</h1></div>
       <div class="card">
+        <div class="lobby-clock">${icon('timer', 34)}<span class="big">${formatClock(EXAM_MS)}</span></div>
         <h2>${t('exam.rules')}</h2>
-        <ul>${t('exam.rulesList', LEVELS.length, POINTS, PENALTY_MIN.slice(0, -1), PENALTY_MIN.at(-1)).map((li) => `<li>${li}</li>`).join('')}</ul>
-        <button class="btn primary big-btn" id="start">${t('exam.start')}</button>
+        <ol class="rules">${t('exam.rulesList', LEVELS.length, POINTS, PENALTY_MIN.slice(0, -1), PENALTY_MIN.at(-1)).map((li) => `<li>${li}</li>`).join('')}</ol>
+        <button class="btn primary big" id="start">${icon('play', 14)}${t('exam.start')}</button>
       </div>
       <p class="meta">${t('exam.saved')}</p>`;
     $('#start').onclick = startExam;
@@ -348,7 +394,7 @@ function renderExamSide(side) {
   }
   if (exam.running) {
     const ex = byId[exam.current.id];
-    side.innerHTML = `<h1>${ex.id}</h1>${meta(ex)}${subjectHtml(ex)}`;
+    side.innerHTML = `${exHead(ex)}${subjectHtml(ex)}`;
     return;
   }
   side.innerHTML = renderReport();
@@ -371,18 +417,21 @@ function renderReport() {
       <td>${e.fails}</td><td>${e.penaltyMs ? `−${formatDuration(e.penaltyMs)}` : '—'}</td>
       <td>${formatDuration(end - e.startedAt)}</td></tr>`;
   }).join('');
+  const max = POINTS * LEVELS.length;
   return `
-    <h1>${t('report.title')}</h1>
+    <div class="ex-head"><h1>${t('report.title')}</h1></div>
     <div class="card">
-      <div class="score">${st.points} / ${POINTS * LEVELS.length}</div>
-      <p>${reason} ${t('report.used', formatDuration(used), formatDuration(st.penaltyMs))}</p>
+      <div class="score-row">
+        <div class="ring" style="--p:${(100 * st.points) / max}"><span>${st.points}</span></div>
+        <div class="why"><b>${st.points} / ${max} ${t('exam.points')}</b>${reason}<br>${t('report.used', formatDuration(used), formatDuration(st.penaltyMs))}</div>
+      </div>
       <div class="table-wrap"><table class="report">
         <tr>${t('report.cols').map((c) => `<th>${c}</th>`).join('')}</tr>
         ${rows}
       </table></div>
     </div>
     <p class="meta">${t('report.hint')}</p>
-    <button class="btn primary big-btn" id="again">${t('report.again')}</button>`;
+    <button class="btn primary big" id="again">${icon('reset', 14)}${t('report.again')}</button>`;
 }
 
 function startExam() {
@@ -405,11 +454,13 @@ function renderSide() {
 function openCurrent() {
   const ex = currentExercise();
   if (ex.lobby) {
-    $('#filename').textContent = '';
+    $('#file-tab').classList.add('empty');
+    $('#file-tab').innerHTML = '<span id="filename" class="filename"></span>';
     const msg = exam.finished ? t('editor.over') : t('editor.lobby');
     loadEditor(msg, true);
   } else {
-    $('#filename').textContent = `~/rendu/${ex.id}/${ex.file}`;
+    $('#file-tab').classList.remove('empty');
+    $('#file-tab').innerHTML = `${icon('file', 14)}<span id="filename" class="filename"><span class="dir">~/rendu/${ex.id}/</span>${ex.file}</span>`;
     loadEditor(workspaceFor(ex).get(ex.file).data, false);
   }
   renderSelect();
@@ -472,72 +523,111 @@ function route() {
 window.addEventListener('hashchange', route);
 
 function renderHome() {
-  const done = exercises.filter((e) => store.get(`done:${e.id}`)).length;
+  const isDone = (e) => store.get(`done:${e.id}`);
+  const done = exercises.filter(isDone).length;
+  const history = examHistory();
+  const best = history.length ? Math.max(...history.map((x) => x.points)) : null;
+  const max = POINTS * LEVELS.length;
+
   const levels = LEVELS.map((level) => {
     const list = exercises.filter((e) => e.level === level);
-    const n = list.filter((e) => store.get(`done:${e.id}`)).length;
-    const chips = list.map((e) => `<a class="chip ${store.get(`done:${e.id}`) ? 'done' : ''}" href="#treino/${e.id}">${e.id}</a>`).join('');
+    const n = list.filter(isDone).length;
+    const chips = list.map((e) => `<a class="chip ${isDone(e) ? 'done' : ''}" href="#treino/${e.id}">${e.id}</a>`).join('');
     return `<div class="level"><div class="level-head"><h3>${t('level', level)}</h3>
-      <button class="link" data-pick="${level}">${t('home.pick')}</button><span class="count">${n} / ${list.length}</span></div>
+      <button class="link" data-pick="${level}">${icon('dice', 13)}${t('home.pick')}</button><span class="count">${n} / ${list.length}</span></div>
       <div class="bar"><i style="width:${(100 * n) / list.length}%"></i></div><div class="chips">${chips}</div></div>`;
   }).join('');
 
-  let examCard;
+  let examStatus;
+  let examButton;
   if (exam.running) {
-    examCard = `<p>${t('home.exam.running', exam.current.level, exam.state.points, formatClock(exam.remaining()))}</p>
-      <a class="btn primary big-btn" href="#exame">${t('home.continueExam')}</a>`;
-  } else if (exam.finished) {
-    examCard = `<p>${t('home.exam.last', exam.state.points, POINTS * LEVELS.length)}</p><a class="btn primary big-btn" href="#exame">${t('report.again')}</a>`;
+    examStatus = t('home.exam.running', exam.current.level, exam.state.points, formatClock(exam.remaining()));
+    examButton = `<a class="btn primary" href="#exame">${icon('play', 13)}${t('home.continueExam')}</a>`;
   } else {
-    examCard = `<p>${t('home.exam.new')}</p><a class="btn primary big-btn" href="#exame">${t('home.exam.go')}</a>`;
+    examStatus = best === null ? t('home.exam.new') : t('home.exam.last', history[0].points, max);
+    examButton = `<a class="btn primary" href="#exame">${icon('play', 13)}${t(best === null ? 'home.exam.go' : 'report.again')}</a>`;
   }
 
   $('#home').innerHTML = `
     <div class="home-inner">
       <section class="hero">
-        <h1>${t('home.h1')}</h1>
-        <p>${t('home.lead', exercises.length)}</p>
-        <div class="hero-buttons">
-          <a class="btn primary big-btn" href="#treino/${trainEx.id}">${t(done ? 'home.continueTrain' : 'home.startTrain')}</a>
-          <a class="btn big-btn" href="#exame">${t(exam.running ? 'home.continueExam' : 'home.examMode')}</a>
+        <div>
+          <span class="eyebrow">${icon('code', 13)}${t('home.eyebrow', exercises.length)}</span>
+          <h1>${t('home.h1')}</h1>
+          <p class="lead">${t('home.lead', exercises.length)}</p>
+          <div class="hero-buttons">
+            <a class="btn primary big" href="#treino/${trainEx.id}">${t(done ? 'home.continueTrain' : 'home.startTrain')}${icon('arrow', 15)}</a>
+            <a class="btn big" href="#exame">${icon('timer', 15)}${t(exam.running ? 'home.continueExam' : 'home.examMode')}</a>
+          </div>
         </div>
+        <div class="mock" aria-hidden="true">
+          <div class="mock-bar"><i></i><i></i><i></i><span>~/rendu/first_word</span></div>
+<pre><span class="p">$</span> gcc -Wall -Wextra -Werror first_word.c
+<span class="p">$</span> ./a.out "  hello world" | cat -e
+hello$
+<span class="p">$</span> grademe
+<span class="d">== grademe: first_word ==</span>
+<span class="g">✓</span> ${t('sh.test', 1)} <span class="d">"FOR PONY"</span>
+<span class="g">✓</span> ${t('sh.test', 2)} <span class="d">"this    ...  is sparta"</span>
+<span class="g">✓</span> ${t('sh.test', 3)} <span class="d">"   "</span>
+<span class="g">✓</span> ${t('sh.test', 11)} <span class="c">${t('sh.random')}</span> <span class="d">"Xq 9a:b"</span>
+<span class="g">SUCCESS</span> — ${t('sh.okTests', 25, 25)}</pre>
+        </div>
+      </section>
+
+      <section class="stats">
+        <div class="stat"><div class="label">${icon('check', 14)}${t('home.stat.passed')}</div>
+          <div class="value">${done}<small> / ${exercises.length}</small></div>
+          <div class="bar"><i style="width:${(100 * done) / exercises.length}%"></i></div></div>
+        <div class="stat"><div class="label">${icon('history', 14)}${t('home.stat.exams')}</div>
+          <div class="value">${history.length}</div></div>
+        <div class="stat"><div class="label">${icon('trophy', 14)}${t('home.stat.best')}</div>
+          <div class="value">${best ?? '—'}${best === null ? '' : `<small> / ${max}</small>`}</div></div>
       </section>
 
       <section class="features">
-        <a class="card feature" href="#treino/${trainEx.id}">
+        <a class="feature" href="#treino/${trainEx.id}">
+          <span class="icon-box">${icon('code', 19)}</span>
           <h2>${t('home.train.title')}</h2>
           <p>${t('home.train.text')}</p>
+          <span class="more">${t('home.train.more')}${icon('arrow', 14)}</span>
         </a>
-        <a class="card feature" href="#aprender/${trainEx.id}">
+        <a class="feature" href="#aprender/${trainEx.id}">
+          <span class="icon-box">${icon('book', 19)}</span>
           <h2>${t('home.learn.title')}</h2>
           <p>${t('home.learn.text')}</p>
+          <span class="more">${t('home.learn.more')}${icon('arrow', 14)}</span>
         </a>
-        <div class="card feature">
+        <div class="feature exam-card">
+          <span class="icon-box">${icon('timer', 19)}</span>
           <h2>${t('exam.title')}</h2>
           <p>${t('home.exam.text', EXAM_MS / 3_600_000, LEVELS.length, POINTS, PENALTY_MIN.slice(0, -1), PENALTY_MIN.at(-1))}</p>
-          ${examCard}
+          <div class="exam-status">${examStatus}</div>
+          ${examButton}
         </div>
       </section>
 
-      <section class="progress">
-        <div class="progress-head"><h2>${t('home.progress')}</h2><span>${t('home.progressCount', done, exercises.length)}</span></div>
-        ${levels}
+      <section class="block">
+        <div class="section-head"><h2>${icon('layers', 19)}${t('home.progress')}</h2><span>${t('home.progressCount', done, exercises.length)}</span></div>
+        <div class="levels-grid">${levels}</div>
       </section>
 
       ${reviewHtml()}
       ${historyHtml()}
 
-      <section class="data">
-        <h2>${t('home.data')}</h2>
-        <p class="meta">${t('home.dataText')}</p>
-        <div class="hero-buttons">
-          <button class="btn" id="export">${t('home.export')}</button>
-          <button class="btn" id="import">${t('home.import')}</button>
-          <input type="file" id="import-file" accept="application/json,.json" hidden />
+      <section class="block data">
+        <div class="section-head"><h2>${icon('database', 19)}${t('home.data')}</h2></div>
+        <div class="panel pad data-row">
+          <p>${t('home.dataText')}</p>
+          <div class="hero-buttons">
+            <button class="btn" id="export">${icon('download', 14)}${t('home.export')}</button>
+            <button class="btn" id="import">${icon('upload', 14)}${t('home.import')}</button>
+            <input type="file" id="import-file" accept="application/json,.json" hidden />
+          </div>
         </div>
       </section>
 
-      <footer class="home-foot">${t('home.foot')}</footer>
+      <footer class="home-foot">${icon('wifiOff', 14)}${t('home.foot')}</footer>
     </div>`;
 }
 
@@ -548,7 +638,8 @@ function reviewHtml() {
   const top = exercises.filter((e) => fails[e.id] > 0).sort((a, b) => fails[b.id] - fails[a.id]).slice(0, 10);
   if (!top.length) return '';
   const chips = top.map((e) => `<a class="chip ${store.get(`done:${e.id}`) ? 'done' : ''}" href="#treino/${e.id}">${e.id} <small>${t('home.fails', fails[e.id])}</small></a>`).join('');
-  return `<section class="review"><h2>${t('home.review')}</h2><p class="meta">${t('home.reviewText')}</p><div class="chips">${chips}</div></section>`;
+  return `<section class="block review"><div class="section-head"><h2>${icon('target', 19)}${t('home.review')}</h2><span>${t('home.reviewText')}</span></div>
+    <div class="panel pad"><div class="chips">${chips}</div></div></section>`;
 }
 
 function historyHtml() {
@@ -559,9 +650,9 @@ function historyHtml() {
     <td>${date(x.at)}</td><td><b>${x.points}</b> / ${POINTS * LEVELS.length}</td><td>${formatDuration(x.usedMs)}</td>
     <td>${x.log.map((e) => `<span class="${e.passed ? 'ok' : 'ko'}">${e.passed ? '✓' : '✗'} ${e.id}</span>`).join(' · ')}</td></tr>`).join('');
   const best = Math.max(...list.map((x) => x.points));
-  return `<section class="history"><div class="progress-head"><h2>${t('home.history')}</h2>
+  return `<section class="block history"><div class="section-head"><h2>${icon('history', 19)}${t('home.history')}</h2>
     <span>${t('home.historySummary', list.length, best)}</span></div>
-    <div class="table-wrap"><table class="report"><tr>${t('home.historyCols').map((c) => `<th>${c}</th>`).join('')}</tr>${rows}</table></div></section>`;
+    <div class="panel"><div class="table-wrap"><table class="report"><tr>${t('home.historyCols').map((c) => `<th>${c}</th>`).join('')}</tr>${rows}</table></div></div></section>`;
 }
 
 // ---------- export / import ----------
@@ -604,10 +695,12 @@ function renderStaticText() {
   document.querySelectorAll('.sw').forEach((b) => { b.textContent = t(b.dataset.app === 'exam' ? 'nav.exam' : 'nav.train'); });
   document.querySelectorAll('.tab').forEach((b) => { b.textContent = t(`tab.${b.dataset.mode}`); });
   $('#vim').title = t('btn.vim.title');
-  $('#reset').textContent = t('btn.reset');
+  $('#reset').innerHTML = `${icon('reset', 13)}<span>${t('btn.reset')}</span>`;
   $('#reset').title = t('btn.reset.title');
-  $('#random').textContent = t('btn.random');
+  $('#random').innerHTML = `${icon('dice', 15)}<span>${t('btn.random')}</span>`;
   $('#random').title = t('btn.random.title');
+  $('#grade').innerHTML = `${icon('play', 12)}grademe`;
+  $('#term-head').innerHTML = `${icon('terminal', 13)}${t('term.title')}<span class="hint">help · gcc · ./a.out · grademe</span>`;
   document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
 }
 document.querySelectorAll('.lang button').forEach((b) => { b.onclick = () => setLang(b.dataset.lang); });
@@ -629,7 +722,10 @@ setInterval(() => {
 // ---------- boot ----------
 let compilerPct = 0;
 function renderStatus() {
-  $('#status').textContent = compilerPct >= 100 ? t('status.ready') : compilerPct ? t('status.loadingPct', compilerPct) : t('status.loading');
+  const text = compilerPct >= 100 ? t('status.ready') : compilerPct ? t('status.loadingPct', compilerPct) : t('status.loading');
+  $('#status').innerHTML = `<span class="txt">${text}</span>`;
+  $('#status').dataset.state = compilerPct >= 100 ? 'ready' : 'loading';
+  $('#status').title = text;
 }
 onCompilerProgress((pct) => { compilerPct = pct; renderStatus(); });
 renderStatus();

@@ -6,40 +6,47 @@
   <title>Exam Rank 02 — treino</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <meta name="theme-color" content="#161a21" />
+  <meta name="theme-color" content="#0d1117" />
 </head>
 <body>
-  <header>
-    <a class="brand" href="#" title="Página inicial">Exam Rank 02</a>
-    <div class="switch" role="tablist">
+  <header class="top">
+    <a class="brand" href="#" title="Página inicial">
+      <span class="logo">42</span><span class="brand-text">Exam Rank 02</span>
+    </a>
+    <nav class="seg switch" role="tablist">
       <button class="sw" data-app="train">Treino</button>
       <button class="sw" data-app="exam">Exame</button>
-    </div>
-    <div class="train-only">
-      <select id="exercise"></select>
+    </nav>
+    <div class="train-only ctx">
+      <div class="select"><select id="exercise" aria-label="Exercício"></select></div>
       <button id="random" class="btn ghost"></button>
-      <div class="tabs" role="tablist">
+      <div class="seg tabs" role="tablist">
         <button class="tab active" data-mode="subject">Enunciado</button>
         <button class="tab" data-mode="learn">Aprender passo a passo</button>
       </div>
     </div>
     <div class="exam-only exam-bar" id="exam-bar"></div>
-    <div id="status" class="status"></div>
-    <div class="lang" role="group" aria-label="Language / Idioma"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div>
+    <div class="top-right">
+      <div id="status" class="status"></div>
+      <div class="seg lang" role="group" aria-label="Language / Idioma"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div>
+    </div>
   </header>
   <section id="home" class="home"></section>
   <main>
     <section id="side" class="side"></section>
     <section class="work">
       <div class="toolbar">
-        <span id="filename" class="filename"></span>
+        <div class="file-tab" id="file-tab"><span id="filename" class="filename"></span></div>
         <span class="spacer"></span>
-        <button id="vim" class="btn ghost" title="Atalhos do vim no editor">vim: off</button>
-        <button id="reset" class="btn ghost train-only" title="Repor o código inicial">repor</button>
-        <button id="grade" class="btn primary">grademe</button>
+        <button id="vim" class="btn ghost small" title="Atalhos do vim no editor">vim</button>
+        <button id="reset" class="btn ghost small train-only" title="Repor o código inicial"></button>
+        <button id="grade" class="btn primary"></button>
       </div>
       <div id="editor" class="editor"></div>
-      <div class="term-wrap"><div id="terminal"></div></div>
+      <div class="term-wrap">
+        <div class="pane-head" id="term-head"></div>
+        <div id="terminal"></div>
+      </div>
     </section>
   </main>
   <script type="module" src="/src/main.js"></script>
