@@ -4,6 +4,8 @@
 // Usage: node tools/check-tests.mjs   (needs gcc)
 import { exercises, loadSteps } from '../src/exercises/index.js';
 import { randomTests } from '../src/exercises/random.js';
+import { LESSONS, TRAIL } from '../src/trail/lessons.js';
+import { RATINGS } from '../src/trail/ratings.js';
 import { GUARD_H, GUARD_C, readGuard } from '../src/guard.js';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
@@ -76,5 +78,36 @@ for (const ex of exercises) {
   }
   console.log(`${fails ? 'FAIL' : 'ok  '} L${ex.level} ${ex.id} (${ex.tests.length} testes + ${random.length} aleatórios)`);
   bad += fails;
+}
+// the concepts trail: every lesson's reference solution passes its own tests (and the
+// starter does not), the text exists in both languages, and the order names real things
+for (const { steps } of TRAIL) {
+  for (const s of steps) {
+    if (s.startsWith('#') ? !exercises.some((e) => e.id === s.slice(1)) : !LESSONS[s]) { console.log(`FAIL trilha: passo desconhecido ${s}`); bad++; }
+  }
+}
+for (const e of exercises) if (!RATINGS[e.id]) { console.log(`FAIL ${e.id}: falta a dificuldade em ratings.js`); bad++; }
+for (const [id, l] of Object.entries(LESSONS)) {
+  const missing = ['title', 'body', 'task'].filter((k) => !l[k]?.pt || !l[k]?.en);
+  if (missing.length || !l.rate) { console.log(`FAIL lição ${id}: falta ${missing.join(', ') || 'rate'}`); bad++; }
+  if (!TRAIL.some((x) => x.steps.includes(id))) { console.log(`FAIL lição ${id}: não está na trilha`); bad++; }
+  const build = (code, name) => {
+    const dir = mkdtempSync(join(tmpdir(), `lesson-${id}-`));
+    const files = [join(dir, 'user.c')];
+    writeFileSync(files[0], code);
+    if (l.kind === 'function') { files.push(join(dir, 'main.c')); writeFileSync(files[1], l.testMain); }
+    const bin = join(dir, name);
+    const r = spawnSync('gcc', ['-std=gnu17', '-Wall', '-Wextra', '-Werror', ...files, '-o', bin], { encoding: 'utf8' });
+    return r.status === 0 ? bin : (name === 'sol' && console.log(r.stderr), null);
+  };
+  const run = (bin) => l.tests.filter((args) => spawnSync(bin, args, { encoding: 'utf8' }).stdout !== l.ref(args));
+  const sol = build(l.solution, 'sol');
+  const fails = sol ? run(sol) : l.tests;
+  for (const args of fails) console.log(`  lição ${id} ${JSON.stringify(args)}: ref = ${JSON.stringify(l.ref(args))}, solução = ${JSON.stringify(sol && spawnSync(sol, args, { encoding: 'utf8' }).stdout)}`);
+  const starter = build(l.starter, 'starter');
+  const starterPasses = starter && !run(starter).length;
+  if (starterPasses) console.log(`FAIL lição ${id}: o código inicial já passa nos testes`);
+  console.log(`${fails.length || !sol || starterPasses ? 'FAIL' : 'ok  '} lição ${id} (${l.tests.length} testes)`);
+  bad += fails.length + (sol ? 0 : 1) + (starterPasses ? 1 : 0);
 }
 process.exit(bad ? 1 : 0);

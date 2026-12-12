@@ -22,6 +22,7 @@ import { reindent, lineIndent } from './reindent.js';
 import { traceText, traceHtml, traceCommand } from './trace.js';
 import { icon } from './icons.js';
 import { onCompilerProgress, warmUp } from './toolchain.js';
+import { initTrail, renderTrail, trailTheme, rateHtml, exerciseRate, trailProgress } from './trail.js';
 import { t, lang, setLang, onLangChange, LANGS } from './i18n.js';
 import { Exam, EXAM_MS, PENALTY_MIN, POINTS, formatClock, formatDuration, examHistory } from './exam.js';
 
@@ -211,6 +212,26 @@ const editorTheme = (th) => EDITOR_THEMES[editorThemeKey(th)];
 const readOnly = new Compartment();
 let vimOn = store.get('vim', false);
 let loading = false;
+// what every C editor on the site shares (the main one and the trail's)
+const codeExtensions = [
+  basicSetup,
+  keymap.of([indentWithTab]),
+  cpp(),
+  EditorState.tabSize.of(4),
+  // phone keyboards send Enter as text input, not as a key: indent the new line there too
+  EditorView.inputHandler.of((view, from, to, text) => (text === '\n' ? insertNewlineAndIndent(view) : false)),
+  indentUnit.of('\t'), // Tab and auto-indent insert a real tab, 4 columns wide (as the Norm and vim at the exam)
+  // new lines, and a { } or else typed at the start of a line, take the Norm's indentation
+  // (the same rules grademe uses to re-indent, src/reindent.js), so a { lines up with its while
+  indentService.of((cx, pos) => {
+    const line = cx.lineAt(pos, 1);
+    // a simulated break (Enter) starts the line without a newline before it
+    const end = cx.simulatedBreak === line.from ? line.from : Math.max(line.from - 1, 0);
+    const tabs = lineIndent(cx.state.doc.sliceString(0, end), line.text);
+    return tabs === null ? null : tabs * cx.unit;
+  }),
+  EditorState.languageData.of(() => [{ indentOnInput: /^\s*(?:\{|\}|else)$/ }]),
+];
 const editor = new EditorView({
   parent: $('#editor'),
   state: EditorState.create({
@@ -218,24 +239,8 @@ const editor = new EditorView({
     extensions: [
       vimMode.of([]), // vim is loaded only when it is turned on (setVim)
       readOnly.of([]),
-      basicSetup,
-      keymap.of([indentWithTab]),
-      cpp(),
+      ...codeExtensions,
       themeComp.of(editorTheme(theme)),
-      EditorState.tabSize.of(4),
-      // phone keyboards send Enter as text input, not as a key: indent the new line there too
-      EditorView.inputHandler.of((view, from, to, text) => (text === '\n' ? insertNewlineAndIndent(view) : false)),
-      indentUnit.of('\t'), // Tab and auto-indent insert a real tab, 4 columns wide (as the Norm and vim at the exam)
-      // new lines, and a { } or else typed at the start of a line, take the Norm's indentation
-      // (the same rules grademe uses to re-indent, src/reindent.js), so a { lines up with its while
-      indentService.of((cx, pos) => {
-        const line = cx.lineAt(pos, 1);
-        // a simulated break (Enter) starts the line without a newline before it
-        const end = cx.simulatedBreak === line.from ? line.from : Math.max(line.from - 1, 0);
-        const tabs = lineIndent(cx.state.doc.sliceString(0, end), line.text);
-        return tabs === null ? null : tabs * cx.unit;
-      }),
-      EditorState.languageData.of(() => [{ indentOnInput: /^\s*(?:\{|\}|else)$/ }]),
       lintGutter(),
       // an error mark goes away as soon as its line is edited (in the same transaction, so
       // the other marks keep their place however fast the edits come)
@@ -815,7 +820,8 @@ function exHead(ex, { showDone = false, timer = false } = {}) {
   return `<div class="ex-head">
     <div class="ex-title"><h1>${ex.id}</h1>${done}</div>
     <div class="tags"><span class="tag level">${t('level', ex.level)}</span>
-      <span class="tag">${icon('file', 13)}<b>${ex.file}</b></span>${fns}${timer ? timerTags(ex) : ''}</div></div>`;
+      <span class="tag">${icon('file', 13)}<b>${ex.file}</b></span>${fns}${timer ? timerTags(ex) : ''}</div>
+    ${showDone && exerciseRate(ex.id) ? `<div class="ex-rate">${rateHtml(exerciseRate(ex.id))}</div>` : ''}</div>`;
 }
 
 function timerTags(ex) {
@@ -1092,14 +1098,15 @@ function setApp(next) {
 }
 
 document.querySelectorAll('.sw').forEach((b) => {
-  b.onclick = () => { location.hash = b.dataset.app === 'exam' ? 'exame' : `treino/${trainEx.id}`; };
+  b.onclick = () => { location.hash = b.dataset.app === 'exam' ? 'exame' : b.dataset.app === 'trail' ? 'trilha' : `treino/${trainEx.id}`; };
 });
 
 // ---------- home page & routing ----------
 // #            → página inicial
 // #treino/<id> → treino, enunciado      #aprender/<id> → treino, passo a passo
 // #exame       → modo exame
-let view = null; // 'home' | 'work'
+// #trilha      → trilha de conceitos   #trilha/<lição> → uma lição
+let view = null; // 'home' | 'work' | 'trail'
 
 /** Keep the address bar in step with the training exercise and tab, without adding history entries. */
 function syncHash() {
@@ -1123,11 +1130,16 @@ function route() {
   } else if (where === 'exame') {
     view = 'work';
     setApp('exam');
+  } else if (where === 'trilha') {
+    view = 'trail';
+    renderTrail($('#trail'), id);
   } else {
     view = 'home';
     renderHome();
   }
-  document.body.classList.toggle('home-view', view === 'home');
+  document.body.classList.toggle('home-view', view === 'home' || view === 'trail');
+  document.body.classList.toggle('trail-view', view === 'trail');
+  document.querySelectorAll('.sw[data-app="trail"]').forEach((b) => b.classList.toggle('active', view === 'trail'));
   if (view === 'work') {
     applyPaneSizes();
     requestAnimationFrame(() => fit.fit());
@@ -1213,6 +1225,13 @@ hello$
           <h2>${t('home.learn.title')}</h2>
           <p>${t('home.learn.text')}</p>
           <span class="more">${t('home.learn.more')}${icon('arrow', 14)}</span>
+        </a>
+        <a class="feature trail-card" href="#trilha">
+          <span class="icon-box">${icon('route', 19)}</span>
+          <h2>${t('home.trail.title')}</h2>
+          <p>${t('home.trail.text')}</p>
+          <p class="exam-status">${t('home.trail.progress', trailProgress().done, trailProgress().total)}</p>
+          <span class="more">${t('home.trail.more')}${icon('arrow', 14)}</span>
         </a>
         <a class="feature" href="#exame">
           <span class="icon-box">${icon('timer', 19)}</span>
@@ -1405,7 +1424,7 @@ function historyHtml() {
 }
 
 // ---------- export / import ----------
-const OUR_KEY = /^(app|current|vim|lang|theme|settings|subjectLang|exam|examHistory|traces|activity|pane:side|pane:term)$|^(code|examcode|done|fails|best|rev|passes):/;
+const OUR_KEY = /^(app|current|vim|lang|theme|settings|subjectLang|exam|examHistory|traces|activity|pane:side|pane:term)$|^(code|examcode|done|fails|best|rev|passes|trail|tcode):/;
 
 function exportProgress() {
   const data = {};
@@ -1599,7 +1618,7 @@ window.addEventListener('resize', applyPaneSizes);
 // ---------- language ----------
 function renderStaticText() {
   $('a.brand').title = t('nav.home');
-  document.querySelectorAll('.sw').forEach((b) => { b.textContent = t(b.dataset.app === 'exam' ? 'nav.exam' : 'nav.train'); });
+  document.querySelectorAll('.sw').forEach((b) => { b.textContent = t(`nav.${b.dataset.app}`); });
   document.querySelectorAll('.tab').forEach((b) => { b.innerHTML = b.dataset.mode === 'learn' ? `${icon('bulb', 15)}<span class="full">${t('tab.learn')}</span><span class="short">${t('tab.learnShort')}</span>` : t(`tab.${b.dataset.mode}`); });
   for (const [id, k] of [['#gutter-side', 'split.side'], ['#gutter-term', 'split.term']]) { $(id).title = t(k); $(id).setAttribute('aria-label', t(k)); }
   $('#vim').title = t('btn.vim.title');
@@ -1626,11 +1645,13 @@ onLangChange(() => {
   renderStaticText();
   renderStatus();
   if (view === 'home') renderHome();
+  else if (view === 'trail') route();
   else { renderSelect(); renderSide(); renderExamBar(); if (currentExercise().lobby) openCurrent(); }
   announce(`${ANSI.dim}${t('term.lang')}${ANSI.reset}`);
 });
 
 $('#home').addEventListener('click', (e) => { if (e.target.closest('a')) window.scrollTo(0, 0); });
+initTrail({ extensions: codeExtensions, theme: () => EDITOR_THEMES[editorThemeKey(theme)] });
 
 setInterval(() => {
   tickTimer();
@@ -1646,7 +1667,7 @@ function applySettings() {
   editor.requestMeasure();
   if (term.options.fontSize !== settings.font) { term.options.fontSize = settings.font; fit.fit(); }
   const ek = editorThemeKey(theme);
-  if (editorShown !== ek) { editorShown = ek; editor.dispatch({ effects: themeComp.reconfigure(EDITOR_THEMES[ek]) }); }
+  if (editorShown !== ek) { editorShown = ek; editor.dispatch({ effects: themeComp.reconfigure(EDITOR_THEMES[ek]) }); trailTheme(); }
   term.options.theme = termTheme(theme);
   // the terminal pane takes the terminal's background
   $('.term-wrap').style.setProperty('--term-bg', settings.term === 'site' ? '' : termTheme(theme).background);

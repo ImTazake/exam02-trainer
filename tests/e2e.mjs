@@ -4,6 +4,7 @@
 import { chromium, devices } from 'playwright';
 import { spawn } from 'node:child_process';
 import { exercises } from '../src/exercises/index.js';
+import { LESSONS, LESSON_ORDER } from '../src/trail/lessons.js';
 
 const PORT = 4179;
 const URL = `http://localhost:${PORT}/`;
@@ -338,9 +339,39 @@ await test('computador: as barras mudam o tamanho das partes e ficam guardadas',
   assert(JSON.stringify(await size()) === JSON.stringify([side0, term0]), `o duplo clique não repôs: ${await size()}`);
 });
 
+await test('trilha: uma lição verifica o desafio e marca-o como feito', async (newPage) => {
+  const p = await newPage({ viewport: { width: 1400, height: 900 } });
+  await open(p, '#trilha');
+  const n = await p.$$eval('.node.lesson, .node.test', (els) => els.length);
+  assert(n === LESSON_ORDER.length, `a trilha mostra ${n} lições`);
+  assert(await p.$eval('.node.goal .rate', (e) => e.title.startsWith('Dificuldade')), 'falta a dificuldade nos exercícios');
+  await p.click('.hero-buttons a.primary');
+  await p.waitForSelector('.trail-editor .cm-content');
+  assert((await p.evaluate(() => location.hash)) === `#trilha/${LESSON_ORDER[0]}`, 'começar a trilha não abriu a primeira lição');
+  await compilerReady(p);
+  // a wrong answer: says which test failed and what was expected
+  const code = async (c) => {
+    await p.click('.trail-editor .cm-content');
+    await p.keyboard.press('Control+A');
+    await p.keyboard.press('Delete');
+    await p.keyboard.insertText(c);
+  };
+  await code(LESSONS.putchar.solution.replace('write(1, &c, 1);', 'write(1, &c, 1);\n\twrite(1, &c, 1);'));
+  await p.click('#trail-check');
+  await p.waitForSelector('.verdict', { timeout: 120_000 });
+  assert(await p.$eval('.verdict', (e) => e.classList.contains('ko')), 'a resposta errada passou');
+  assert(await p.$$eval('.tests li.ko .cmp', (els) => els.length) > 0, 'não mostra o esperado e o obtido');
+  await code(LESSONS.putchar.solution);
+  await p.keyboard.press('Control+Enter');
+  await p.waitForSelector('.verdict.ok', { timeout: 60_000 });
+  assert(await p.evaluate(() => !!localStorage['trail:putchar']), 'a lição não ficou feita');
+  await open(p, '#trilha');
+  assert(await p.$eval('.node.lesson', (e) => e.classList.contains('done')), 'a lição não aparece feita na trilha');
+});
+
 await test('telemóvel: nada sai do ecrã', async (newPage) => {
   const p = await newPage({ ...devices['iPhone 13'] });
-  for (const hash of ['', '#treino/inter', '#aprender/flood_fill', '#exame']) {
+  for (const hash of ['', '#treino/inter', '#aprender/flood_fill', '#exame', '#trilha', '#trilha/cp1a']) {
     await open(p, hash);
     const [sw, w] = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     assert(sw <= w, `${hash || 'início'}: a página tem ${sw}px num ecrã de ${w}px`);
