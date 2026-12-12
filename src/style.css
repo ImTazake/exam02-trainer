@@ -648,8 +648,6 @@ body.trail-view .trail { display: block; }
 /* optional: small, dashed */
 .stop.extra .node { width: 46px; height: 46px; margin: 0 10px; border: 2px dashed var(--muted); background: var(--bg); box-shadow: none; }
 .stop.extra.done .node { border-style: solid; border-color: var(--uc); color: var(--uc); }
-/* known from an exercise passed outside the trail: a lighter check */
-.stop.lesson.known .node, .stop.test.known .node { background: color-mix(in srgb, var(--uc) 16%, var(--surface)); border-color: var(--uc); color: var(--uc); box-shadow: 0 6px 0 color-mix(in srgb, var(--uc) 40%, var(--line-strong)); }
 .stop.extra .start { left: 33px; }
 /* the label beside the node, on the roomier side */
 .stop .label { position: absolute; top: 50%; transform: translateY(-50%); width: 230px; display: flex; flex-direction: column; gap: 3px; }
@@ -703,8 +701,6 @@ body.trail-view .trail { display: block; }
 .task p { margin: 0; font-size: 14.5px; }
 .goals { margin-top: 14px; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
 .goals svg { color: var(--warn); flex: none; }
-.known-note { margin: 10px 0 0; display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--ok) 10%, transparent); color: var(--text); font-size: 13px; }
-.known-note svg { color: var(--ok); flex: none; margin-top: 2px; }
 .lesson-work { position: sticky; top: calc(var(--header-h) + 12px); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--bg-2); }
 .lesson-work .toolbar { position: static; }
 .trail-editor { height: 340px; }
