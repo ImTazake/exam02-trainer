@@ -360,7 +360,12 @@ int main(int argc, char **argv)
       <p>Sem argumentos, ou se aparecer a opção <code>h</code>, mostra <code>options: abcdefghijklmnopqrstuvwxyz</code>. Um carácter que não seja letra minúscula mostra <code>Invalid Option</code>. Nestes dois casos o programa pára no primeiro que encontrar, pela ordem dos argumentos.</p>
       <p>No exame podes entregar vários ficheiros (<code>*.c *.h</code>); aqui basta o <code>options.c</code>.</p>`,
     starter: PROGRAM_STARTER,
-    tests: [[], ['-abc', '-ijk'], ['-z'], ['-abc', '-hijk'], ['-%'], ['-a', 'b', '-c'], ['-ab', '-%h'], ['-h', '-%'],
+    // the subject does not say which wins when both appear; the tests follow argument order
+    siteNote: {
+      pt: 'O enunciado não diz o que acontece se aparecerem o <code>h</code> e uma opção inválida. Aqui lê-se pela ordem dos argumentos e ganha o primeiro: <code>./options -h -%</code> mostra o uso e <code>./options -% -h</code> mostra <code>Invalid Option</code>.',
+      en: "The subject doesn't say what happens when both <code>h</code> and an invalid option appear. Here the arguments are read in order and the first one wins: <code>./options -h -%</code> prints the usage and <code>./options -% -h</code> prints <code>Invalid Option</code>.",
+    },
+    tests: [[], ['-abc', '-ijk'], ['-z'], ['-abc', '-hijk'], ['-%'], ['-a', 'b', '-c'], ['-ab', '-%h'], ['-h', '-%'], ['-%', '-h'],
       ['-abcdefgijklmnopqrstuvwxyz'], ['-A'], ['-aa', '-a']],
     ref: (args) => {
       const usage = 'options: abcdefghijklmnopqrstuvwxyz\n';

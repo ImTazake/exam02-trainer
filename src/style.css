@@ -396,6 +396,9 @@ details.solution > summary { color: var(--accent); }
 .step table.walk th { color: var(--muted); font: 600 11.5px var(--font); text-align: left; letter-spacing: 0.04em; text-transform: uppercase; }
 .step table.walk th, .step table.walk td { padding: 5px 14px 5px 10px; border-bottom: 1px solid var(--line-soft); }
 .step table.walk tr:last-child td { border-bottom: 0; }
+.site-note { margin: 12px 0 0; padding: 10px 14px; border-radius: 8px; border-left: 3px solid var(--warn); background: color-mix(in srgb, var(--warn) 9%, transparent); font-size: 13.5px; line-height: 1.55; }
+.site-note b { display: flex; align-items: center; gap: 6px; color: var(--warn); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+.site-note p { margin: 4px 0 0; }
 .step .box { margin: 10px 0; padding: 10px 14px; border-radius: 8px; border-left: 3px solid var(--accent); background: var(--accent-soft); line-height: 1.55; }
 .step .box.tip { border-color: var(--ok); background: var(--ok-soft); }
 .step .box.trap { border-color: var(--ko); background: var(--ko-soft); }

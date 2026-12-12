@@ -685,7 +685,17 @@ function softWrap(html) {
       ? `${line.trimEnd()}<span class="nl">\n</span><span class="sp"> </span>` : line + end;
   }).join('');
 }
+// Notes from this site under the subject: headers it already provides, and rules the
+// subject leaves open but the tests depend on (siteNote in the exercise).
+function siteNotesHtml(ex) {
+  const notes = Object.keys(ex.extraFiles ?? {}).map((h) => t('note.header', h, ex.file));
+  if (ex.siteNote) notes.push(ex.siteNote[lang] ?? ex.siteNote.pt);
+  return notes.length ? `<div class="site-note"><b>${icon('bulb', 14)}${t('note.title')}</b>${notes.map((n) => `<p>${n}</p>`).join('')}</div>` : '';
+}
 function subjectHtml(ex) {
+  return subjectBoxHtml(ex) + siteNotesHtml(ex);
+}
+function subjectBoxHtml(ex) {
   if (!ex.original) return ex.subject;
   const both = lang === 'pt' && ex.originalPt;
   const sl = both ? store.get('subjectLang', 'pt') : 'en';
