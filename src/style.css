@@ -699,6 +699,7 @@ body.trail-view .trail { display: block; }
 .task { margin-top: 18px; padding: 14px 16px; border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-soft); }
 .task h3 { margin: 0 0 6px; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--accent); }
 .task p { margin: 0; font-size: 14.5px; }
+.task .bug-hint { display: block; margin-top: 8px; font-size: 13px; color: var(--muted); }
 .goals { margin-top: 14px; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
 .goals svg { color: var(--warn); flex: none; }
 .lesson-work { position: sticky; top: calc(var(--header-h) + 12px); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--bg-2); }

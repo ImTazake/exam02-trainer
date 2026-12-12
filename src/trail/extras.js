@@ -361,4 +361,149 @@ pointer         8 bytes</pre>
 </ul>`,
     },
   },
+  o_testmain: {
+    optional: true,
+    rate: [1, 'logic'],
+    title: { pt: 'Testar uma função com o teu próprio main', en: 'Testing a function with your own main' },
+    body: {
+      pt: h`<p>Nos exercícios de função entregas <b>só a função</b>, mas para a testar precisas de um <code>main</code>. Escreve-o noutro ficheiro, para não te esqueceres de o apagar:</p>
+<pre>/* test.c: não se entrega */
+#include &lt;stdio.h&gt;
+
+int	ft_strlen(char *s);
+
+int	main(void)
+{
+	printf("%d\n", ft_strlen("hello"));   /* 5 */
+	printf("%d\n", ft_strlen(""));        /* 0 */
+	return (0);
+}</pre>
+<pre>$ gcc -Wall -Wextra -Werror ft_strlen.c test.c && ./a.out</pre>
+<ul><li>No teu <code>main</code> de teste podes usar <code>printf</code>, mesmo que a função só possa usar <code>write</code>: o teste não é entregue.</li>
+<li>Escreve ao lado de cada chamada o resultado que esperas. Se não sabes o que esperar, ainda não percebeste o enunciado.</li>
+<li>Para funções que devolvem <code>malloc</code> (<code>ft_strdup</code>, <code>ft_split</code>, <code>ft_range</code>), imprime o resultado todo, elemento a elemento.</li>
+<li>Para listas, constrói 3 nós à mão no <code>main</code> e testa também com <code>NULL</code>.</li></ul>`,
+      en: h`<p>In function exercises you hand in <b>only the function</b>, but to test it you need a <code>main</code>. Write it in another file, so you don't forget to delete it:</p>
+<pre>/* test.c: not handed in */
+#include &lt;stdio.h&gt;
+
+int	ft_strlen(char *s);
+
+int	main(void)
+{
+	printf("%d\n", ft_strlen("hello"));   /* 5 */
+	printf("%d\n", ft_strlen(""));        /* 0 */
+	return (0);
+}</pre>
+<pre>$ gcc -Wall -Wextra -Werror ft_strlen.c test.c && ./a.out</pre>
+<ul><li>In your test <code>main</code> you can use <code>printf</code>, even if the function may only use <code>write</code>: the test isn't handed in.</li>
+<li>Write next to each call the result you expect. If you don't know what to expect, you haven't understood the subject yet.</li>
+<li>For functions that return <code>malloc</code> (<code>ft_strdup</code>, <code>ft_split</code>, <code>ft_range</code>), print the whole result, element by element.</li>
+<li>For lists, build 3 nodes by hand in the <code>main</code> and also test with <code>NULL</code>.</li></ul>`,
+    },
+  },
+
+  o_edge: {
+    optional: true,
+    rate: [2, 'logic'],
+    title: { pt: 'Os casos-limite que o grademe testa', en: 'The edge cases grademe tests' },
+    body: {
+      pt: h`<p>Quase todas as falhas no exame vêm dos mesmos casos. Antes de entregar, passa pela lista do teu tipo de exercício:</p>
+<ul>
+<li><b>Programas:</b> sem argumentos; 2 ou mais argumentos; <code>""</code>; só espaços; tabs; espaços no início e no fim; vários espaços seguidos.</li>
+<li><b>Strings:</b> string vazia; 1 carácter; o carácter procurado no início, no fim, ou ausente; repetidos.</li>
+<li><b>Letras:</b> <code>a</code>, <code>z</code>, <code>A</code>, <code>Z</code>; algarismos e pontuação (ficam iguais?).</li>
+<li><b>Números:</b> <code>0</code>; negativos; 1 algarismo; <code>2147483647</code> e <code>-2147483648</code>; números com espaços ou <code>+</code> à frente (<code>ft_atoi</code>).</li>
+<li><b>Primos e divisores:</b> <code>0</code>, <code>1</code>, <code>2</code>, um primo grande, um quadrado (<code>9</code>, <code>49</code>).</li>
+<li><b>malloc:</b> tamanho 0 ou 1; <code>start == end</code>; <code>start &gt; end</code>; não te esqueças do <code>+ 1</code> para o <code>'\0'</code>.</li>
+<li><b>Bits:</b> <code>0</code>, <code>1</code>, <code>255</code>, <code>128</code>.</li>
+<li><b>Listas:</b> lista vazia; 1 nó; o nó a apagar no início, no fim, ou todos.</li>
+</ul>
+<p>Um truque: escreve os casos <b>antes</b> do código. Obriga-te a pensar no que o enunciado pede nas pontas.</p>`,
+      en: h`<p>Almost every failure at the exam comes from the same cases. Before handing in, go through the list for your kind of exercise:</p>
+<ul>
+<li><b>Programs:</b> no arguments; 2 or more arguments; <code>""</code>; only spaces; tabs; spaces at the start and end; several spaces in a row.</li>
+<li><b>Strings:</b> empty string; 1 character; the character you look for at the start, at the end, or missing; repeats.</li>
+<li><b>Letters:</b> <code>a</code>, <code>z</code>, <code>A</code>, <code>Z</code>; digits and punctuation (do they stay the same?).</li>
+<li><b>Numbers:</b> <code>0</code>; negatives; 1 digit; <code>2147483647</code> and <code>-2147483648</code>; numbers with spaces or <code>+</code> in front (<code>ft_atoi</code>).</li>
+<li><b>Primes and divisors:</b> <code>0</code>, <code>1</code>, <code>2</code>, a big prime, a square (<code>9</code>, <code>49</code>).</li>
+<li><b>malloc:</b> size 0 or 1; <code>start == end</code>; <code>start &gt; end</code>; don't forget the <code>+ 1</code> for the <code>'\0'</code>.</li>
+<li><b>Bits:</b> <code>0</code>, <code>1</code>, <code>255</code>, <code>128</code>.</li>
+<li><b>Lists:</b> empty list; 1 node; the node to remove at the start, at the end, or all of them.</li>
+</ul>
+<p>A trick: write the cases <b>before</b> the code. It makes you think about what the subject asks at the edges.</p>`,
+    },
+  },
+
+  o_patterns: {
+    optional: true,
+    rate: [2, 'logic'],
+    title: { pt: 'Os moldes que se repetem', en: 'The templates that keep coming back' },
+    body: {
+      pt: h`<p>Os exercícios do exame são variações de poucos esqueletos. Se os souberes de cor, começas cada exercício já com metade feita.</p>
+<p><b>1. Programa com 1 argumento</b></p>
+<pre>if (argc == 2)
+{
+	/* trabalho com argv[1] */
+}
+write(1, "\n", 1);
+return (0);</pre>
+<p><b>2. Percorrer as palavras</b> (<code>epur_str</code>, <code>str_capitalizer</code>, <code>rev_wstr</code>…)</p>
+<pre>while (s[i])
+{
+	while (s[i] == ' ' || s[i] == '\t')   /* salta os espaços */
+		i++;
+	start = i;
+	while (s[i] &amp;&amp; s[i] != ' ' &amp;&amp; s[i] != '\t')   /* atravessa a palavra */
+		i++;
+	/* a palavra vai de start a i - 1 (pode ser vazia no fim) */
+}</pre>
+<p><b>3. Contar, alocar, encher</b> (<code>ft_strdup</code>, <code>ft_range</code>, <code>ft_itoa</code>, <code>ft_split</code>)</p>
+<pre>len = /* 1. contar */;
+res = malloc(sizeof(*res) * (len + 1));   /* 2. alocar (+1 para o '\0' ou NULL) */
+if (!res)
+	return (NULL);
+/* 3. encher e terminar: res[len] = '\0'; */</pre>
+<p><b>4. Percorrer uma lista</b></p>
+<pre>while (lst)
+{
+	/* usar lst-&gt;data */
+	lst = lst-&gt;next;
+}</pre>
+<p><b>5. Algarismos de um número</b> (<code>put_nbr</code>, <code>print_hex</code>, <code>ft_itoa</code>): <code>n % base</code> dá o último, <code>n / base</code> tira-o. Com recursão saem pela ordem certa.</p>
+<p><b>6. Tabela de vistos</b> (<code>inter</code>, <code>union</code>): <code>int seen[256]</code> a 0, ver, escrever, marcar.</p>`,
+      en: h`<p>The exam's exercises are variations of a few skeletons. If you know them by heart, you start each exercise with half of it done.</p>
+<p><b>1. Program with 1 argument</b></p>
+<pre>if (argc == 2)
+{
+	/* work with argv[1] */
+}
+write(1, "\n", 1);
+return (0);</pre>
+<p><b>2. Walking through the words</b> (<code>epur_str</code>, <code>str_capitalizer</code>, <code>rev_wstr</code>…)</p>
+<pre>while (s[i])
+{
+	while (s[i] == ' ' || s[i] == '\t')   /* skip the spaces */
+		i++;
+	start = i;
+	while (s[i] &amp;&amp; s[i] != ' ' &amp;&amp; s[i] != '\t')   /* cross the word */
+		i++;
+	/* the word goes from start to i - 1 (may be empty at the end) */
+}</pre>
+<p><b>3. Count, allocate, fill</b> (<code>ft_strdup</code>, <code>ft_range</code>, <code>ft_itoa</code>, <code>ft_split</code>)</p>
+<pre>len = /* 1. count */;
+res = malloc(sizeof(*res) * (len + 1));   /* 2. allocate (+1 for the '\0' or NULL) */
+if (!res)
+	return (NULL);
+/* 3. fill and end it: res[len] = '\0'; */</pre>
+<p><b>4. Walking a list</b></p>
+<pre>while (lst)
+{
+	/* use lst-&gt;data */
+	lst = lst-&gt;next;
+}</pre>
+<p><b>5. Digits of a number</b> (<code>put_nbr</code>, <code>print_hex</code>, <code>ft_itoa</code>): <code>n % base</code> gives the last one, <code>n / base</code> removes it. With recursion they come out in the right order.</p>
+<p><b>6. Seen table</b> (<code>inter</code>, <code>union</code>): <code>int seen[256]</code> at 0, check, write, mark.</p>`,
+    },
+  },
 };
