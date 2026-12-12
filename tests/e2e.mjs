@@ -369,6 +369,33 @@ await test('trilha: uma lição verifica o desafio e marca-o como feito', async 
   assert(await p.$eval('.stop.lesson', (e) => e.classList.contains('done')), 'a lição não aparece feita na trilha');
 });
 
+await test('trilha: vai por ordem e os exercícios só contam feitos a partir da trilha', async (newPage) => {
+  const p = await newPage({ viewport: { width: 1400, height: 900 } });
+  await open(p, '#trilha');
+  assert(!(await p.$eval('.stop', (e) => e.classList.contains('locked'))), 'a primeira paragem está trancada');
+  assert((await p.$$('.stop.locked')).length > 50, 'as paragens seguintes não estão trancadas');
+  await open(p, '#trilha/argv');
+  assert(await p.isVisible('.trail-locked'), 'uma lição mais à frente não está trancada');
+  // everything before first_word done, and first_word passed only in practice
+  await p.evaluate(() => {
+    for (const id of ['putchar', 'argv', 'walk', 'writelen', 'skip', 'word']) localStorage.setItem(`trail:${id}`, '1');
+    for (const ex of ['ft_putstr', 'ft_strlen']) localStorage.setItem(`trailex:${ex}`, '1');
+    localStorage.setItem('done:first_word', 'true');
+  });
+  await open(p, '#trilha');
+  const goal = '.stop.goal:has(code:text-is("first_word"))';
+  assert(await p.$eval(goal, (e) => e.classList.contains('next') && !e.classList.contains('done')), 'o first_word do treino conta na trilha');
+  await p.click(`${goal} a`);
+  await p.waitForSelector('.cm-content');
+  assert((await p.evaluate(() => location.hash)) === '#aprender/first_word', 'o exercício não abriu no treino');
+  await compilerReady(p);
+  await setCode(p, FIRST_WORD);
+  const out = await grade(p);
+  assert(/Feito na trilha/.test(out), `sem a mensagem da trilha:\n${out}`);
+  await open(p, '#trilha');
+  assert(await p.$eval(goal, (e) => e.classList.contains('done')), 'o exercício não ficou feito na trilha');
+});
+
 await test('telemóvel: nada sai do ecrã', async (newPage) => {
   const p = await newPage({ ...devices['iPhone 13'] });
   for (const hash of ['', '#treino/inter', '#aprender/flood_fill', '#exame', '#trilha', '#trilha/cp1a']) {

@@ -639,6 +639,19 @@ body.trail-view .trail { display: block; }
 .stop.goal .node > span { transform: rotate(-45deg); display: grid; }
 .stop.goal a:hover .node { transform: rotate(45deg) translate(-2px, -2px); }
 .stop.goal.done .node { background: var(--ok); border-color: var(--ok); color: #fff; box-shadow: 0 5px 0 color-mix(in srgb, var(--ok) 55%, #000); }
+.stop.goal.next .node::after { border-radius: 14px; border-color: var(--gold); }
+.stop.goal.next .start { border-color: var(--gold); color: var(--gold); }
+.stop.goal.next .start::after { border-color: var(--gold); }
+/* locked: after the step you're on */
+.stop.locked a { cursor: not-allowed; }
+.stop.locked .node, .stop.locked .label { opacity: 0.5; }
+.stop.locked a:hover .node, .stop.locked a:active .node { transform: none; }
+.stop.goal.locked a:hover .node, .stop.goal.locked a:active .node { transform: rotate(45deg); }
+.btn.locked { opacity: 0.55; cursor: not-allowed; }
+.trail-locked { max-width: 520px; margin: 64px auto; padding: 0 20px; text-align: center; display: grid; gap: 14px; justify-items: center; }
+.trail-locked h1 { margin: 0; font-size: 26px; }
+.trail-locked p { margin: 0; color: var(--muted); }
+.trail-locked .lock-big { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px solid var(--line-strong); color: var(--muted); }
 /* tests: a big trophy */
 .stop.test { height: 124px; }
 .stop.test .node { width: 84px; height: 84px; background: color-mix(in srgb, var(--gold) 14%, var(--bg)); border: 3px solid var(--gold); color: var(--gold); box-shadow: 0 7px 0 color-mix(in srgb, var(--gold) 55%, #000); }

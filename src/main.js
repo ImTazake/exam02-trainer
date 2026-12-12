@@ -561,9 +561,13 @@ function trainingGraded(ex, ok) {
   recordReview(ex.id);
   const first = !store.get(`done:${ex.id}`);
   store.set(`done:${ex.id}`, true);
+  if (trailEx === ex.id) {
+    store.set(`trailex:${ex.id}`, Date.now());
+    shell.println(`${ANSI.green}${t('term.trailDone')}${ANSI.reset}`);
+  }
   renderSelect();
   if (first && SOLUTIONS[ex.id]) shell.println(`${ANSI.cyan}${t('term.solution')}${ANSI.reset}`);
-  const next = nextSuggestion(ex);
+  const next = trailEx === ex.id ? null : nextSuggestion(ex);
   if (next) shell.println(t('term.next', next.id));
   renderSide();
 }
@@ -1107,6 +1111,7 @@ document.querySelectorAll('.sw').forEach((b) => {
 // #exame       → modo exame
 // #trilha      → trilha de conceitos   #trilha/<lição> → uma lição
 let view = null; // 'home' | 'work' | 'trail'
+let trailEx = null; // the exercise opened from the trail, if any
 
 /** Keep the address bar in step with the training exercise and tab, without adding history entries. */
 function syncHash() {
@@ -1122,6 +1127,13 @@ function route() {
   if (shell.busy) return;
   const [where, id] = location.hash.replace(/^#\/?/, '').split('/');
   const prevEx = trainEx;
+  // an exercise opened from the trail: passing it there marks it done in the trail
+  if (where === 'trilha-ex' && byId[id]) {
+    trailEx = id;
+    history.replaceState(null, '', `#aprender/${id}`);
+    return route();
+  }
+  if ((where === 'treino' || where === 'aprender') && id !== trailEx) trailEx = null;
   if (where === 'treino' || where === 'aprender') {
     if (id && byId[id] && byId[id] !== trainEx) { trainEx = byId[id]; store.set('current', id); step = 0; }
     setSideMode(where === 'aprender' ? 'learn' : 'subject');
@@ -1424,7 +1436,7 @@ function historyHtml() {
 }
 
 // ---------- export / import ----------
-const OUR_KEY = /^(app|current|vim|lang|theme|settings|subjectLang|exam|examHistory|traces|activity|pane:side|pane:term)$|^(code|examcode|done|fails|best|rev|passes|trail|tcode):/;
+const OUR_KEY = /^(app|current|vim|lang|theme|settings|subjectLang|exam|examHistory|traces|activity|pane:side|pane:term)$|^(code|examcode|done|fails|best|rev|passes|trail|trailex|tcode):/;
 
 function exportProgress() {
   const data = {};
