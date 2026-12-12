@@ -31,6 +31,8 @@ export function initTrail(o) { opts = o; }
 export function trailTheme() { editor?.dispatch({ effects: themeComp.reconfigure(opts.theme()) }); }
 export const trailProgress = () => ({ done: REQUIRED.filter(isDone).length, total: REQUIRED.length });
 export const nextLesson = () => REQUIRED.find((id) => !isDone(id)) ?? REQUIRED[0];
+// an optional lesson with no challenge is only read
+const readOnly = (l) => l.optional && !l.tests;
 const unitOf = (id) => TRAIL.findIndex((u) => u.steps.includes(id));
 
 /** Difficulty (1 to 5 dots) and kind of thinking: math, logic or both. */
@@ -53,7 +55,7 @@ export function renderTrail(root, id) {
   editor = null;
   current = LESSONS[id] ? id : null;
   root.innerHTML = current ? lessonHtml(current) : overviewHtml();
-  if (current && LESSONS[current].optional) mountRead(root);
+  if (current && readOnly(LESSONS[current])) mountRead(root);
   else if (current) mountEditor(root);
   window.scrollTo(0, 0);
 }
@@ -79,7 +81,7 @@ function stopHtml(step, i, next) {
   const ok = isDone(step);
   const kind = lesson.checkpoint ? 'test' : lesson.optional ? 'extra' : 'lesson';
   const glyph = ok ? icon('check', kind === 'test' ? 30 : 24)
-    : kind === 'test' ? icon('trophy', 30) : kind === 'extra' ? icon('book', 18) : icon(lesson.kind === 'program' ? 'terminal' : 'code', 22);
+    : kind === 'test' ? icon('trophy', 30) : kind === 'extra' ? icon(lesson.tests ? 'code' : 'book', 18) : icon(lesson.kind === 'program' ? 'terminal' : 'code', 22);
   const kicker = kind === 'test' ? `<small>${lesson.final ? t('trail.final') : t('trail.test')}</small>`
     : kind === 'extra' ? `<small>${t('trail.optional')}</small>` : '';
   return `<li class="stop ${kind} ${ok ? 'done' : ''} ${step === next ? 'next' : ''} ${side}" ${pos}><a href="#trilha/${step}">
@@ -160,12 +162,12 @@ function lessonHtml(id) {
   const uses = lesson.uses ? `<div class="uses"><b>${t('trail.uses')}</b>${lesson.uses.map((u) => `<a class="chip ${isDone(u) ? 'done' : ''}" href="#trilha/${u}">${L(LESSONS[u].title)}</a>`).join('')}</div>` : '';
   const goalsHtml = goals.length ? `<div class="goals">${icon('flag', 14)}<span>${t('trail.unlocks')} ${goals.map((g) => `<a href="#aprender/${g}"><code>${g}</code></a>`).join(', ')}</span></div>` : '';
   const what = lesson.checkpoint ? `${icon('trophy', 13)}${t(lesson.final ? 'trail.final' : 'trail.test')}`
-    : lesson.optional ? `${icon('book', 13)}${t('trail.optional')}` : t('trail.lesson');
-  const badge = isDone(id) ? `<span class="badge ok">${icon('check', 12)} ${t(lesson.optional ? 'trail.read' : 'tag.passed')}</span>` : '';
+    : lesson.optional ? `${icon(lesson.tests ? 'code' : 'book', 13)}${t('trail.optional')}` : t('trail.lesson');
+  const badge = isDone(id) ? `<span class="badge ok">${icon('check', 12)} ${t(readOnly(lesson) ? 'trail.read' : 'tag.passed')}</span>` : '';
   const nav = `<div class="lesson-nav">
     ${prev ? `<a class="btn" href="#trilha/${prev}">${icon('back', 14)}${t('trail.prev')}</a>` : '<span></span>'}
-    ${lesson.optional ? `<button class="btn ${isDone(id) ? 'on' : 'primary'}" id="trail-read">${icon('check', 14)}${t(isDone(id) ? 'trail.read' : 'trail.markRead')}</button>` : ''}
-    ${next ? `<a class="btn ${isDone(id) && !lesson.optional ? 'primary' : ''}" id="trail-next" href="#trilha/${next}">${t('trail.next')}${icon('arrow', 14)}</a>` : `<a class="btn" href="#trilha">${t('trail.back')}</a>`}
+    ${readOnly(lesson) ? `<button class="btn ${isDone(id) ? 'on' : 'primary'}" id="trail-read">${icon('check', 14)}${t(isDone(id) ? 'trail.read' : 'trail.markRead')}</button>` : ''}
+    ${next ? `<a class="btn ${isDone(id) && !readOnly(lesson) ? 'primary' : ''}" id="trail-next" href="#trilha/${next}">${t('trail.next')}${icon('arrow', 14)}</a>` : `<a class="btn" href="#trilha">${t('trail.back')}</a>`}
   </div>`;
   const text = `<article class="lesson-text">
         <span class="kicker"><a href="#trilha" class="unit-tag">${t('trail.unit', n + 1)} · ${L(unit.title)}</a><span>${what}</span>${badge}</span>
@@ -173,9 +175,9 @@ function lessonHtml(id) {
         <div class="rates">${rateHtml(lesson.rate)}</div>
         <div class="lesson-body">${L(lesson.body)}</div>
         ${uses}
-        ${lesson.optional ? '' : `<div class="task"><h3>${icon('target', 15)}${t('trail.task')}</h3><p>${L(lesson.task)}</p></div>`}
+        ${readOnly(lesson) ? '' : `<div class="task"><h3>${icon('target', 15)}${t('trail.task')}</h3><p>${L(lesson.task)}</p></div>`}
         ${goalsHtml}
-        ${lesson.optional ? nav : ''}
+        ${readOnly(lesson) ? nav : ''}
       </article>`;
   return `<div class="lesson-page ${lesson.checkpoint ? 'is-test' : ''} ${lesson.optional ? 'is-extra' : ''}" style="--uc:var(--u${n % 8})">
     <nav class="lesson-top">
@@ -183,7 +185,7 @@ function lessonHtml(id) {
       <div class="bar"><i style="width:${(100 * (i + 1)) / LESSON_ORDER.length}%"></i></div>
       <span class="count">${i + 1} / ${LESSON_ORDER.length}</span>
     </nav>
-    ${lesson.optional ? `<div class="lesson-solo">${text}</div>` : `<div class="lesson-grid">
+    ${readOnly(lesson) ? `<div class="lesson-solo">${text}</div>` : `<div class="lesson-grid">
       ${text}
       <section class="lesson-work">
         <div class="toolbar">

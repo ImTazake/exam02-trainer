@@ -95,10 +95,10 @@ for (const [i, id] of LESSON_ORDER.entries()) {
 }
 for (const e of exercises) if (!RATINGS[e.id]) { console.log(`FAIL ${e.id}: falta a dificuldade em ratings.js`); bad++; }
 for (const [id, l] of Object.entries(LESSONS)) {
-  const missing = (l.optional ? ['title', 'body'] : ['title', 'body', 'task']).filter((k) => !l[k]?.pt || !l[k]?.en);
+  const missing = (l.optional && !l.tests ? ['title', 'body'] : ['title', 'body', 'task']).filter((k) => !l[k]?.pt || !l[k]?.en);
   if (missing.length || !l.rate) { console.log(`FAIL lição ${id}: falta ${missing.join(', ') || 'rate'}`); bad++; }
   if (!TRAIL.some((x) => x.steps.includes(id))) { console.log(`FAIL lição ${id}: não está na trilha`); bad++; }
-  if (l.optional) { console.log(`ok   lição ${id} (opcional)`); continue; }
+  if (l.optional && !l.tests) { console.log(`ok   lição ${id} (opcional)`); continue; }
   const build = (code, name) => {
     const dir = mkdtempSync(join(tmpdir(), `lesson-${id}-`));
     const files = [join(dir, 'user.c')];
