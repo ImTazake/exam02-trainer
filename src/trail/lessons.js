@@ -18,6 +18,7 @@ import { MORE } from './more.js';
 import { TOOLS } from './tools.js';
 import { TRICKS } from './tricks.js';
 import { BUGS } from './bugs.js';
+import { TRAPS } from './traps.js';
 import { EXTRAS } from './extras.js';
 
 const BASE = {
@@ -1573,7 +1574,7 @@ int\tmain(int argc, char **argv)
   },
 };
 
-export const LESSONS = { ...BASE, ...MORE, ...TOOLS, ...TRICKS, ...BUGS, ...EXTRAS };
+export const LESSONS = { ...BASE, ...MORE, ...TOOLS, ...TRICKS, ...BUGS, ...TRAPS, ...EXTRAS };
 
 // One path, in the order things are best learned (not by exam level): units of lesson
 // ids, with '#<exercise>' for "now you can do it" as soon as every piece it needs has
@@ -1583,55 +1584,55 @@ export const TRAIL = [
     id: 'basics',
     title: { pt: 'Primeiros passos', en: 'First steps' },
     sub: { pt: 'Escrever, ler argumentos e percorrer strings', en: 'Writing, reading arguments and walking strings' },
-    steps: ['putchar', 'o_header', 'argv', 'walk', 'writelen', 'o_while', '#ft_putstr', '#ft_strlen', 'skip', 'word', 'w_sub', '#first_word', 'bug_nl',
+    steps: ['t_basics', 'putchar', 'o_header', 'argv', 'walk', 'writelen', 'o_while', '#ft_putstr', '#ft_strlen', 'skip', 'word', 'w_sub', '#first_word', 'bug_nl',
       'copy', '#ft_strcpy', 'pointer', '#ft_swap', 'o_debug', 'o_testmain', 'o_edge', 'o_errors', 'bug_eq', 'o_norm'],
   },
   {
     id: 'letters',
     title: { pt: 'Mexer em letras', en: 'Working with letters' },
     sub: { pt: 'Contas com caracteres, maiúsculas e o alfabeto', en: 'Arithmetic with characters, case and the alphabet' },
-    steps: ['ascii', 'o_chars', 'case', 'lower', 'elseif', '#ulstr', 'repeatn', '#repeat_alpha', 'wrap', 'bug_wrap', '#rotone', '#rot_13', 'mirror', '#alpha_mirror',
+    steps: ['t_letters', 'ascii', 'o_chars', 'case', 'lower', 'elseif', '#ulstr', 'repeatn', '#repeat_alpha', 'wrap', 'bug_wrap', '#rotone', '#rot_13', 'mirror', '#alpha_mirror',
       'onechar', 'cmp01', '#search_and_replace', 'backwards', 'bug_rev', '#rev_print', 'cp1b'],
   },
   {
     id: 'numbers',
     title: { pt: 'Números', en: 'Numbers' },
     sub: { pt: 'Escrever e ler números, divisores, primos e bases', en: 'Writing and reading numbers, divisors, primes and bases' },
-    steps: ['putnbr', 'o_recursion', 'cp1a', 'modulo', '#fizzbuzz', 'digits', 'atoisign', 'bug_atoi', '#ft_atoi', 'calc', 'early', 'printf', '#do_op', '#paramsum', '#tab_mult',
+    steps: ['t_numbers', 'putnbr', 'o_recursion', 'cp1a', 'modulo', '#fizzbuzz', 'digits', 'atoisign', 'bug_atoi', '#ft_atoi', 'calc', 'early', 'printf', '#do_op', '#paramsum', '#tab_mult',
       'gcd', '#pgcd', '#lcm', 'prime', '#add_prime_sum', 'cp3a', 'factor', '#fprime', 'hex', 'w_lit', '#print_hex', 'basedigit', '#ft_atoi_base', 'o_types'],
   },
   {
     id: 'search',
     title: { pt: 'Procurar e comparar', en: 'Searching and comparing' },
     sub: { pt: 'Encontrar caracteres, não repetir e comparar strings', en: 'Finding characters, no repeats and comparing strings' },
-    steps: ['find', 'seen', 'o_unsigned', 'bug_seen', '#inter', '#union', 'cp2a', 'diff', '#ft_strcmp', '#ft_strcspn', '#ft_strspn', 'returnptr', '#ft_strpbrk',
+    steps: ['t_search', 'find', 'seen', 'o_unsigned', 'bug_seen', '#inter', '#union', 'cp2a', 'diff', '#ft_strcmp', '#ft_strcspn', '#ft_strspn', 'returnptr', '#ft_strpbrk',
       'findfrom', '#wdmatch', '#hidenp'],
   },
   {
     id: 'words',
     title: { pt: 'Palavras', en: 'Words' },
     sub: { pt: 'Onde começam e acabam, e como as separar', en: 'Where they start and end, and how to separate them' },
-    steps: ['trim', '#last_word', 'helpers', 'demorgan', 'words', 'sep', 'flag', '#epur_str', '#expand_str', 'eachline', 'wordedge', 'bug_reset', '#str_capitalizer', '#rstr_capitalizer',
+    steps: ['t_words', 'trim', '#last_word', 'helpers', 'demorgan', 'words', 'sep', 'flag', '#epur_str', '#expand_str', 'eachline', 'wordedge', 'bug_reset', '#str_capitalizer', '#rstr_capitalizer',
       '#camel_to_snake', '#snake_to_camel', 'cp3b', 'o_tricks', 'o_patterns', 'cp_tricks'],
   },
   {
     id: 'memory',
     title: { pt: 'Memória e arrays', en: 'Memory and arrays' },
     sub: { pt: 'malloc, arrays de int e de strings, ordenar', en: 'malloc, int and string arrays, sorting' },
-    steps: ['malloc', 'o_memory', 'o_segfault', '#ft_strdup', 'reverse', '#ft_strrev', '#max', 'abs', 'step', 'intarray', 'bug_range', '#ft_range', '#ft_rrange',
+    steps: ['t_memory', 'malloc', 'o_memory', 'o_segfault', '#ft_strdup', 'reverse', '#ft_strrev', '#max', 'abs', 'step', 'intarray', 'bug_range', '#ft_range', '#ft_rrange',
       'o_intmin', 'bug_intmin', 'ndigits', 'fillback', '#ft_itoa', 'ndup', 'tab', 'cp_split', '#ft_split', 'wordstart', '#rev_wstr', '#rostring', 'cp4a', 'sort', '#sort_int_tab'],
   },
   {
     id: 'bits',
     title: { pt: 'Bits', en: 'Bits' },
     sub: { pt: 'Ler, ligar e trocar bits', en: 'Reading, setting and swapping bits' },
-    steps: ['bits', 'o_bits', '#is_power_of_2', 'biti', '#print_bits', 'setbit', '#reverse_bits', '#swap_bits', 'cp2b', 'flags', '#options'],
+    steps: ['t_bits', 'bits', 'o_bits', '#is_power_of_2', 'biti', '#print_bits', 'setbit', '#reverse_bits', '#swap_bits', 'cp2b', 'flags', '#options'],
   },
   {
     id: 'lists',
     title: { pt: 'Listas, ponteiros e recursão', en: 'Lists, pointers and recursion' },
     sub: { pt: 'Listas ligadas, ponteiros para funções e flood fill', en: 'Linked lists, function pointers and flood fill' },
-    steps: ['o_struct', 'list', 'bug_list', '#ft_list_size', 'fnptr', '#ft_list_foreach', 'listsort', '#sort_list', 'ptrptr', 'voidptr', 'removemid', '#ft_list_remove_if',
+    steps: ['t_lists', 'o_struct', 'list', 'bug_list', '#ft_list_size', 'fnptr', '#ft_list_foreach', 'listsort', '#sort_list', 'ptrptr', 'voidptr', 'removemid', '#ft_list_remove_if',
       'recur', 'grid', 'cp_region', '#flood_fill', 'cp4b'],
   },
 ];

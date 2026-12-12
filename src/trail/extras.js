@@ -1,127 +1,173 @@
-// Optional trail lessons: they only explain something the other lessons go over quickly.
+// Optional trail lessons to read: exam-level advice that goes past what the lessons need.
 // No challenge: the person reads and marks them as read. They don't count for the progress.
 import { h } from './helpers.js';
 
 export const EXTRAS = {
   o_header: {
     optional: true,
-    rate: [1, 'logic'],
-    title: { pt: '#include e protótipos', en: '#include and prototypes' },
+    rate: [2, 'logic'],
+    title: { pt: 'Ler o enunciado como um contrato', en: 'Reading the subject like a contract' },
     body: {
-      pt: h`<p><code>#include &lt;unistd.h&gt;</code> traz a <b>declaração</b> do <code>write</code>: o nome, o que recebe e o que devolve. Sem ela, o compilador não sabe que a função existe e, com <code>-Werror</code>, não compila.</p>
-<p>Um protótipo é essa declaração escrita por ti, terminada em <code>;</code>:</p>
-<pre>void	ft_putchar(char c);   /* protótipo: a função existe algures */</pre>
-<p>Nos exercícios de função, o <code>main.c</code> do teste tem o protótipo da tua função; o teu ficheiro tem a função completa. O compilador junta os dois.</p>
-<ul><li><code>&lt;unistd.h&gt;</code>: <code>write</code>.</li><li><code>&lt;stdlib.h&gt;</code>: <code>malloc</code>, <code>free</code>, <code>NULL</code>.</li></ul>`,
-      en: h`<p><code>#include &lt;unistd.h&gt;</code> brings in the <b>declaration</b> of <code>write</code>: its name, what it takes and what it returns. Without it, the compiler doesn't know the function exists and, with <code>-Werror</code>, it won't compile.</p>
-<p>A prototype is that declaration written by you, ending with <code>;</code>:</p>
-<pre>void	ft_putchar(char c);   /* prototype: the function exists somewhere */</pre>
-<p>In function exercises, the test's <code>main.c</code> has your function's prototype; your file has the whole function. The compiler joins the two.</p>
-<ul><li><code>&lt;unistd.h&gt;</code>: <code>write</code>.</li><li><code>&lt;stdlib.h&gt;</code>: <code>malloc</code>, <code>free</code>, <code>NULL</code>.</li></ul>`,
+      pt: h`<p>Metade dos chumbos no exame não são de lógica: são de não fazer <b>exatamente</b> o que o enunciado diz. Antes de escrever uma linha, tira estas cinco coisas:</p>
+<ol>
+<li><b>Programa ou função?</b> Numa função não entregas <code>main</code>; um <code>main</code> esquecido no ficheiro dá «multiple definition of main».</li>
+<li><b>Nome do ficheiro e protótipo</b>, letra a letra: <code>char *</code> ou <code>const char *</code>, <code>int</code> ou <code>unsigned int</code>, o que devolve.</li>
+<li><b>Funções permitidas.</b> Se só tens <code>write</code>, precisas do teu <code>atoi</code> e do teu <code>put_nbr</code> (<code>print_hex</code>, <code>tab_mult</code>, <code>add_prime_sum</code>). Se tens <code>printf</code> e <code>atoi</code> (<code>do_op</code>, <code>pgcd</code>, <code>fprime</code>), usa-os: é menos código para errar.</li>
+<li><b>O que sai com argumentos errados.</b> Quase sempre só <code>\n</code>, mas não sempre: o <code>add_prime_sum</code> mostra <code>0\n</code>, o <code>paramsum</code> sem argumentos mostra <code>0</code>, o <code>fprime 1</code> mostra <code>1</code>.</li>
+<li><b>O que separa as palavras.</b> Espaços <i>e</i> tabs na maioria; no <code>ft_split</code> também <code>\n</code>.</li>
+</ol>
+<p>Os exemplos com <code>| cat -e</code> valem ouro: o <code>$</code> mostra onde acaba a linha, por isso dizem-te se há espaço no fim e quantos <code>\n</code> saem. Lê-os como testes.</p>`,
+      en: h`<p>Half the failures at the exam aren't about logic: they come from not doing <b>exactly</b> what the subject says. Before writing a line, get these five things out of it:</p>
+<ol>
+<li><b>Program or function?</b> For a function you don't hand in a <code>main</code>; a <code>main</code> left in the file gives "multiple definition of main".</li>
+<li><b>File name and prototype</b>, letter by letter: <code>char *</code> or <code>const char *</code>, <code>int</code> or <code>unsigned int</code>, what it returns.</li>
+<li><b>Allowed functions.</b> If you only have <code>write</code>, you need your own <code>atoi</code> and <code>put_nbr</code> (<code>print_hex</code>, <code>tab_mult</code>, <code>add_prime_sum</code>). If you have <code>printf</code> and <code>atoi</code> (<code>do_op</code>, <code>pgcd</code>, <code>fprime</code>), use them: less code to get wrong.</li>
+<li><b>What comes out with the wrong arguments.</b> Almost always just <code>\n</code>, but not always: <code>add_prime_sum</code> prints <code>0\n</code>, <code>paramsum</code> with no arguments prints <code>0</code>, <code>fprime 1</code> prints <code>1</code>.</li>
+<li><b>What separates words.</b> Spaces <i>and</i> tabs in most; in <code>ft_split</code> also <code>\n</code>.</li>
+</ol>
+<p>The examples with <code>| cat -e</code> are gold: the <code>$</code> shows where the line ends, so they tell you whether there's a trailing space and how many <code>\n</code> come out. Read them as tests.</p>`,
     },
   },
 
   o_while: {
     optional: true,
-    rate: [1, 'logic'],
-    title: { pt: 'while, i++ e a Norm', en: 'while, i++ and the Norm' },
+    rate: [3, 'logic'],
+    title: { pt: 'Ciclos certos à primeira: o que é verdade em cada volta', en: 'Loops right the first time: what holds on each turn' },
     body: {
-      pt: h`<p>A Norm da 42 não deixa usar <code>for</code>, por isso tudo se faz com <code>while</code>: inicializar antes, testar no <code>while</code> e avançar no fim do corpo.</p>
-<pre>i = 0;            /* 1. começa */
-while (i &lt; 10)    /* 2. testa */
+      pt: h`<p>A maioria dos bugs em strings são ciclos que param uma posição antes ou depois. Em vez de ajustar à sorte, decide <b>o que <code>i</code> significa</b> e o que é verdade quando o ciclo acaba.</p>
+<pre>while (s[i] == ' ' || s[i] == '\t')
+	i++;
+/* aqui: s[i] é o primeiro carácter que NÃO é espaço,
+   ou o '\0' se a string acabou */</pre>
+<p><b>A ordem das condições importa.</b> <code>s[i] &amp;&amp; s[i] != ' '</code> testa o fim primeiro; o <code>&amp;&amp;</code> pára logo no primeiro falso, por isso a segunda parte nunca lê para lá do <code>'\0'</code>.</p>
+<p><b>O bug clássico dos ciclos encaixados:</b> depois de um ciclo interior, o <code>i</code> pode já estar no <code>'\0'</code>. Um <code>i++</code> «para saltar o separador» passa-o, e o ciclo de fora continua pela memória fora.</p>
+<pre>while (s[i])
 {
-	...
-	i++;          /* 3. avança */
+	while (s[i] &amp;&amp; s[i] != ' ')   /* palavra */
+		i++;
+	i++;                          /* ✗ se s[i] já era '\0', passou-o */
 }</pre>
-<p>Esquecer o <code>i++</code> dá um ciclo infinito (no site aparece como «demorou demasiado»).</p>
-<p><code>s[i++]</code> usa o valor de <code>i</code> e <b>só depois</b> soma 1; <code>s[++i]</code> soma primeiro. Na dúvida, escreve o <code>i++</code> numa linha sua.</p>`,
-      en: h`<p>The 42 Norm doesn't allow <code>for</code>, so everything is done with <code>while</code>: initialise before, test in the <code>while</code> and move forward at the end of the body.</p>
-<pre>i = 0;            /* 1. start */
-while (i &lt; 10)    /* 2. test */
+<p>Corrige-se com <code>if (s[i]) i++;</code> ou, melhor, com um ciclo que salta separadores (<code>while (s[i] == ' ') i++;</code>), que nunca passa o fim.</p>
+<p><b>Verifica com três casos à mão</b> antes de compilar: a string vazia, um só carácter, e o caso normal. Se o ciclo está certo nesses três, quase sempre está certo.</p>`,
+      en: h`<p>Most string bugs are loops that stop one position too early or too late. Instead of adjusting by luck, decide <b>what <code>i</code> means</b> and what is true when the loop ends.</p>
+<pre>while (s[i] == ' ' || s[i] == '\t')
+	i++;
+/* here: s[i] is the first character that is NOT a space,
+   or the '\0' if the string ended */</pre>
+<p><b>The order of the conditions matters.</b> <code>s[i] &amp;&amp; s[i] != ' '</code> checks the end first; <code>&amp;&amp;</code> stops at the first false, so the second part never reads past the <code>'\0'</code>.</p>
+<p><b>The classic nested-loop bug:</b> after an inner loop, <code>i</code> may already be on the <code>'\0'</code>. An <code>i++</code> "to skip the separator" goes past it, and the outer loop carries on through memory.</p>
+<pre>while (s[i])
 {
-	...
-	i++;          /* 3. move on */
+	while (s[i] &amp;&amp; s[i] != ' ')   /* word */
+		i++;
+	i++;                          /* ✗ if s[i] was already '\0', it went past it */
 }</pre>
-<p>Forgetting the <code>i++</code> gives an infinite loop (on this site it shows up as "took too long").</p>
-<p><code>s[i++]</code> uses the value of <code>i</code> and <b>only then</b> adds 1; <code>s[++i]</code> adds first. When in doubt, put the <code>i++</code> on a line of its own.</p>`,
+<p>Fix it with <code>if (s[i]) i++;</code> or, better, with a loop that skips separators (<code>while (s[i] == ' ') i++;</code>), which never goes past the end.</p>
+<p><b>Check three cases by hand</b> before compiling: the empty string, a single character, and the normal case. If the loop is right on those three, it almost always is.</p>`,
     },
   },
 
   o_recursion: {
     optional: true,
-    rate: [2, 'logic'],
-    title: { pt: 'Como funciona a recursão', en: 'How recursion works' },
+    rate: [3, 'logic'],
+    title: { pt: 'Desenhar uma função recursiva', en: 'Designing a recursive function' },
     body: {
-      pt: h`<p>Uma função recursiva chama-se a si própria com um problema mais pequeno, até chegar a um caso que resolve sem se chamar. Cada chamada fica à espera que a de dentro acabe.</p>
-<p>O <code>put_nbr(427)</code> passo a passo:</p>
-<pre>put_nbr(427)
-  427 &gt;= 10 → put_nbr(42)
-    42 &gt;= 10 → put_nbr(4)
-      4 &lt; 10 → escreve '4'
-    volta: escreve '2'      (42 % 10)
-  volta: escreve '7'        (427 % 10)</pre>
-<p>Os algarismos saem pela ordem certa porque cada chamada escreve o seu <b>depois</b> de a de dentro acabar. Sem o caso de paragem (<code>n &gt;= 10</code>), a função chamava-se para sempre e o programa crashava.</p>`,
-      en: h`<p>A recursive function calls itself with a smaller problem, until it reaches a case it solves without calling itself. Each call waits for the inner one to finish.</p>
-<p><code>put_nbr(427)</code> step by step:</p>
-<pre>put_nbr(427)
-  427 &gt;= 10 → put_nbr(42)
-    42 &gt;= 10 → put_nbr(4)
-      4 &lt; 10 → writes '4'
-    back: writes '2'        (42 % 10)
-  back: writes '7'          (427 % 10)</pre>
-<p>The digits come out in the right order because each call writes its own <b>after</b> the inner one finishes. Without the stopping case (<code>n &gt;= 10</code>), the function would call itself forever and the program would crash.</p>`,
+      pt: h`<p>Não tentes seguir todas as chamadas de cabeça. Responde a três perguntas e <b>confia</b> que a chamada recursiva faz o seu trabalho:</p>
+<ol>
+<li><b>Qual é o caso tão pequeno que resolvo sem me chamar?</b> (<code>n &lt; 10</code>, casa fora da grelha, lista vazia)</li>
+<li><b>Como fica o problema mais pequeno?</b> (<code>n / 10</code>, a casa vizinha, <code>lst-&gt;next</code>)</li>
+<li><b>O que faço antes ou depois da chamada?</b> Antes: sai pela ordem da descida. Depois: sai pela ordem da subida.</li>
+</ol>
+<pre>void	put_nbr(long n)
+{
+	if (n &gt;= 10)
+		put_nbr(n / 10);        /* os algarismos da esquerda */
+	write(1, &amp;"0123456789"[n % 10], 1);   /* depois o meu */
+}</pre>
+<p>No <code>flood_fill</code> a ordem dentro da função é tudo: <b>1.</b> sair se está fora da grelha; <b>2.</b> sair se a casa não é do carácter certo; <b>3.</b> marcar a casa <b>antes</b> de chamar as vizinhas. Marcar depois faz as vizinhas voltarem a esta casa sem fim.</p>
+<p>Cada chamada ocupa memória até acabar. Para os tamanhos do exame não é problema, mas uma recursão sem caso de paragem rebenta a pilha em milissegundos (segfault).</p>`,
+      en: h`<p>Don't try to follow every call in your head. Answer three questions and <b>trust</b> the recursive call to do its job:</p>
+<ol>
+<li><b>What case is so small I solve it without calling myself?</b> (<code>n &lt; 10</code>, cell outside the grid, empty list)</li>
+<li><b>What does the smaller problem look like?</b> (<code>n / 10</code>, the neighbouring cell, <code>lst-&gt;next</code>)</li>
+<li><b>What do I do before or after the call?</b> Before: it comes out in the order going down. After: in the order coming back up.</li>
+</ol>
+<pre>void	put_nbr(long n)
+{
+	if (n &gt;= 10)
+		put_nbr(n / 10);        /* the digits on the left */
+	write(1, &amp;"0123456789"[n % 10], 1);   /* then mine */
+}</pre>
+<p>In <code>flood_fill</code> the order inside the function is everything: <b>1.</b> leave if outside the grid; <b>2.</b> leave if the cell isn't the right character; <b>3.</b> mark the cell <b>before</b> calling the neighbours. Marking afterwards sends the neighbours back to this cell forever.</p>
+<p>Each call takes memory until it finishes. For the exam's sizes that's fine, but a recursion with no stopping case blows the stack in milliseconds (segfault).</p>`,
     },
   },
 
   o_norm: {
     optional: true,
-    rate: [1, 'logic'],
-    title: { pt: 'O essencial da Norm', en: 'The essentials of the Norm' },
+    rate: [3, 'logic'],
+    title: { pt: 'Funciona no teu PC e falha no grademe', en: 'Works on your machine, fails in grademe' },
     body: {
-      pt: h`<p>No Exam Rank 02 a Norm não é verificada, mas escrever assim evita erros e é o que vais ver nas soluções:</p>
+      pt: h`<p>Em C há erros que <b>não</b> dão erro: o comportamento é indefinido e o resultado depende do que estava na memória. Passas os teus testes por sorte e o <code>grademe</code>, com outras entradas, apanha-te. Os do exame:</p>
 <ul>
-<li>declarações no início da função, uma por linha, e só depois o código;</li>
-<li>nada de <code>for</code>, <code>do … while</code>, <code>switch</code> ou atribuições na declaração (<code>int i = 0;</code>);</li>
-<li>indentação com tabs, chavetas na sua própria linha;</li>
-<li>no máximo 25 linhas por função e 4 parâmetros;</li>
-<li><code>return (x);</code> com parênteses.</li>
+<li><b>Variável sem valor inicial</b>: <code>int i; while (s[i])</code>. Às vezes vale 0, às vezes não.</li>
+<li><b>malloc sem espaço para o <code>'\0'</code></b> ou sem o escrever: a memória nova muitas vezes vem a zeros, por isso parece certo, até não vir.</li>
+<li><b>Ler para lá do fim</b>: <code>s[i + 1]</code> no último carácter, <code>s[i - 1]</code> com <code>i == 0</code>.</li>
+<li><b>Devolver o endereço de um array local</b> (<code>char buf[12]</code> no <code>ft_itoa</code>).</li>
+<li><b>Overflow de <code>int</code></b>: <code>-INT_MIN</code>, <code>a * b</code> no <code>lcm</code>.</li>
+<li><b>Escrever numa string literal</b>: <code>char *s = "abc"; s[0] = 'A';</code></li>
 </ul>
-<p>O que conta no exame é a saída ser exatamente igual, incluindo o <code>\n</code> e os espaços.</p>`,
-      en: h`<p>At Exam Rank 02 the Norm isn't checked, but writing like this avoids mistakes and it's what you'll see in the solutions:</p>
+<p><b>Como os apanhar a treinar</b>, no teu computador: compila com os sanitizers. Rebentam logo na linha do erro em vez de dar um resultado errado mais à frente.</p>
+<pre>$ cc -Wall -Wextra -Werror -g -fsanitize=address,undefined ft_itoa.c main.c
+$ ./a.out</pre>
+<p>Com <code>valgrind ./a.out</code> vês também leituras de memória não inicializada e leaks. No exame não os uses à pressa, mas a treinar mostram-te bugs que nunca verias.</p>`,
+      en: h`<p>In C some mistakes give <b>no</b> error: the behaviour is undefined and the result depends on what was in memory. You pass your own tests by luck and <code>grademe</code>, with other inputs, catches you. The exam's ones:</p>
 <ul>
-<li>declarations at the start of the function, one per line, and only then the code;</li>
-<li>no <code>for</code>, <code>do … while</code>, <code>switch</code> or assignment in the declaration (<code>int i = 0;</code>);</li>
-<li>indentation with tabs, braces on their own line;</li>
-<li>at most 25 lines per function and 4 parameters;</li>
-<li><code>return (x);</code> with parentheses.</li>
+<li><b>Variable with no starting value</b>: <code>int i; while (s[i])</code>. Sometimes it's 0, sometimes not.</li>
+<li><b>malloc with no room for the <code>'\0'</code></b> or without writing it: fresh memory is often zeroed, so it looks right, until it isn't.</li>
+<li><b>Reading past the end</b>: <code>s[i + 1]</code> on the last character, <code>s[i - 1]</code> with <code>i == 0</code>.</li>
+<li><b>Returning the address of a local array</b> (<code>char buf[12]</code> in <code>ft_itoa</code>).</li>
+<li><b><code>int</code> overflow</b>: <code>-INT_MIN</code>, <code>a * b</code> in <code>lcm</code>.</li>
+<li><b>Writing into a string literal</b>: <code>char *s = "abc"; s[0] = 'A';</code></li>
 </ul>
-<p>What counts at the exam is the output being exactly the same, including the <code>\n</code> and the spaces.</p>`,
+<p><b>How to catch them while practising</b>, on your computer: compile with the sanitizers. They blow up right on the faulty line instead of giving a wrong result further on.</p>
+<pre>$ cc -Wall -Wextra -Werror -g -fsanitize=address,undefined ft_itoa.c main.c
+$ ./a.out</pre>
+<p>With <code>valgrind ./a.out</code> you also see reads of uninitialised memory and leaks. Don't rush to them at the exam, but while practising they show you bugs you'd never see.</p>`,
     },
   },
 
   o_chars: {
     optional: true,
-    rate: [1, 'logic'],
-    title: { pt: "'a', \"a\", '0' e '\\0'", en: "'a', \"a\", '0' and '\\0'" },
+    rate: [2, 'logic'],
+    title: { pt: 'Ver os bytes que o programa escreve mesmo', en: 'Seeing the bytes your program really writes' },
     body: {
-      pt: h`<p>Quatro coisas que parecem iguais e não são:</p>
+      pt: h`<p>O <code>grademe</code> compara byte a byte. Um espaço no fim, um <code>'\0'</code> escrito por engano ou um <code>\n</code> a mais não se veem no terminal, mas chumbam. Torna-os visíveis:</p>
+<pre>$ ./a.out "  a  b  " | cat -e
+a b $          ← espaço antes do $: sobra um espaço no fim
+$ ./a.out "abc" | cat -e
+^@cba$         ← ^@ é um '\0' escrito
+$ ./a.out "a	b" | cat -e
+a^Ib$          ← ^I é um tab</pre>
 <ul>
-<li><code>'a'</code>: um carácter, o número 97;</li>
-<li><code>"a"</code>: uma string, dois bytes na memória: <code>'a'</code> e <code>'\0'</code>;</li>
-<li><code>'0'</code>: o carácter zero, o número 48 (o que aparece no ecrã);</li>
-<li><code>'\0'</code>: o número 0, o fim de uma string (não aparece no ecrã).</li>
+<li><code>cat -e</code>: <code>$</code> no fim de cada linha, <code>^I</code> tab, <code>^@</code> o byte 0, <code>M-</code> bytes acima de 127.</li>
+<li><code>od -c</code> (ou <code>hexdump -C</code>) mostra cada byte, um a um: útil quando não percebes o que está a sair.</li>
+<li>Para comparar com o esperado sem olhar: <code>diff &lt;(./a.out "x y") &lt;(echo "y x")</code>. Sem saída, está igual.</li>
 </ul>
-<p>Por isso <code>c == "a"</code> está errado (compara um carácter com um endereço) e <code>'7' - '0'</code> dá 7.</p>
-<p><code>write(1, "a", 1)</code> funciona porque passa o endereço do primeiro byte da string; <code>write(1, 'a', 1)</code> não compila.</p>`,
-      en: h`<p>Four things that look the same and aren't:</p>
+<p>Para passar um tab como argumento no bash: <code>./a.out $'a\tb'</code>.</p>`,
+      en: h`<p><code>grademe</code> compares byte by byte. A trailing space, a <code>'\0'</code> written by mistake or one <code>\n</code> too many can't be seen in the terminal, but they fail. Make them visible:</p>
+<pre>$ ./a.out "  a  b  " | cat -e
+a b $          ← space before the $: one space left at the end
+$ ./a.out "abc" | cat -e
+^@cba$         ← ^@ is a '\0' being written
+$ ./a.out "a	b" | cat -e
+a^Ib$          ← ^I is a tab</pre>
 <ul>
-<li><code>'a'</code>: a character, the number 97;</li>
-<li><code>"a"</code>: a string, two bytes in memory: <code>'a'</code> and <code>'\0'</code>;</li>
-<li><code>'0'</code>: the zero character, the number 48 (what shows on screen);</li>
-<li><code>'\0'</code>: the number 0, the end of a string (doesn't show on screen).</li>
+<li><code>cat -e</code>: <code>$</code> at the end of each line, <code>^I</code> tab, <code>^@</code> the 0 byte, <code>M-</code> bytes above 127.</li>
+<li><code>od -c</code> (or <code>hexdump -C</code>) shows every byte, one by one: handy when you can't tell what's coming out.</li>
+<li>To compare with the expected output without looking: <code>diff &lt;(./a.out "x y") &lt;(echo "y x")</code>. No output means they're the same.</li>
 </ul>
-<p>That's why <code>c == "a"</code> is wrong (it compares a character with an address) and <code>'7' - '0'</code> is 7.</p>
-<p><code>write(1, "a", 1)</code> works because it passes the address of the string's first byte; <code>write(1, 'a', 1)</code> doesn't compile.</p>`,
+<p>To pass a tab as an argument in bash: <code>./a.out $'a\tb'</code>.</p>`,
     },
   },
 
@@ -169,172 +215,204 @@ while (i &lt; 10)    /* 2. test */
 
   o_bits: {
     optional: true,
-    rate: [2, 'math'],
-    title: { pt: 'Binário e operadores de bits', en: 'Binary and bit operators' },
+    rate: [3, 'math'],
+    title: { pt: 'Os truques de bits que resolvem os exercícios', en: 'The bit tricks that solve the exercises' },
     body: {
-      pt: h`<p>Em binário cada posição vale o dobro da anterior: <code>1101</code> = 8 + 4 + 0 + 1 = 13.</p>
-<pre>a = 1100 (12)   b = 1010 (10)
-a &amp; b  = 1000   e: 1 onde os dois têm 1
-a | b  = 1110   ou: 1 onde algum tem 1
-a ^ b  = 0110   ou exclusivo: 1 onde são diferentes
-~a     = …0011  troca todos os bits
-a &lt;&lt; 1 = 11000  desloca para a esquerda (× 2)
-a &gt;&gt; 2 = 0011   desloca para a direita (÷ 4)</pre>
-<p>Um <code>unsigned char</code> tem 8 bits, numerados de 0 (o da direita) a 7. <code>(n &gt;&gt; 4) | (n &lt;&lt; 4)</code> troca as duas metades: é o <code>swap_bits</code>.</p>`,
-      en: h`<p>In binary each position is worth double the previous one: <code>1101</code> = 8 + 4 + 0 + 1 = 13.</p>
-<pre>a = 1100 (12)   b = 1010 (10)
-a &amp; b  = 1000   and: 1 where both have 1
-a | b  = 1110   or: 1 where either has 1
-a ^ b  = 0110   exclusive or: 1 where they differ
-~a     = …0011  flips every bit
-a &lt;&lt; 1 = 11000  shift left (× 2)
-a &gt;&gt; 2 = 0011   shift right (÷ 4)</pre>
-<p>An <code>unsigned char</code> has 8 bits, numbered from 0 (the rightmost) to 7. <code>(n &gt;&gt; 4) | (n &lt;&lt; 4)</code> swaps the two halves: that's <code>swap_bits</code>.</p>`,
+      pt: h`<p>Os exercícios de bits resolvem-se com meia dúzia de expressões. Sabe-as de cor:</p>
+<pre>(n &gt;&gt; i) &amp; 1          /* o bit i (0 é o da direita) */
+n | (1 &lt;&lt; i)          /* liga o bit i            */
+n &amp; ~(1 &lt;&lt; i)         /* desliga o bit i         */
+n &amp; (n - 1)           /* n sem o bit 1 mais à direita */
+(n &gt;&gt; 4) | (n &lt;&lt; 4)   /* troca as metades de um byte */</pre>
+<ul>
+<li><b><code>is_power_of_2</code></b>: uma potência de 2 tem um só bit a 1, e <code>n &amp; (n - 1)</code> apaga-o: <code>return (n != 0 &amp;&amp; (n &amp; (n - 1)) == 0);</code>. Não te esqueças do 0.</li>
+<li><b><code>print_bits</code></b>: do bit 7 até ao 0, para sair o mais significativo primeiro: <code>write(1, &amp;"01"[(octet &gt;&gt; i) &amp; 1], 1)</code>.</li>
+<li><b><code>reverse_bits</code></b>: constrói o resultado tirando bits pela direita de um e metendo-os pela direita do outro, <b>8 vezes</b> (não «até dar 0», senão perdes os zeros):
+<code>r = (r &lt;&lt; 1) | (octet &amp; 1); octet &gt;&gt;= 1;</code></li>
+<li><b><code>options</code></b>: a letra <code>c</code> é o bit <code>c - 'a'</code>; guarda num <code>unsigned int</code> e escreve os 32 bits de 31 até 0.</li>
+</ul>
+<p>Trabalha com <code>unsigned char</code>/<code>unsigned int</code>: com sinal, <code>&gt;&gt;</code> num número negativo pode encher com 1 à esquerda.</p>`,
+      en: h`<p>The bit exercises are solved with half a dozen expressions. Know them by heart:</p>
+<pre>(n &gt;&gt; i) &amp; 1          /* bit i (0 is the rightmost) */
+n | (1 &lt;&lt; i)          /* set bit i               */
+n &amp; ~(1 &lt;&lt; i)         /* clear bit i             */
+n &amp; (n - 1)           /* n without its rightmost 1 bit */
+(n &gt;&gt; 4) | (n &lt;&lt; 4)   /* swap the halves of a byte */</pre>
+<ul>
+<li><b><code>is_power_of_2</code></b>: a power of 2 has a single 1 bit, and <code>n &amp; (n - 1)</code> clears it: <code>return (n != 0 &amp;&amp; (n &amp; (n - 1)) == 0);</code>. Don't forget 0.</li>
+<li><b><code>print_bits</code></b>: from bit 7 down to 0, so the most significant comes out first: <code>write(1, &amp;"01"[(octet &gt;&gt; i) &amp; 1], 1)</code>.</li>
+<li><b><code>reverse_bits</code></b>: build the result taking bits off the right of one and pushing them onto the right of the other, <b>8 times</b> (not "until it's 0", or you lose the zeros):
+<code>r = (r &lt;&lt; 1) | (octet &amp; 1); octet &gt;&gt;= 1;</code></li>
+<li><b><code>options</code></b>: letter <code>c</code> is bit <code>c - 'a'</code>; keep it in an <code>unsigned int</code> and write the 32 bits from 31 down to 0.</li>
+</ul>
+<p>Work with <code>unsigned char</code>/<code>unsigned int</code>: when signed, <code>&gt;&gt;</code> on a negative number may fill with 1s on the left.</p>`,
     },
   },
 
   o_struct: {
     optional: true,
-    rate: [2, 'logic'],
-    title: { pt: 'struct, typedef e ->', en: 'struct, typedef and ->' },
+    rate: [3, 'logic'],
+    title: { pt: 'Listas: os três padrões do exame', en: "Lists: the exam's three patterns" },
     body: {
-      pt: h`<p>Uma <code>struct</code> junta várias variáveis numa só. O <code>typedef</code> dá-lhe um nome curto:</p>
-<pre>typedef struct s_list
+      pt: h`<p>Todos os exercícios de listas do exame são um destes três padrões.</p>
+<p><b>1. Percorrer</b> (<code>ft_list_size</code>, <code>ft_list_foreach</code>): um ponteiro que avança até <code>NULL</code>. Funciona com a lista vazia sem caso especial.</p>
+<pre>while (lst)
 {
-	void			*data;
-	struct s_list	*next;
-}	t_list;</pre>
-<p>Com uma variável usas <code>.</code>, com um ponteiro usas <code>-&gt;</code>:</p>
-<pre>t_list	node;
-t_list	*p = &amp;node;
-
-node.next = NULL;
-p-&gt;next = NULL;      /* o mesmo que (*p).next */</pre>
-<p>No exame, o <code>ft_list.h</code> já tem a <code>struct</code>; só fazes <code>#include "ft_list.h"</code>.</p>`,
-      en: h`<p>A <code>struct</code> joins several variables into one. <code>typedef</code> gives it a short name:</p>
-<pre>typedef struct s_list
+	f(lst-&gt;data);        /* o data, não o nó */
+	lst = lst-&gt;next;
+}</pre>
+<p><b>2. Apagar</b> (<code>ft_list_remove_if</code>): o primeiro nó pode ir embora, por isso recebes <code>t_list **</code>. Com um ponteiro para o «sítio onde está o ponteiro», o início e o meio tratam-se igual:</p>
+<pre>while (*cur)
 {
-	void			*data;
-	struct s_list	*next;
-}	t_list;</pre>
-<p>With a variable you use <code>.</code>, with a pointer you use <code>-&gt;</code>:</p>
-<pre>t_list	node;
-t_list	*p = &amp;node;
-
-node.next = NULL;
-p-&gt;next = NULL;      /* the same as (*p).next */</pre>
-<p>At the exam, <code>ft_list.h</code> already has the <code>struct</code>; you just write <code>#include "ft_list.h"</code>.</p>`,
+	if (cmp((*cur)-&gt;data, data_ref) == 0)
+	{
+		tmp = *cur;
+		*cur = tmp-&gt;next;    /* religa por cima do nó */
+		free(tmp);           /* e NÃO avança: o seguinte ainda não foi visto */
+	}
+	else
+		cur = &amp;(*cur)-&gt;next;
+}</pre>
+<p><b>3. Ordenar</b> (<code>sort_list</code>): não mexas nos <code>next</code>; troca os <code>data</code> de dois nós vizinhos fora de ordem e recomeça do início. Repara no <code>cmp</code>: devolve diferente de 0 quando o par <b>está</b> em ordem, por isso trocas quando dá 0. Devolve o início da lista.</p>`,
+      en: h`<p>Every list exercise at the exam is one of these three patterns.</p>
+<p><b>1. Walking</b> (<code>ft_list_size</code>, <code>ft_list_foreach</code>): a pointer that moves on until <code>NULL</code>. It works on an empty list with no special case.</p>
+<pre>while (lst)
+{
+	f(lst-&gt;data);        /* the data, not the node */
+	lst = lst-&gt;next;
+}</pre>
+<p><b>2. Removing</b> (<code>ft_list_remove_if</code>): the first node may go, so you get a <code>t_list **</code>. With a pointer to "the place where the pointer is", the start and the middle are handled the same:</p>
+<pre>while (*cur)
+{
+	if (cmp((*cur)-&gt;data, data_ref) == 0)
+	{
+		tmp = *cur;
+		*cur = tmp-&gt;next;    /* link over the node */
+		free(tmp);           /* and DON'T move on: the next one hasn't been checked */
+	}
+	else
+		cur = &amp;(*cur)-&gt;next;
+}</pre>
+<p><b>3. Sorting</b> (<code>sort_list</code>): don't touch the <code>next</code>s; swap the <code>data</code> of two neighbouring nodes out of order and start again from the beginning. Mind the <code>cmp</code>: it returns non-zero when the pair <b>is</b> in order, so you swap when it gives 0. Return the start of the list.</p>`,
     },
   },
 
   o_intmin: {
     optional: true,
-    rate: [2, 'math'],
-    title: { pt: 'Os limites do int', en: 'The limits of int' },
+    rate: [3, 'math'],
+    title: { pt: 'Onde o overflow aparece nos exercícios', en: 'Where overflow shows up in the exercises' },
     body: {
-      pt: h`<p>Um <code>int</code> vai de <code>-2147483648</code> a <code>2147483647</code>. Há mais um negativo do que positivos, por isso <code>-(-2147483648)</code> não cabe num <code>int</code>.</p>
-<p>Nos exercícios que escrevem números (<code>ft_itoa</code>, <code>put_nbr</code>), o caso que mais falha é precisamente esse. A solução mais simples: passar o número para <code>long</code> antes de mudar o sinal.</p>
-<pre>long	x;
-
-x = n;          /* cabe sempre */
-if (x &lt; 0)
-	x = -x;     /* agora também cabe */</pre>
-<p>Somar ou multiplicar para lá do limite «dá a volta» para números estranhos, sem aviso.</p>`,
-      en: h`<p>An <code>int</code> goes from <code>-2147483648</code> to <code>2147483647</code>. There's one more negative than positives, so <code>-(-2147483648)</code> doesn't fit in an <code>int</code>.</p>
-<p>In exercises that write numbers (<code>ft_itoa</code>, <code>put_nbr</code>), that's exactly the case that fails most. The simplest fix: move the number to a <code>long</code> before changing its sign.</p>
-<pre>long	x;
-
-x = n;          /* always fits */
-if (x &lt; 0)
-	x = -x;     /* now it fits too */</pre>
-<p>Adding or multiplying past the limit "wraps around" to strange numbers, with no warning.</p>`,
+      pt: h`<p>Um <code>int</code> guarda de <code>-2147483648</code> a <code>2147483647</code>. Passar o limite não dá erro: o valor «dá a volta» ou o comportamento fica indefinido. Os sítios onde isso acontece no exame:</p>
+<ul>
+<li><b><code>ft_itoa</code>, <code>put_nbr</code></b>: <code>-(-2147483648)</code> não cabe. Copia para <code>long</code> antes de mudar o sinal.</li>
+<li><b><code>lcm</code></b>: <code>a * b</code> pode passar o limite mesmo quando o resultado cabe. Divide primeiro: <code>a / pgcd(a, b) * b</code>.</li>
+<li><b>Valor absoluto</b> (<code>ft_range</code> com distâncias, <code>max</code>): <code>-n</code> com <code>n == INT_MIN</code> continua negativo.</li>
+<li><b>Contar dígitos</b> num ciclo com <code>n *= 10</code>: rebenta perto do limite; conta com <code>n /= 10</code>.</li>
+<li><b>Somas grandes</b> (<code>add_prime_sum</code> com números grandes): se a soma pode crescer, usa <code>long</code>.</li>
+</ul>
+<p>Regra prática: sempre que trocas o sinal ou multiplicas, pergunta-te «e se for o maior ou o menor <code>int</code>?». Se a resposta não for óbvia, usa <code>long</code> nesse cálculo.</p>`,
+      en: h`<p>An <code>int</code> holds <code>-2147483648</code> to <code>2147483647</code>. Going past the limit gives no error: the value wraps around or the behaviour becomes undefined. Where it happens at the exam:</p>
+<ul>
+<li><b><code>ft_itoa</code>, <code>put_nbr</code></b>: <code>-(-2147483648)</code> doesn't fit. Copy into a <code>long</code> before changing the sign.</li>
+<li><b><code>lcm</code></b>: <code>a * b</code> may overflow even when the result fits. Divide first: <code>a / gcd(a, b) * b</code>.</li>
+<li><b>Absolute value</b> (<code>ft_range</code> with distances, <code>max</code>): <code>-n</code> with <code>n == INT_MIN</code> stays negative.</li>
+<li><b>Counting digits</b> in a loop with <code>n *= 10</code>: it blows up near the limit; count with <code>n /= 10</code>.</li>
+<li><b>Big sums</b> (<code>add_prime_sum</code> with big numbers): if the sum can grow, use <code>long</code>.</li>
+</ul>
+<p>Rule of thumb: whenever you flip the sign or multiply, ask "what if it's the biggest or smallest <code>int</code>?". If the answer isn't obvious, use <code>long</code> for that calculation.</p>`,
     },
   },
   o_debug: {
     optional: true,
-    rate: [1, 'logic'],
-    title: { pt: 'Testar como no exame', en: 'Testing like at the exam' },
+    rate: [2, 'logic'],
+    title: { pt: 'Uma bateria de testes em 30 segundos', en: 'A test battery in 30 seconds' },
     body: {
-      pt: h`<p>No terminal (aqui no treino ou no exame) testas o programa com casos escolhidos por ti, antes do <code>grademe</code>:</p>
-<pre>$ gcc -Wall -Wextra -Werror first_word.c
-$ ./a.out "  hello world" | cat -e
-hello$
-$ ./a.out "" | cat -e          string vazia
-$
-$ ./a.out | cat -e             sem argumentos
-$
-$ ./a.out "a" "b" | cat -e      argumentos a mais</pre>
-<ul><li><code>| cat -e</code> mostra um <code>$</code> no fim de cada linha: vês se falta o <code>\n</code> ou se há espaços a mais.</li>
-<li>Aspas juntam um argumento com espaços: <code>"a b"</code> é um argumento, <code>a b</code> são dois.</li>
-<li>Os casos que mais falham: string vazia, só espaços, espaços no início e no fim, tabs, número de argumentos errado, números negativos e os limites do <code>int</code>.</li></ul>`,
-      en: h`<p>In the terminal (here in practice or at the exam) you test the program with cases you choose, before <code>grademe</code>:</p>
-<pre>$ gcc -Wall -Wextra -Werror first_word.c
-$ ./a.out "  hello world" | cat -e
-hello$
-$ ./a.out "" | cat -e          empty string
-$
-$ ./a.out | cat -e             no arguments
-$
-$ ./a.out "a" "b" | cat -e      too many arguments</pre>
-<ul><li><code>| cat -e</code> shows a <code>$</code> at the end of each line: you see whether the <code>\n</code> is missing or there are extra spaces.</li>
-<li>Quotes keep an argument with spaces together: <code>"a b"</code> is one argument, <code>a b</code> are two.</li>
-<li>The cases that fail most: empty string, only spaces, spaces at the start and end, tabs, the wrong number of arguments, negative numbers and the limits of <code>int</code>.</li></ul>`,
+      pt: h`<p>Testar à mão um caso de cada vez é lento e esqueces os difíceis. No terminal do exame tens bash: um ciclo corre todos os casos de uma vez.</p>
+<pre>$ for s in "" " " "a" "  hello   world  " $'a\tb' "x y z"
+> do ./a.out "$s" | cat -e; done</pre>
+<p>E os casos de número de argumentos, que não cabem no ciclo:</p>
+<pre>$ ./a.out | cat -e
+$ ./a.out "a" "b" | cat -e</pre>
+<ul>
+<li>Escreve a lista de casos <b>uma vez</b> no início do exame e reutiliza-a com a seta para cima em cada exercício de strings.</li>
+<li>Para números: <code>for n in 0 1 -1 42 2147483647 -2147483648; do ./a.out $n | cat -e; done</code>.</li>
+<li>Recompila e testa numa só linha: <code>cc -Wall -Wextra -Werror x.c &amp;&amp; ./a.out "teste" | cat -e</code>. O <code>&amp;&amp;</code> não corre o programa antigo se a compilação falhar.</li>
+<li>Antes de dizeres que está feito, lê a tua saída <b>contra o enunciado</b>, não contra o que achas que devia sair.</li>
+</ul>`,
+      en: h`<p>Testing by hand one case at a time is slow and you forget the hard ones. The exam's terminal has bash: a loop runs every case at once.</p>
+<pre>$ for s in "" " " "a" "  hello   world  " $'a\tb' "x y z"
+> do ./a.out "$s" | cat -e; done</pre>
+<p>And the argument-count cases, which don't fit in the loop:</p>
+<pre>$ ./a.out | cat -e
+$ ./a.out "a" "b" | cat -e</pre>
+<ul>
+<li>Write the list of cases <b>once</b> at the start of the exam and reuse it with the up arrow for every string exercise.</li>
+<li>For numbers: <code>for n in 0 1 -1 42 2147483647 -2147483648; do ./a.out $n | cat -e; done</code>.</li>
+<li>Recompile and test in one line: <code>cc -Wall -Wextra -Werror x.c &amp;&amp; ./a.out "test" | cat -e</code>. The <code>&amp;&amp;</code> doesn't run the old program if compiling fails.</li>
+<li>Before saying it's done, read your output <b>against the subject</b>, not against what you think it should print.</li>
+</ul>`,
     },
   },
 
   o_errors: {
     optional: true,
-    rate: [1, 'logic'],
-    title: { pt: 'Ler os erros do compilador', en: 'Reading compiler errors' },
+    rate: [2, 'logic'],
+    title: { pt: 'Os erros de compilação do exame e a correção', en: "The exam's compile errors and their fix" },
     body: {
-      pt: h`<p>Com <code>-Wall -Wextra -Werror</code>, qualquer aviso impede de compilar. A mensagem diz o ficheiro, a linha e a coluna: <code>main.c:7:5: error: …</code>. Os mais comuns:</p>
+      pt: h`<p>Com <code>-Wall -Wextra -Werror</code> cada aviso é um erro. Estes são os que aparecem sempre; lê só a primeira linha de cada um (ficheiro:linha:coluna) e corrige de cima para baixo, porque um erro costuma provocar os seguintes.</p>
 <ul>
-<li><code>unused variable 'i'</code> / <code>unused parameter 'argc'</code>: declaraste e não usaste. Apaga, ou escreve <code>(void)argc;</code>.</li>
-<li><code>implicit declaration of function 'write'</code>: falta o <code>#include &lt;unistd.h&gt;</code> (ou o protótipo).</li>
-<li><code>non-void function does not return a value</code>: há um caminho que chega ao fim sem <code>return</code>.</li>
-<li><code>expected ';'</code>: falta um <code>;</code>, normalmente na linha <b>anterior</b> à indicada.</li>
-<li><code>variable 'n' is uninitialized when used here</code>: usaste antes de dar um valor (por exemplo, esqueceste <code>n = 0;</code>).</li>
-<li><code>incompatible pointer to integer conversion</code>: misturaste <code>char</code> e <code>char *</code> (por exemplo, <code>"a"</code> onde querias <code>'a'</code>).</li>
-</ul>
-<p>Corrige sempre o <b>primeiro</b> erro e volta a compilar: os seguintes são muitas vezes consequência dele.</p>`,
-      en: h`<p>With <code>-Wall -Wextra -Werror</code>, any warning stops the build. The message gives the file, line and column: <code>main.c:7:5: error: …</code>. The most common ones:</p>
+<li><code>implicit declaration of function 'write'</code>: falta <code>#include &lt;unistd.h&gt;</code> (<code>malloc</code>/<code>free</code>: <code>&lt;stdlib.h&gt;</code>).</li>
+<li><code>unused parameter 'argc'</code>: usa-o, ou escreve <code>(void)argc;</code>.</li>
+<li><code>unused variable 'j'</code>: apaga-a.</li>
+<li><code>non-void function does not return a value</code> / <code>control reaches end</code>: há um caminho sem <code>return</code>, muitas vezes o caso de erro.</li>
+<li><code>comparison of integers of different signs</code>: <code>int</code> contra <code>size_t</code>/<code>unsigned</code>; usa o mesmo tipo dos dois lados.</li>
+<li><code>incompatible integer to pointer conversion</code>: <code>write(1, c, 1)</code> em vez de <code>write(1, &amp;c, 1)</code>.</li>
+<li><code>variable 'i' is uninitialized when used here</code>: falta <code>i = 0;</code>.</li>
+<li><code>using the result of an assignment as a condition</code>: <code>=</code> em vez de <code>==</code>.</li>
+<li><code>multiple definition of 'main'</code> / <code>duplicate symbol</code>: deixaste um <code>main</code> num exercício de função.</li>
+<li><code>expected ';'</code>: muitas vezes o erro está na linha <b>anterior</b> à indicada.</li>
+</ul>`,
+      en: h`<p>With <code>-Wall -Wextra -Werror</code> every warning is an error. These are the ones that always show up; read only the first line of each (file:line:column) and fix from top to bottom, because one error usually causes the next ones.</p>
 <ul>
-<li><code>unused variable 'i'</code> / <code>unused parameter 'argc'</code>: you declared it and didn't use it. Delete it, or write <code>(void)argc;</code>.</li>
-<li><code>implicit declaration of function 'write'</code>: the <code>#include &lt;unistd.h&gt;</code> (or the prototype) is missing.</li>
-<li><code>non-void function does not return a value</code>: some path reaches the end without a <code>return</code>.</li>
-<li><code>expected ';'</code>: a <code>;</code> is missing, usually on the line <b>before</b> the one shown.</li>
-<li><code>variable 'n' is uninitialized when used here</code>: you used it before giving it a value (for instance, you forgot <code>n = 0;</code>).</li>
-<li><code>incompatible pointer to integer conversion</code>: you mixed <code>char</code> and <code>char *</code> (for instance, <code>"a"</code> where you meant <code>'a'</code>).</li>
-</ul>
-<p>Always fix the <b>first</b> error and compile again: the next ones are often caused by it.</p>`,
+<li><code>implicit declaration of function 'write'</code>: <code>#include &lt;unistd.h&gt;</code> is missing (<code>malloc</code>/<code>free</code>: <code>&lt;stdlib.h&gt;</code>).</li>
+<li><code>unused parameter 'argc'</code>: use it, or write <code>(void)argc;</code>.</li>
+<li><code>unused variable 'j'</code>: delete it.</li>
+<li><code>non-void function does not return a value</code> / <code>control reaches end</code>: some path has no <code>return</code>, often the error case.</li>
+<li><code>comparison of integers of different signs</code>: <code>int</code> against <code>size_t</code>/<code>unsigned</code>; use the same type on both sides.</li>
+<li><code>incompatible integer to pointer conversion</code>: <code>write(1, c, 1)</code> instead of <code>write(1, &amp;c, 1)</code>.</li>
+<li><code>variable 'i' is uninitialized when used here</code>: <code>i = 0;</code> is missing.</li>
+<li><code>using the result of an assignment as a condition</code>: <code>=</code> instead of <code>==</code>.</li>
+<li><code>multiple definition of 'main'</code> / <code>duplicate symbol</code>: you left a <code>main</code> in a function exercise.</li>
+<li><code>expected ';'</code>: the mistake is often on the line <b>before</b> the one shown.</li>
+</ul>`,
     },
   },
 
   o_types: {
     optional: true,
-    rate: [2, 'math'],
-    title: { pt: 'Tipos e tamanhos', en: 'Types and sizes' },
+    rate: [3, 'math'],
+    title: { pt: 'Divisão, resto e conversões que enganam', en: 'Division, remainder and conversions that trick you' },
     body: {
-      pt: h`<p>No Linux de 64 bits do exame:</p>
-<pre>char            1 byte    -128 a 127
-unsigned char   1 byte    0 a 255
-int             4 bytes   -2147483648 a 2147483647
-unsigned int    4 bytes   0 a 4294967295
-long            8 bytes   cerca de ±9 × 10^18
-size_t          8 bytes   tamanhos (nunca negativo)
-ponteiro        8 bytes</pre>
-<p><code>sizeof(x)</code> dá o tamanho em bytes, por isso <code>malloc(sizeof(int) * n)</code>. O <code>ft_strcspn</code> e o <code>ft_strspn</code> devolvem <code>size_t</code>, que precisa de <code>#include &lt;stddef.h&gt;</code> (ou <code>&lt;stdlib.h&gt;</code>).</p>
-<p>Um <code>unsigned</code> nunca é negativo: <code>0 - 1</code> dá o maior valor possível. Por isso, num <code>while (i &gt;= 0)</code> com um <code>unsigned</code>, o ciclo nunca acaba.</p>`,
-      en: h`<p>On the exam's 64-bit Linux:</p>
-<pre>char            1 byte    -128 to 127
-unsigned char   1 byte    0 to 255
-int             4 bytes   -2147483648 to 2147483647
-unsigned int    4 bytes   0 to 4294967295
-long            8 bytes   about ±9 × 10^18
-size_t          8 bytes   sizes (never negative)
-pointer         8 bytes</pre>
-<p><code>sizeof(x)</code> gives the size in bytes, hence <code>malloc(sizeof(int) * n)</code>. <code>ft_strcspn</code> and <code>ft_strspn</code> return <code>size_t</code>, which needs <code>#include &lt;stddef.h&gt;</code> (or <code>&lt;stdlib.h&gt;</code>).</p>
-<p>An <code>unsigned</code> is never negative: <code>0 - 1</code> gives the largest possible value. That's why a <code>while (i &gt;= 0)</code> with an <code>unsigned</code> never ends.</p>`,
+      pt: h`<p>As contas em C não são as da matemática nas pontas. As que aparecem no exame:</p>
+<ul>
+<li><b>A divisão inteira corta para o zero</b>: <code>7 / 2 == 3</code> e <code>-7 / 2 == -3</code>.</li>
+<li><b>O resto tem o sinal do dividendo</b>: <code>-7 % 3 == -1</code>, não 2. Por isso um <code>put_nbr</code> que faz <code>'0' + n % 10</code> com <code>n</code> negativo escreve lixo: trata o sinal primeiro.</li>
+<li><b><code>char</code> pode ter sinal</b>: <code>char c = 'z' + 13;</code> dá 135, que num <code>char</code> com sinal fica negativo, e <code>c &gt; 'z'</code> é falso. No <code>rot_13</code> faz as contas com <code>int</code> ou com <code>% 26</code>.</li>
+<li><b><code>unsigned</code> nunca é negativo</b>: <code>size_t i; while (i &gt;= 0) i--;</code> é um ciclo infinito (depois do 0 vem um número enorme).</li>
+<li><b>Misturar <code>int</code> e <code>unsigned</code></b> converte o <code>int</code>: <code>-1 &lt; 1u</code> é falso.</li>
+<li><b>Deslocar até ao bit de sinal</b>: <code>1 &lt;&lt; 31</code> num <code>int</code> é indefinido; usa <code>1u &lt;&lt; 31</code>.</li>
+<li><b>Contas com caracteres são contas com números</b>: <code>c - 'a'</code> é a posição no alfabeto (0 a 25), <code>'a' + 'z' - c</code> é o espelho, <code>c - '0'</code> é o valor do algarismo.</li>
+</ul>`,
+      en: h`<p>Arithmetic in C isn't maths at the edges. The cases that show up at the exam:</p>
+<ul>
+<li><b>Integer division cuts towards zero</b>: <code>7 / 2 == 3</code> and <code>-7 / 2 == -3</code>.</li>
+<li><b>The remainder takes the dividend's sign</b>: <code>-7 % 3 == -1</code>, not 2. So a <code>put_nbr</code> doing <code>'0' + n % 10</code> with a negative <code>n</code> writes garbage: deal with the sign first.</li>
+<li><b><code>char</code> may be signed</b>: <code>char c = 'z' + 13;</code> gives 135, which in a signed <code>char</code> becomes negative, and <code>c &gt; 'z'</code> is false. In <code>rot_13</code> do the maths with <code>int</code> or with <code>% 26</code>.</li>
+<li><b><code>unsigned</code> is never negative</b>: <code>size_t i; while (i &gt;= 0) i--;</code> loops forever (after 0 comes a huge number).</li>
+<li><b>Mixing <code>int</code> and <code>unsigned</code></b> converts the <code>int</code>: <code>-1 &lt; 1u</code> is false.</li>
+<li><b>Shifting into the sign bit</b>: <code>1 &lt;&lt; 31</code> on an <code>int</code> is undefined; use <code>1u &lt;&lt; 31</code>.</li>
+<li><b>Maths with characters is maths with numbers</b>: <code>c - 'a'</code> is the position in the alphabet (0 to 25), <code>'a' + 'z' - c</code> is the mirror, <code>c - '0'</code> is the digit's value.</li>
+</ul>`,
     },
   },
 

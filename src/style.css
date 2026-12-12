@@ -901,3 +901,4 @@ body.trail-view .trail { display: block; }
 
 .lesson-text .kicker > span { display: inline-flex; align-items: center; gap: 6px; }
 .lesson-body pre, .lesson-body code, .trail-result pre, .stop .label code { font-variant-ligatures: none; }
+.lesson-body ul.traps li { margin: 8px 0; }

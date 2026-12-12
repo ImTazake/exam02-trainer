@@ -4,7 +4,7 @@
 import { chromium, devices } from 'playwright';
 import { spawn } from 'node:child_process';
 import { exercises } from '../src/exercises/index.js';
-import { LESSONS, LESSON_ORDER } from '../src/trail/lessons.js';
+import { LESSONS, LESSON_ORDER, REQUIRED } from '../src/trail/lessons.js';
 
 const PORT = 4179;
 const URL = `http://localhost:${PORT}/`;
@@ -347,7 +347,7 @@ await test('trilha: uma lição verifica o desafio e marca-o como feito', async 
   assert(await p.$eval('.stop.goal .rate', (e) => e.title.startsWith('Dificuldade')), 'falta a dificuldade nos exercícios');
   await p.click('.hero-buttons a.primary');
   await p.waitForSelector('.trail-editor .cm-content');
-  assert((await p.evaluate(() => location.hash)) === `#trilha/${LESSON_ORDER[0]}`, 'começar a trilha não abriu a primeira lição');
+  assert((await p.evaluate(() => location.hash)) === `#trilha/${REQUIRED[0]}`, 'começar a trilha não abriu a primeira lição');
   await compilerReady(p);
   // a wrong answer: says which test failed and what was expected
   const code = async (c) => {
