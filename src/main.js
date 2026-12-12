@@ -80,10 +80,8 @@ let theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark
 
 // escape sequences (\n, \t, \0, \\ …) stand out from the rest of the string: in C they are one
 // character, and missing a \n (or writing /n) is a common exam mistake
-const escapeStyle = (color, background) => Prec.highest(syntaxHighlighting(HighlightStyle.define([
-  background
-    ? { tag: tags.escape, color, fontWeight: '700', backgroundColor: background, borderRadius: '3px', boxShadow: `0 0 0 1px ${background}` }
-    : { tag: tags.escape, color, fontWeight: '700' },
+const escapeStyle = (color, extra = {}) => Prec.highest(syntaxHighlighting(HighlightStyle.define([
+  { tag: tags.escape, color, fontWeight: '700', ...extra },
 ])));
 
 const DARK_EDITOR = [oneDark, escapeStyle('#56b6c2'), Prec.highest(EditorView.theme({
@@ -135,7 +133,7 @@ function makeEditorTheme(c) {
     { tag: tags.variableName, color: c.fg },
     { tag: tags.propertyName, color: c.prop },
   ]);
-  return [syntaxHighlighting(style), escapeStyle(c.esc, c.escBg), Prec.highest(EditorView.theme({
+  return [syntaxHighlighting(style), escapeStyle(c.esc, c.escExtra), Prec.highest(EditorView.theme({
     '&': { backgroundColor: c.bg, color: c.fg },
     '.cm-gutters': { backgroundColor: c.bg, color: c.gutter, border: 'none', paddingLeft: '6px' },
     '.cm-activeLine': { backgroundColor: c.active },
@@ -165,11 +163,29 @@ const EDITOR_PALETTES = {
     dark: true, bg: '#0d1526', fg: '#c8d3f5', gutter: '#4b5a85', active: 'rgba(130, 170, 255, 0.06)', sel: 'rgba(130, 170, 255, 0.25)', caret: '#ffc777',
     kw: '#c099ff', type: '#ffc777', str: '#c3e88d', num: '#ff966c', com: '#7a88cf', fn: '#82aaff', meta: '#86e1fc', op: '#89ddff', prop: '#4fd6be', esc: '#86e1fc',
   },
-  // calm colours everywhere so that \n, \t, \0 … (on an amber chip) stand out at once
-  focus: {
-    dark: true, bg: '#11141a', fg: '#c9ced8', gutter: '#4a515e', active: 'rgba(255, 255, 255, 0.04)', sel: 'rgba(120, 150, 200, 0.25)', caret: '#ffb020',
-    kw: '#9fb4d8', type: '#9fb4d8', str: '#7f9a86', num: '#b9a9d9', com: '#5f6775', fn: '#d6dbe4', meta: '#8c96a8', op: '#8c93a0', prop: '#c9ced8',
-    esc: '#1a1200', escBg: '#ffb020',
+  // pure black and white with strong colours; escapes underlined
+  contrast: {
+    dark: true, bg: '#000000', fg: '#ffffff', gutter: '#8a8a8a', active: 'rgba(255, 255, 255, 0.08)', sel: 'rgba(255, 255, 0, 0.3)', caret: '#ffff00',
+    kw: '#00e5ff', type: '#00ff88', str: '#ffffff', num: '#ffd400', com: '#a0a0a0', fn: '#ffffff', meta: '#ff9bf0', op: '#ffffff', prop: '#7fdbff',
+    esc: '#ff3df2', escExtra: { textDecoration: 'underline 2px', textUnderlineOffset: '3px' },
+  },
+  // deep purple, pink and cyan; escapes glow yellow
+  neon: {
+    dark: true, bg: '#1a1033', fg: '#efe6ff', gutter: '#6b5a99', active: 'rgba(255, 79, 216, 0.07)', sel: 'rgba(255, 79, 216, 0.25)', caret: '#ff4fd8',
+    kw: '#ff4fd8', type: '#ff9e64', str: '#4ff0ff', num: '#ffa3f0', com: '#7d6aa8', fn: '#a8ff60', meta: '#ff4fd8', op: '#c6b8ef', prop: '#4ff0ff',
+    esc: '#fff95b', escExtra: { textShadow: '0 0 6px rgba(255, 249, 91, 0.8)' },
+  },
+  // warm dark forest; escapes in bright orange
+  forest: {
+    dark: true, bg: '#1b2119', fg: '#d9d4c0', gutter: '#5f6b56', active: 'rgba(217, 212, 192, 0.05)', sel: 'rgba(160, 200, 120, 0.22)', caret: '#e8a93b',
+    kw: '#e07a5f', type: '#e8c26a', str: '#9cc46f', num: '#d9a7c7', com: '#6f7d62', fn: '#7fb7be', meta: '#e07a5f', op: '#b5ae96', prop: '#a3c9a8',
+    esc: '#ff8a1f', escExtra: { textDecoration: 'underline dotted 2px', textUnderlineOffset: '3px' },
+  },
+  // cool light blue-white; escapes in red
+  ice: {
+    dark: false, bg: '#eef5fb', fg: '#1d2b3a', gutter: '#93a7ba', active: 'rgba(40, 110, 180, 0.07)', sel: 'rgba(40, 110, 180, 0.2)', caret: '#1565c0',
+    kw: '#1d4ed8', type: '#0e7490', str: '#4b6584', num: '#7c3aed', com: '#8aa0b5', fn: '#0f3d6e', meta: '#6d28d9', op: '#41566b', prop: '#0e7490',
+    esc: '#e11d48', escExtra: { textDecoration: 'underline 2px', textUnderlineOffset: '3px' },
   },
   paper: {
     dark: false, bg: '#f6f1e7', fg: '#3b3228', gutter: '#b3a893', active: 'rgba(120, 90, 40, 0.07)', sel: 'rgba(160, 110, 40, 0.2)', caret: '#a0522d',
@@ -183,9 +199,12 @@ const EDITOR_THEMES = {
   green: makeEditorTheme(EDITOR_PALETTES.green),
   night: makeEditorTheme(EDITOR_PALETTES.night),
   paper: makeEditorTheme(EDITOR_PALETTES.paper),
-  focus: makeEditorTheme(EDITOR_PALETTES.focus),
+  contrast: makeEditorTheme(EDITOR_PALETTES.contrast),
+  neon: makeEditorTheme(EDITOR_PALETTES.neon),
+  forest: makeEditorTheme(EDITOR_PALETTES.forest),
+  ice: makeEditorTheme(EDITOR_PALETTES.ice),
 };
-const EDITOR_CHOICES = ['site', 'dark', 'light', 'exam', 'green', 'night', 'paper', 'focus'];
+const EDITOR_CHOICES = ['site', 'dark', 'light', 'exam', 'green', 'night', 'paper', 'contrast', 'neon', 'forest', 'ice'];
 // 'site' follows the light/dark theme of the site
 const editorThemeKey = (th) => (EDITOR_THEMES[settings.editor] ? settings.editor : th === 'light' ? 'light' : 'dark');
 const editorTheme = (th) => EDITOR_THEMES[editorThemeKey(th)];
@@ -1663,7 +1682,7 @@ function renderSettings() {
         ${EDITOR_CHOICES.map((k) => {
           const c = EDITOR_PALETTES[k === 'site' ? (theme === 'light' ? 'light' : 'dark') : k];
           return `<button type="button" class="set-term ${settings.editor === k ? 'on' : ''}" role="radio" aria-checked="${settings.editor === k}" data-editor="${k}">
-            <span class="set-term-prev" style="background:${c.bg};color:${c.fg}"><span style="color:${c.type}">int</span> <span style="color:${c.fn}">main</span>(<span style="color:${c.type}">void</span>)<br><span style="color:${c.kw}">return</span> <span style="color:${c.str}">"a<b style="color:${c.esc}${c.escBg ? `;background:${c.escBg};border-radius:3px` : ''}">\\n</b>"</span>;</span>
+            <span class="set-term-prev" style="background:${c.bg};color:${c.fg}"><span style="color:${c.type}">int</span> <span style="color:${c.fn}">main</span>(<span style="color:${c.type}">void</span>)<br><span style="color:${c.kw}">return</span> <span style="color:${c.str}">"a<b style="color:${c.esc}${c.escExtra?.textDecoration ? `;text-decoration:${c.escExtra.textDecoration};text-underline-offset:2px` : ''}${c.escExtra?.textShadow ? `;text-shadow:${c.escExtra.textShadow}` : ''}">\\n</b>"</span>;</span>
             <span class="set-term-name">${t(`set.ed.${k}`)}</span>
           </button>`;
         }).join('')}
