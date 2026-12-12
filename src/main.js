@@ -22,7 +22,7 @@ import { reindent, lineIndent } from './reindent.js';
 import { traceText, traceHtml, traceCommand } from './trace.js';
 import { icon } from './icons.js';
 import { onCompilerProgress, warmUp } from './toolchain.js';
-import { initTrail, renderTrail, trailTheme, rateHtml, exerciseRate, trailProgress } from './trail.js';
+import { initTrail, renderTrail, trailTheme, rateHtml, exerciseRate, trailProgress, trailBarHtml, trailExamFor, trailExamPassed } from './trail.js';
 import { t, lang, setLang, onLangChange, LANGS } from './i18n.js';
 import { Exam, EXAM_MS, PENALTY_MIN, POINTS, formatClock, formatDuration, examHistory } from './exam.js';
 
@@ -369,7 +369,7 @@ const shell = new Shell(term, {
     const ex = currentExercise();
     return { files: workspaceFor(ex), exercise: ex };
   },
-  strict: () => app === 'exam',
+  strict: () => app === 'exam' || trailExamNow(),
   canGrade: () => {
     if (app === 'train') return null;
     checkClock();
@@ -561,12 +561,14 @@ function trainingGraded(ex, ok) {
   recordReview(ex.id);
   const first = !store.get(`done:${ex.id}`);
   store.set(`done:${ex.id}`, true);
-  if (trailEx === ex.id) {
+  const inExam = !!trailExamFor(ex.id);
+  if (inExam) shell.println(`${ANSI.green}${t(trailExamPassed(ex.id) ? 'term.trailExamAll' : 'term.trailExamOk')}${ANSI.reset}`);
+  else if (trailEx === ex.id) {
     store.set(`trailex:${ex.id}`, Date.now());
     shell.println(`${ANSI.green}${t('term.trailDone')}${ANSI.reset}`);
   }
   renderSelect();
-  if (first && SOLUTIONS[ex.id]) shell.println(`${ANSI.cyan}${t('term.solution')}${ANSI.reset}`);
+  if (first && SOLUTIONS[ex.id] && !inExam) shell.println(`${ANSI.cyan}${t('term.solution')}${ANSI.reset}`);
   const next = trailEx === ex.id ? null : nextSuggestion(ex);
   if (next) shell.println(t('term.next', next.id));
   renderSide();
@@ -810,8 +812,11 @@ $('#side').addEventListener('click', (e) => {
   renderSide();
 });
 
+// the exercise on screen is part of a running trail mini-exam: no test details, hints or solution
+const trailExamNow = () => app === 'train' && !!trailExamFor(trainEx.id);
+
 function solutionHtml(ex) {
-  if (!SOLUTIONS[ex.id] || !store.get(`done:${ex.id}`)) return '';
+  if (!SOLUTIONS[ex.id] || !store.get(`done:${ex.id}`) || trailExamNow()) return '';
   return `<details class="fold solution"><summary>${icon('code', 15)} ${t('solution.title')}</summary>
     <div class="fold-body"><p class="meta">${t('solution.note')}</p><pre>${escapeHtml(SOLUTIONS[ex.id])}</pre></div></details>`;
 }
@@ -835,8 +840,10 @@ function timerTags(ex) {
 
 function renderTrainingSide(side) {
   const ex = trainEx;
+  const bar = trailEx === ex.id || trailExamNow() ? trailBarHtml(ex.id) : '';
+  document.body.classList.toggle('trail-exam-on', trailExamNow());
   if (sideMode === 'subject') {
-    side.innerHTML = `${exHead(ex, { showDone: true, timer: true })}${subjectHtml(ex)}${solutionHtml(ex)}`;
+    side.innerHTML = `${bar}${exHead(ex, { showDone: true, timer: true })}${subjectHtml(ex)}${solutionHtml(ex)}`;
     renderTimer();
     return;
   }
@@ -854,7 +861,7 @@ function renderTrainingSide(side) {
   const nextEx = nextSuggestion();
   const isLast = step === total - 1;
   side.innerHTML = `
-    ${exHead(ex, { showDone: true })}
+    ${bar}${exHead(ex, { showDone: true })}
     <div class="steps-nav">${Array.from({ length: total }, (_, i) => `<span class="dot ${i <= step ? 'on' : ''} ${i === steps.length ? 'quiz-dot' : ''}"></span>`).join('')}</div>
     ${onQuiz ? quizHtml(ex, quiz) : `<div class="step">
       <div class="kicker">${t('step.kicker', step + 1, steps.length)}</div>
@@ -1111,7 +1118,9 @@ document.querySelectorAll('.sw').forEach((b) => {
 // #exame       → modo exame
 // #trilha      → trilha de conceitos   #trilha/<lição> → uma lição
 let view = null; // 'home' | 'work' | 'trail'
-let trailEx = null; // the exercise opened from the trail, if any
+// the exercise opened from the trail, if any (kept for this tab across reloads)
+let trailEx = sessionStorage.getItem('trailEx');
+const setTrailEx = (id) => { trailEx = id; if (id) sessionStorage.setItem('trailEx', id); else sessionStorage.removeItem('trailEx'); };
 
 /** Keep the address bar in step with the training exercise and tab, without adding history entries. */
 function syncHash() {
@@ -1127,13 +1136,14 @@ function route() {
   if (shell.busy) return;
   const [where, id] = location.hash.replace(/^#\/?/, '').split('/');
   const prevEx = trainEx;
-  // an exercise opened from the trail: passing it there marks it done in the trail
+  // an exercise opened from the trail: only the subject, as at the exam; passing it there
+  // marks it done in the trail (or counts for the unit's mini-exam)
   if (where === 'trilha-ex' && byId[id]) {
-    trailEx = id;
-    history.replaceState(null, '', `#aprender/${id}`);
+    setTrailEx(id);
+    history.replaceState(null, '', `#treino/${id}`);
     return route();
   }
-  if ((where === 'treino' || where === 'aprender') && id !== trailEx) trailEx = null;
+  if ((where === 'treino' || where === 'aprender') && id !== trailEx) setTrailEx(null);
   if (where === 'treino' || where === 'aprender') {
     if (id && byId[id] && byId[id] !== trainEx) { trainEx = byId[id]; store.set('current', id); step = 0; }
     setSideMode(where === 'aprender' ? 'learn' : 'subject');
@@ -1436,7 +1446,7 @@ function historyHtml() {
 }
 
 // ---------- export / import ----------
-const OUR_KEY = /^(app|current|vim|lang|theme|settings|subjectLang|exam|examHistory|traces|activity|pane:side|pane:term)$|^(code|examcode|done|fails|best|rev|passes|trail|trailex|tcode):/;
+const OUR_KEY = /^(app|current|vim|lang|theme|settings|subjectLang|exam|examHistory|traces|activity|pane:side|pane:term|trun)$|^(code|examcode|done|fails|best|rev|passes|trail|trailex|tcode|tfail|texam|tunit):/;
 
 function exportProgress() {
   const data = {};

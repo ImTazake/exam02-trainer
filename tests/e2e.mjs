@@ -342,8 +342,9 @@ await test('computador: as barras mudam o tamanho das partes e ficam guardadas',
 await test('trilha: uma lição verifica o desafio e marca-o como feito', async (newPage) => {
   const p = await newPage({ viewport: { width: 1400, height: 900 } });
   await open(p, '#trilha');
-  const n = await p.$$eval('.stop.lesson, .stop.test', (els) => els.length);
+  const n = await p.$$eval('.stop.lesson, .stop.test:not(.exam)', (els) => els.length);
   assert(n === LESSON_ORDER.length, `a trilha mostra ${n} lições`);
+  assert((await p.$$('.stop.exam')).length === 8, 'falta um mini-exame por unidade');
   assert(await p.$eval('.stop.goal .rate', (e) => e.title.startsWith('Dificuldade')), 'falta a dificuldade nos exercícios');
   await p.click('.hero-buttons a.primary');
   await p.waitForSelector('.trail-editor .cm-content');
@@ -387,7 +388,7 @@ await test('trilha: vai por ordem e os exercícios só contam feitos a partir da
   assert(await p.$eval(goal, (e) => e.classList.contains('next') && !e.classList.contains('done')), 'o first_word do treino conta na trilha');
   await p.click(`${goal} a`);
   await p.waitForSelector('.cm-content');
-  assert((await p.evaluate(() => location.hash)) === '#aprender/first_word', 'o exercício não abriu no treino');
+  assert((await p.evaluate(() => location.hash)) === '#treino/first_word', 'o exercício não abriu no treino');
   await compilerReady(p);
   await setCode(p, FIRST_WORD);
   const out = await grade(p);

@@ -891,3 +891,47 @@ body.trail-view .trail { display: block; }
 
 .lesson-text .kicker > span { display: inline-flex; align-items: center; gap: 6px; }
 .lesson-body pre, .lesson-body code, .trail-result pre, .stop .label code { font-variant-ligatures: none; }
+
+/* ---------- trail: mini-exam, folded units, hints, trail bar, unit done ---------- */
+.lg-node.exam { width: 15px; height: 15px; border-radius: 5px; background: var(--accent); }
+.stop.test.exam .node { border-radius: 26px; border-color: var(--uc); color: var(--uc); background: color-mix(in srgb, var(--uc) 14%, var(--bg));
+  box-shadow: 0 7px 0 color-mix(in srgb, var(--uc) 55%, #000); }
+.stop.test.exam.done .node, .stop.test.exam.next .node { background: var(--uc); color: #fff; }
+.stop.test.exam.next .node::after { border-radius: 30px; }
+.stop .exam-sub { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.unit.complete .unit-head { cursor: pointer; }
+.unit.complete .unit-head:hover { filter: brightness(1.06); }
+.unit.folded .wind { display: none; }
+.unit.complete .ring { --p: 100; }
+.fold.help summary { color: var(--warn); }
+.fold.help .help-left { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+.trail-exam, .trail-done { max-width: 620px; margin: 40px auto 60px; padding: 0 20px; text-align: center; display: grid; gap: 14px; justify-items: center; }
+.trail-exam h1, .trail-done h1 { margin: 0; font-size: 26px; }
+.trail-exam p, .trail-done p { margin: 0; color: var(--muted); }
+.exam-big, .done-big { width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; background: color-mix(in srgb, var(--uc) 16%, var(--surface)); border: 2px solid var(--uc); color: var(--uc); }
+.exam-big.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+.done-big { width: 88px; height: 88px; border-radius: 50%; background: var(--gold); border-color: var(--gold); color: #2a1a00; box-shadow: 0 6px 0 color-mix(in srgb, var(--gold) 55%, #000); }
+.exam-clock { font: 700 40px var(--mono); color: var(--text) !important; letter-spacing: 0.02em; }
+.exam-list, .exam-rules { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 8px; text-align: left; }
+.exam-list li { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.exam-list li code { font-weight: 700; }
+.exam-list li small { color: var(--muted); }
+.exam-list li .btn, .exam-list li .badge { margin-left: auto; }
+.exam-list li .mark { color: var(--muted); display: grid; }
+.exam-list li.ok .mark { color: var(--ok); }
+.exam-rules li { padding: 9px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; }
+.exam-over { color: var(--ko) !important; font-weight: 600; }
+.exam-note { font-size: 13px; }
+.trail-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 10px 8px 12px; border-radius: 10px; font-size: 13px;
+  background: color-mix(in srgb, var(--uc) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--uc) 45%, transparent); color: var(--text); }
+.trail-bar > svg { color: var(--uc); flex: none; }
+.trail-bar .btn { margin-left: auto; white-space: nowrap; }
+.trail-exam-on .tab[data-mode="learn"] { display: none; }
+.done-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.done-stats div { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); display: grid; gap: 2px; justify-items: center; }
+.done-stats b { font-size: 24px; display: grid; color: var(--text); }
+.done-stats span { font-size: 12px; color: var(--muted); }
+.trail-done h3 { margin: 10px 0 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.done-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.done-chips .chip { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 12.5px; }
+.trail-done .unit-num { color: var(--uc); opacity: 1; }
