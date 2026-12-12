@@ -11,6 +11,7 @@ import { toLP64 } from './lp64.js';
 import { byId } from './exercises/index.js';
 import { LESSONS, TRAIL, LESSON_ORDER, REQUIRED } from './trail/lessons.js';
 import { RATINGS } from './trail/ratings.js';
+import { examHistory } from './exam.js';
 
 const store = {
   get: (k, d = null) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -19,6 +20,26 @@ const store = {
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const L = (o) => (o ? o[lang] ?? o.pt : '');
 const isDone = (id) => !!store.get(`trail:${id}`);
+// an exam exercise passed in practice or in a mock exam
+const exDone = (ex) => !!store.get(`done:${ex}`) || examHistory().some((x) => x.log?.some((e) => e.passed && e.id === ex));
+// The exercises each required lesson leads to: the group of exercises right after the
+// lessons since the previous group. Passing one of them outside the trail shows the
+// lessons are known, so they count as done without their challenge.
+const LEADS = {};
+for (const u of TRAIL) {
+  let run = [];
+  u.steps.forEach((s, j) => {
+    if (!s.startsWith('#')) { if (!LESSONS[s].optional) run.push(s); return; }
+    if (u.steps[j - 1]?.startsWith('#')) return;
+    const group = [];
+    for (let k = j; k < u.steps.length && u.steps[k].startsWith('#'); k++) group.push(u.steps[k].slice(1));
+    for (const id of run) LEADS[id] = group;
+    run = [];
+  });
+}
+// the exercise passed outside the trail that covers a lesson, if any
+const coveredBy = (id) => (isDone(id) ? null : LEADS[id]?.find(exDone) ?? null);
+const isKnown = (id) => isDone(id) || !!coveredBy(id);
 
 let opts = { extensions: [], theme: () => [] }; // from main.js
 const themeComp = new Compartment();
@@ -29,8 +50,8 @@ let checking = false;
 export function initTrail(o) { opts = o; }
 /** Called by the settings when the editor theme changes. */
 export function trailTheme() { editor?.dispatch({ effects: themeComp.reconfigure(opts.theme()) }); }
-export const trailProgress = () => ({ done: REQUIRED.filter(isDone).length, total: REQUIRED.length });
-export const nextLesson = () => REQUIRED.find((id) => !isDone(id)) ?? REQUIRED[0];
+export const trailProgress = () => ({ done: REQUIRED.filter(isKnown).length, total: REQUIRED.length });
+export const nextLesson = () => REQUIRED.find((id) => !isKnown(id)) ?? REQUIRED[0];
 // an optional lesson with no challenge is only read
 const readOnly = (l) => l.optional && !l.tests;
 const unitOf = (id) => TRAIL.findIndex((u) => u.steps.includes(id));
@@ -72,20 +93,21 @@ function stopHtml(step, i, next) {
   const pos = `style="--x:${x}"`;
   if (step.startsWith('#')) {
     const ex = step.slice(1);
-    const passed = !!store.get(`done:${ex}`);
+    const passed = exDone(ex);
     return `<li class="stop goal ${passed ? 'done' : ''} ${side}" ${pos}><a href="#aprender/${ex}">
       <span class="node"><span>${icon(passed ? 'check' : 'flag', 18)}</span></span>
       <span class="label"><small>${t('trail.exercise')} · ${t('level', byId[ex].level)}</small><b><code>${ex}</code></b><span class="rates">${rateHtml(RATINGS[ex])}</span></span></a></li>`;
   }
   const lesson = LESSONS[step];
-  const ok = isDone(step);
+  const ok = isKnown(step);
+  const by = coveredBy(step);
   const kind = lesson.checkpoint ? 'test' : lesson.optional ? 'extra' : 'lesson';
   const glyph = ok ? icon('check', kind === 'test' ? 30 : 24)
     : kind === 'test' ? icon('trophy', 30) : kind === 'extra' ? icon(lesson.tests ? 'code' : 'book', 18) : icon(lesson.kind === 'program' ? 'terminal' : 'code', 22);
   const kicker = kind === 'test' ? `<small>${lesson.final ? t('trail.final') : t('trail.test')}</small>`
     : kind === 'extra' ? `<small>${t('trail.optional')}</small>` : '';
-  return `<li class="stop ${kind} ${ok ? 'done' : ''} ${step === next ? 'next' : ''} ${side}" ${pos}><a href="#trilha/${step}">
-    ${step === next ? `<span class="start">${t(isDone(REQUIRED[0]) ? 'trail.here' : 'trail.go')}</span>` : ''}
+  return `<li class="stop ${kind} ${ok ? 'done' : ''} ${by ? 'known' : ''} ${step === next ? 'next' : ''} ${side}" ${pos}><a href="#trilha/${step}"${by ? ` title="${esc(t('trail.known', by))}"` : ''}>
+    ${step === next ? `<span class="start">${t(trailProgress().done ? 'trail.here' : 'trail.go')}</span>` : ''}
     <span class="node"><span>${glyph}</span></span>
     <span class="label">${kicker}<b>${L(lesson.title)}</b><span class="rates">${rateHtml(lesson.rate)}</span></span></a></li>`;
 }
@@ -97,7 +119,7 @@ function pathSvg(steps) {
     const [[x0, y0], [x1, y1]] = [pts[k], pts[k + 1]];
     return `M${x0} ${y0} C${x0} ${y0 + ROW / 2} ${x1} ${y1 - ROW / 2} ${x1} ${y1}`;
   };
-  const done = (s) => (s.startsWith('#') ? store.get(`done:${s.slice(1)}`) : isDone(s));
+  const done = (s) => (s.startsWith('#') ? exDone(s.slice(1)) : isKnown(s));
   const d = (filter) => pts.slice(0, -1).map((_, k) => (filter(k) ? seg(k) : '')).join(' ');
   return `<svg class="wire" viewBox="-1 0 2 ${steps.length * ROW}" preserveAspectRatio="none" aria-hidden="true" style="height:${steps.length * ROW}px">
     <path class="all" d="${d(() => true)}"/><path class="lit" d="${d((k) => done(steps[k]) && done(steps[k + 1]))}"/></svg>`;
@@ -111,7 +133,7 @@ function overviewHtml() {
   const exs = TRAIL.flatMap((u) => u.steps.filter((s) => s.startsWith('#')));
   const units = TRAIL.map((u, n) => {
     const ids = u.steps.filter((s) => !s.startsWith('#') && !LESSONS[s].optional);
-    const d = ids.filter(isDone).length;
+    const d = ids.filter(isKnown).length;
     const pct = Math.round((100 * d) / ids.length);
     return `<section class="unit" style="--uc:var(--u${n % 8})" id="unit-${u.id}">
       <header class="unit-head">
@@ -128,8 +150,8 @@ function overviewHtml() {
       <p class="lead">${t('trail.lead')}</p>
       <div class="trail-stats">
         <div><b>${done}<small>/${total}</small></b><span>${t('trail.statLessons')}</span></div>
-        <div><b>${tests.filter(isDone).length}<small>/${tests.length}</small></b><span>${t('trail.statTests')}</span></div>
-        <div><b>${exs.filter((s) => store.get(`done:${s.slice(1)}`)).length}<small>/${exs.length}</small></b><span>${t('trail.statExercises')}</span></div>
+        <div><b>${tests.filter(isKnown).length}<small>/${tests.length}</small></b><span>${t('trail.statTests')}</span></div>
+        <div><b>${exs.filter((s) => exDone(s.slice(1))).length}<small>/${exs.length}</small></b><span>${t('trail.statExercises')}</span></div>
         <div><b>${extras.filter(isDone).length}<small>/${extras.length}</small></b><span>${t('trail.statExtras')}</span></div>
       </div>
       <div class="trail-progress"><div class="bar"><i style="width:${(100 * done) / total}%"></i></div></div>
@@ -159,20 +181,23 @@ function lessonHtml(id) {
   // the exercises this lesson leads to: the milestones right after it
   const goals = [];
   for (let j = unit.steps.indexOf(id) + 1; j < unit.steps.length && unit.steps[j].startsWith('#'); j++) goals.push(unit.steps[j].slice(1));
-  const uses = lesson.uses ? `<div class="uses"><b>${t('trail.uses')}</b>${lesson.uses.map((u) => `<a class="chip ${isDone(u) ? 'done' : ''}" href="#trilha/${u}">${L(LESSONS[u].title)}</a>`).join('')}</div>` : '';
+  const uses = lesson.uses ? `<div class="uses"><b>${t('trail.uses')}</b>${lesson.uses.map((u) => `<a class="chip ${isKnown(u) ? 'done' : ''}" href="#trilha/${u}">${L(LESSONS[u].title)}</a>`).join('')}</div>` : '';
   const goalsHtml = goals.length ? `<div class="goals">${icon('flag', 14)}<span>${t('trail.unlocks')} ${goals.map((g) => `<a href="#aprender/${g}"><code>${g}</code></a>`).join(', ')}</span></div>` : '';
   const what = lesson.checkpoint ? `${icon('trophy', 13)}${t(lesson.final ? 'trail.final' : 'trail.test')}`
     : lesson.optional ? `${icon(lesson.tests ? 'code' : 'book', 13)}${t('trail.optional')}` : t('trail.lesson');
-  const badge = isDone(id) ? `<span class="badge ok">${icon('check', 12)} ${t(readOnly(lesson) ? 'trail.read' : 'tag.passed')}</span>` : '';
+  const by = coveredBy(id);
+  const badge = isDone(id) ? `<span class="badge ok">${icon('check', 12)} ${t(readOnly(lesson) ? 'trail.read' : 'tag.passed')}</span>`
+    : by ? `<span class="badge ok" title="${esc(t('trail.known', by))}">${icon('check', 12)} ${t('trail.knownShort')}</span>` : '';
   const nav = `<div class="lesson-nav">
     ${prev ? `<a class="btn" href="#trilha/${prev}">${icon('back', 14)}${t('trail.prev')}</a>` : '<span></span>'}
     ${readOnly(lesson) ? `<button class="btn ${isDone(id) ? 'on' : 'primary'}" id="trail-read">${icon('check', 14)}${t(isDone(id) ? 'trail.read' : 'trail.markRead')}</button>` : ''}
-    ${next ? `<a class="btn ${isDone(id) && !readOnly(lesson) ? 'primary' : ''}" id="trail-next" href="#trilha/${next}">${t('trail.next')}${icon('arrow', 14)}</a>` : `<a class="btn" href="#trilha">${t('trail.back')}</a>`}
+    ${next ? `<a class="btn ${isKnown(id) && !readOnly(lesson) ? 'primary' : ''}" id="trail-next" href="#trilha/${next}">${t('trail.next')}${icon('arrow', 14)}</a>` : `<a class="btn" href="#trilha">${t('trail.back')}</a>`}
   </div>`;
   const text = `<article class="lesson-text">
         <span class="kicker"><a href="#trilha" class="unit-tag">${t('trail.unit', n + 1)} · ${L(unit.title)}</a><span>${what}</span>${badge}</span>
         <h1>${L(lesson.title)}</h1>
         <div class="rates">${rateHtml(lesson.rate)}</div>
+        ${by ? `<p class="known-note">${icon('check', 14)}<span>${esc(t('trail.known', by))}</span></p>` : ''}
         <div class="lesson-body">${L(lesson.body)}</div>
         ${uses}
         ${readOnly(lesson) ? '' : `<div class="task"><h3>${icon('target', 15)}${t('trail.task')}</h3><p>${L(lesson.task)}</p></div>`}
@@ -278,7 +303,8 @@ async function check(root) {
     if (all) {
       store.set(`trail:${id}`, Date.now());
       root.querySelector('#trail-next')?.classList.add('primary');
-      root.querySelector('.kicker .badge') || root.querySelector('.kicker').insertAdjacentHTML('beforeend', `<span class="badge ok">${icon('check', 12)} ${t('tag.passed')}</span>`);
+      root.querySelector('.kicker .badge')?.remove();
+      root.querySelector('.kicker').insertAdjacentHTML('beforeend', `<span class="badge ok">${icon('check', 12)} ${t('tag.passed')}</span>`);
     }
     const verdict = all
       ? `<div class="verdict ok">${icon('check', 15)}${t(lesson.checkpoint ? 'trail.testOk' : 'trail.ok')}</div>`
