@@ -250,4 +250,115 @@ if (x &lt; 0)
 <p>Adding or multiplying past the limit "wraps around" to strange numbers, with no warning.</p>`,
     },
   },
+  o_debug: {
+    optional: true,
+    rate: [1, 'logic'],
+    title: { pt: 'Testar como no exame', en: 'Testing like at the exam' },
+    body: {
+      pt: h`<p>No terminal (aqui no treino ou no exame) testas o programa com casos escolhidos por ti, antes do <code>grademe</code>:</p>
+<pre>$ gcc -Wall -Wextra -Werror first_word.c
+$ ./a.out "  hello world" | cat -e
+hello$
+$ ./a.out "" | cat -e          string vazia
+$
+$ ./a.out | cat -e             sem argumentos
+$
+$ ./a.out "a" "b" | cat -e      argumentos a mais</pre>
+<ul><li><code>| cat -e</code> mostra um <code>$</code> no fim de cada linha: vês se falta o <code>\n</code> ou se há espaços a mais.</li>
+<li>Aspas juntam um argumento com espaços: <code>"a b"</code> é um argumento, <code>a b</code> são dois.</li>
+<li>Os casos que mais falham: string vazia, só espaços, espaços no início e no fim, tabs, número de argumentos errado, números negativos e os limites do <code>int</code>.</li></ul>`,
+      en: h`<p>In the terminal (here in practice or at the exam) you test the program with cases you choose, before <code>grademe</code>:</p>
+<pre>$ gcc -Wall -Wextra -Werror first_word.c
+$ ./a.out "  hello world" | cat -e
+hello$
+$ ./a.out "" | cat -e          empty string
+$
+$ ./a.out | cat -e             no arguments
+$
+$ ./a.out "a" "b" | cat -e      too many arguments</pre>
+<ul><li><code>| cat -e</code> shows a <code>$</code> at the end of each line: you see whether the <code>\n</code> is missing or there are extra spaces.</li>
+<li>Quotes keep an argument with spaces together: <code>"a b"</code> is one argument, <code>a b</code> are two.</li>
+<li>The cases that fail most: empty string, only spaces, spaces at the start and end, tabs, the wrong number of arguments, negative numbers and the limits of <code>int</code>.</li></ul>`,
+    },
+  },
+
+  o_errors: {
+    optional: true,
+    rate: [1, 'logic'],
+    title: { pt: 'Ler os erros do compilador', en: 'Reading compiler errors' },
+    body: {
+      pt: h`<p>Com <code>-Wall -Wextra -Werror</code>, qualquer aviso impede de compilar. A mensagem diz o ficheiro, a linha e a coluna: <code>main.c:7:5: error: …</code>. Os mais comuns:</p>
+<ul>
+<li><code>unused variable 'i'</code> / <code>unused parameter 'argc'</code>: declaraste e não usaste. Apaga, ou escreve <code>(void)argc;</code>.</li>
+<li><code>implicit declaration of function 'write'</code>: falta o <code>#include &lt;unistd.h&gt;</code> (ou o protótipo).</li>
+<li><code>non-void function does not return a value</code>: há um caminho que chega ao fim sem <code>return</code>.</li>
+<li><code>expected ';'</code>: falta um <code>;</code>, normalmente na linha <b>anterior</b> à indicada.</li>
+<li><code>variable 'n' is uninitialized when used here</code>: usaste antes de dar um valor (por exemplo, esqueceste <code>n = 0;</code>).</li>
+<li><code>incompatible pointer to integer conversion</code>: misturaste <code>char</code> e <code>char *</code> (por exemplo, <code>"a"</code> onde querias <code>'a'</code>).</li>
+</ul>
+<p>Corrige sempre o <b>primeiro</b> erro e volta a compilar: os seguintes são muitas vezes consequência dele.</p>`,
+      en: h`<p>With <code>-Wall -Wextra -Werror</code>, any warning stops the build. The message gives the file, line and column: <code>main.c:7:5: error: …</code>. The most common ones:</p>
+<ul>
+<li><code>unused variable 'i'</code> / <code>unused parameter 'argc'</code>: you declared it and didn't use it. Delete it, or write <code>(void)argc;</code>.</li>
+<li><code>implicit declaration of function 'write'</code>: the <code>#include &lt;unistd.h&gt;</code> (or the prototype) is missing.</li>
+<li><code>non-void function does not return a value</code>: some path reaches the end without a <code>return</code>.</li>
+<li><code>expected ';'</code>: a <code>;</code> is missing, usually on the line <b>before</b> the one shown.</li>
+<li><code>variable 'n' is uninitialized when used here</code>: you used it before giving it a value (for instance, you forgot <code>n = 0;</code>).</li>
+<li><code>incompatible pointer to integer conversion</code>: you mixed <code>char</code> and <code>char *</code> (for instance, <code>"a"</code> where you meant <code>'a'</code>).</li>
+</ul>
+<p>Always fix the <b>first</b> error and compile again: the next ones are often caused by it.</p>`,
+    },
+  },
+
+  o_types: {
+    optional: true,
+    rate: [2, 'math'],
+    title: { pt: 'Tipos e tamanhos', en: 'Types and sizes' },
+    body: {
+      pt: h`<p>No Linux de 64 bits do exame:</p>
+<pre>char            1 byte    -128 a 127
+unsigned char   1 byte    0 a 255
+int             4 bytes   -2147483648 a 2147483647
+unsigned int    4 bytes   0 a 4294967295
+long            8 bytes   cerca de ±9 × 10^18
+size_t          8 bytes   tamanhos (nunca negativo)
+ponteiro        8 bytes</pre>
+<p><code>sizeof(x)</code> dá o tamanho em bytes, por isso <code>malloc(sizeof(int) * n)</code>. O <code>ft_strcspn</code> e o <code>ft_strspn</code> devolvem <code>size_t</code>, que precisa de <code>#include &lt;stddef.h&gt;</code> (ou <code>&lt;stdlib.h&gt;</code>).</p>
+<p>Um <code>unsigned</code> nunca é negativo: <code>0 - 1</code> dá o maior valor possível. Por isso, num <code>while (i &gt;= 0)</code> com um <code>unsigned</code>, o ciclo nunca acaba.</p>`,
+      en: h`<p>On the exam's 64-bit Linux:</p>
+<pre>char            1 byte    -128 to 127
+unsigned char   1 byte    0 to 255
+int             4 bytes   -2147483648 to 2147483647
+unsigned int    4 bytes   0 to 4294967295
+long            8 bytes   about ±9 × 10^18
+size_t          8 bytes   sizes (never negative)
+pointer         8 bytes</pre>
+<p><code>sizeof(x)</code> gives the size in bytes, hence <code>malloc(sizeof(int) * n)</code>. <code>ft_strcspn</code> and <code>ft_strspn</code> return <code>size_t</code>, which needs <code>#include &lt;stddef.h&gt;</code> (or <code>&lt;stdlib.h&gt;</code>).</p>
+<p>An <code>unsigned</code> is never negative: <code>0 - 1</code> gives the largest possible value. That's why a <code>while (i &gt;= 0)</code> with an <code>unsigned</code> never ends.</p>`,
+    },
+  },
+
+  o_segfault: {
+    optional: true,
+    rate: [2, 'logic'],
+    title: { pt: 'Porque é que o programa crasha', en: 'Why the program crashes' },
+    body: {
+      pt: h`<p>Um <i>segmentation fault</i> é o programa a mexer em memória que não é dele. As causas do costume:</p>
+<ul>
+<li><b>Ponteiro NULL</b>: usar o resultado de um <code>malloc</code> que falhou, ou <code>lst-&gt;next</code> quando <code>lst</code> já é <code>NULL</code>. Testa antes: <code>while (lst)</code>, não <code>while (lst-&gt;next)</code> sem verificar <code>lst</code>.</li>
+<li><b>Fora do array</b>: <code>argv[1]</code> sem testar o <code>argc</code>, <code>s[i - 1]</code> com <code>i == 0</code>, índices negativos.</li>
+<li><b>Sem <code>'\0'</code></b>: uma string que não acaba faz os ciclos <code>while (s[i])</code> continuarem pela memória fora.</li>
+<li><b>Recursão sem fim</b>: falta o caso de paragem, ou ele nunca é atingido.</li>
+<li><b>Escrever numa string literal</b>: <code>char *s = "abc"; s[0] = 'x';</code> crasha, porque <code>"abc"</code> é só de leitura. Os <code>argv[i]</code> podem ser alterados.</li>
+</ul>`,
+      en: h`<p>A <i>segmentation fault</i> is the program touching memory that isn't its own. The usual causes:</p>
+<ul>
+<li><b>NULL pointer</b>: using the result of a <code>malloc</code> that failed, or <code>lst-&gt;next</code> when <code>lst</code> is already <code>NULL</code>. Check first: <code>while (lst)</code>, not <code>while (lst-&gt;next)</code> without checking <code>lst</code>.</li>
+<li><b>Outside the array</b>: <code>argv[1]</code> without checking <code>argc</code>, <code>s[i - 1]</code> with <code>i == 0</code>, negative indexes.</li>
+<li><b>No <code>'\0'</code></b>: a string that doesn't end makes <code>while (s[i])</code> loops run on through memory.</li>
+<li><b>Endless recursion</b>: the stopping case is missing, or it's never reached.</li>
+<li><b>Writing into a string literal</b>: <code>char *s = "abc"; s[0] = 'x';</code> crashes, because <code>"abc"</code> is read-only. The <code>argv[i]</code> can be changed.</li>
+</ul>`,
+    },
+  },
 };
