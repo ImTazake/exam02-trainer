@@ -13,39 +13,11 @@
 //   solution: a reference solution (tools/check-tests.mjs runs it against ref)
 // Code in titles and text uses the Norm style (tabs, Allman braces).
 
-const h = String.raw;
+import { h, NBR, PROGRAM, fn } from './helpers.js';
+import { MORE } from './more.js';
+import { EXTRAS } from './extras.js';
 
-// prints a number in the test mains (allowed there: the person's code only gets write)
-const NBR = `static void\tput_nbr_t(long n)
-{
-\tchar\tc;
-
-\tif (n < 0)
-\t{
-\t\twrite(1, "-", 1);
-\t\tn = -n;
-\t}
-\tif (n > 9)
-\t\tput_nbr_t(n / 10);
-\tc = '0' + n % 10;
-\twrite(1, &c, 1);
-}
-`;
-
-const PROGRAM = `#include <unistd.h>
-
-int\tmain(int argc, char **argv)
-{
-\t
-\twrite(1, "\\n", 1);
-\treturn (0);
-}
-`;
-
-const fn = (head, body = '\t\n') => `#include <unistd.h>\n\n${head}\n{\n${body}}\n`;
-const blank = (c) => c === ' ' || c === '\t';
-
-export const LESSONS = {
+const BASE = {
   // ---------------------------------------------------------------- level 1
   putchar: {
     rate: [1, 'logic'],
@@ -1442,11 +1414,11 @@ int\tmain(int argc, char **argv)
     checkpoint: true,
     uses: ['argv', 'skip', 'backwards', 'case'],
     rate: [3, 'logic'],
-    title: { pt: 'Teste do nível 1: ao contrário e em maiúsculas', en: 'Level 1 test: backwards and in capitals' },
+    title: { pt: 'Teste: ao contrário e em maiúsculas', en: 'Test: backwards and in capitals' },
     body: {
-      pt: h`<p>O teste final do nível 1. Junta «saltar espaços», «percorrer de trás para a frente» e «maiúsculas».</p>
+      pt: h`<p>Junta «saltar espaços», «percorrer de trás para a frente» e «maiúsculas».</p>
 <p>Dica: guarda onde começa o texto (depois dos espaços) e anda para trás a partir do fim até lá.</p>`,
-      en: h`<p>The final level 1 test. It joins "skipping spaces", "walking backwards" and "upper case".</p>
+      en: h`<p>It joins "skipping spaces", "walking backwards" and "upper case".</p>
 <p>Hint: keep where the text starts (after the spaces) and walk back from the end down to there.</p>`,
     },
     task: {
@@ -1545,11 +1517,11 @@ int\tmain(int argc, char **argv)
     checkpoint: true,
     uses: ['argv', 'skip', 'digits', 'biti'],
     rate: [4, 'both'],
-    title: { pt: 'Teste do nível 2: de texto para binário', en: 'Level 2 test: from text to binary' },
+    title: { pt: 'Teste: de texto para binário', en: 'Test: from text to binary' },
     body: {
-      pt: h`<p>O teste final do nível 2: ler um número escrito em texto e mostrá-lo em binário.</p>
+      pt: h`<p>Ler um número escrito em texto e mostrá-lo em binário: junta «de texto para número» e «o bit na posição i».</p>
 <p>Dica: o bit mais alto de um <code>int</code> positivo é o 30. Desce de lá até 0 e só começa a escrever no primeiro <code>1</code>.</p>`,
-      en: h`<p>The final level 2 test: read a number written as text and show it in binary.</p>
+      en: h`<p>Read a number written as text and show it in binary: it joins "from text to number" and "the bit at position i".</p>
 <p>Hint: the highest bit of a positive <code>int</code> is bit 30. Go down from there to 0 and only start writing at the first <code>1</code>.</p>`,
     },
     task: {
@@ -1598,22 +1570,70 @@ int\tmain(int argc, char **argv)
   },
 };
 
-// The order: lessons, and '#<exercise>' for "now you can do it".
+export const LESSONS = { ...BASE, ...MORE, ...EXTRAS };
+
+// One path, in the order things are best learned (not by exam level): units of lesson
+// ids, with '#<exercise>' for "now you can do it" as soon as every piece it needs has
+// been taught. Lessons marked optional only explain and don't count for the progress.
 export const TRAIL = [
   {
-    level: 1,
-    steps: ['putchar', 'argv', 'walk', 'skip', 'word', '#first_word', 'putnbr', 'modulo', '#fizzbuzz', '#ft_strlen', '#ft_putstr',
-      'copy', '#ft_strcpy', 'pointer', '#ft_swap', 'cp1a', 'ascii', '#repeat_alpha', 'backwards', '#rev_print', 'wrap', '#rot_13', '#rotone',
-      'onechar', '#search_and_replace', 'case', '#ulstr', 'cp1b'],
+    id: 'basics',
+    title: { pt: 'Primeiros passos', en: 'First steps' },
+    sub: { pt: 'Escrever, ler argumentos e percorrer strings', en: 'Writing, reading arguments and walking strings' },
+    steps: ['putchar', 'o_header', 'argv', 'walk', 'o_while', '#ft_putstr', '#ft_strlen', 'skip', 'word', '#first_word',
+      'copy', '#ft_strcpy', 'pointer', '#ft_swap', 'o_norm'],
   },
   {
-    level: 2,
-    steps: ['mirror', '#alpha_mirror', 'find', 'seen', '#inter', 'trim', '#last_word', 'digits', '#ft_atoi', '#camel_to_snake',
-      'calc', '#do_op', 'diff', '#ft_strcmp', 'cp2a', '#ft_strcspn', 'malloc', '#ft_strdup', '#ft_strpbrk', 'reverse', '#ft_strrev',
-      '#ft_strspn', 'bits', '#is_power_of_2', '#max', 'biti', '#print_bits', 'setbit', '#reverse_bits', '#snake_to_camel',
-      '#swap_bits', '#union', 'findfrom', '#wdmatch', 'cp2b'],
+    id: 'letters',
+    title: { pt: 'Mexer em letras', en: 'Working with letters' },
+    sub: { pt: 'Contas com caracteres, maiúsculas e o alfabeto', en: 'Arithmetic with characters, case and the alphabet' },
+    steps: ['ascii', 'o_chars', 'case', '#ulstr', '#repeat_alpha', 'wrap', '#rotone', '#rot_13', 'mirror', '#alpha_mirror',
+      'onechar', '#search_and_replace', 'backwards', '#rev_print', 'cp1b'],
+  },
+  {
+    id: 'numbers',
+    title: { pt: 'Números', en: 'Numbers' },
+    sub: { pt: 'Escrever e ler números, divisores, primos e bases', en: 'Writing and reading numbers, divisors, primes and bases' },
+    steps: ['putnbr', 'o_recursion', 'cp1a', 'modulo', '#fizzbuzz', 'digits', '#ft_atoi', 'calc', '#do_op', '#paramsum', '#tab_mult',
+      'gcd', '#pgcd', '#lcm', 'prime', '#add_prime_sum', 'cp3a', 'factor', '#fprime', 'hex', '#print_hex', 'basedigit', '#ft_atoi_base'],
+  },
+  {
+    id: 'search',
+    title: { pt: 'Procurar e comparar', en: 'Searching and comparing' },
+    sub: { pt: 'Encontrar caracteres, não repetir e comparar strings', en: 'Finding characters, no repeats and comparing strings' },
+    steps: ['find', 'seen', 'o_unsigned', '#inter', '#union', 'cp2a', 'diff', '#ft_strcmp', '#ft_strcspn', '#ft_strspn', '#ft_strpbrk',
+      'findfrom', '#wdmatch', '#hidenp'],
+  },
+  {
+    id: 'words',
+    title: { pt: 'Palavras', en: 'Words' },
+    sub: { pt: 'Onde começam e acabam, e como as separar', en: 'Where they start and end, and how to separate them' },
+    steps: ['trim', '#last_word', 'words', 'sep', '#epur_str', '#expand_str', 'wordedge', '#str_capitalizer', '#rstr_capitalizer',
+      '#camel_to_snake', '#snake_to_camel', 'cp3b'],
+  },
+  {
+    id: 'memory',
+    title: { pt: 'Memória e arrays', en: 'Memory and arrays' },
+    sub: { pt: 'malloc, arrays de int e de strings, ordenar', en: 'malloc, int and string arrays, sorting' },
+    steps: ['malloc', 'o_memory', '#ft_strdup', 'reverse', '#ft_strrev', '#max', 'intarray', '#ft_range', '#ft_rrange',
+      'o_intmin', 'ndigits', '#ft_itoa', 'ndup', 'tab', '#ft_split', 'wordstart', '#rev_wstr', '#rostring', 'cp4a', 'sort', '#sort_int_tab'],
+  },
+  {
+    id: 'bits',
+    title: { pt: 'Bits', en: 'Bits' },
+    sub: { pt: 'Ler, ligar e trocar bits', en: 'Reading, setting and swapping bits' },
+    steps: ['bits', 'o_bits', '#is_power_of_2', 'biti', '#print_bits', 'setbit', '#reverse_bits', '#swap_bits', 'cp2b', 'flags', '#options'],
+  },
+  {
+    id: 'lists',
+    title: { pt: 'Listas, ponteiros e recursão', en: 'Lists, pointers and recursion' },
+    sub: { pt: 'Listas ligadas, ponteiros para funções e flood fill', en: 'Linked lists, function pointers and flood fill' },
+    steps: ['o_struct', 'list', '#ft_list_size', 'fnptr', '#ft_list_foreach', '#sort_list', 'ptrptr', '#ft_list_remove_if',
+      'recur', '#flood_fill', 'cp4b'],
   },
 ];
 
 /** Every lesson id in trail order, for previous / next. */
-export const LESSON_ORDER = TRAIL.flatMap((l) => l.steps.filter((s) => !s.startsWith('#')));
+export const LESSON_ORDER = TRAIL.flatMap((u) => u.steps.filter((s) => !s.startsWith('#')));
+/** The lessons that count for the progress (not the optional ones). */
+export const REQUIRED = LESSON_ORDER.filter((id) => !LESSONS[id].optional);

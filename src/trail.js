@@ -7,8 +7,9 @@ import { keymap } from '@codemirror/view';
 import { t, lang } from './i18n.js';
 import { icon } from './icons.js';
 import { compile, runCollect } from './toolchain.js';
+import { toLP64 } from './lp64.js';
 import { byId } from './exercises/index.js';
-import { LESSONS, TRAIL, LESSON_ORDER } from './trail/lessons.js';
+import { LESSONS, TRAIL, LESSON_ORDER, REQUIRED } from './trail/lessons.js';
 import { RATINGS } from './trail/ratings.js';
 
 const store = {
@@ -28,8 +29,9 @@ let checking = false;
 export function initTrail(o) { opts = o; }
 /** Called by the settings when the editor theme changes. */
 export function trailTheme() { editor?.dispatch({ effects: themeComp.reconfigure(opts.theme()) }); }
-export const trailProgress = () => ({ done: LESSON_ORDER.filter(isDone).length, total: LESSON_ORDER.length });
-export const nextLesson = () => LESSON_ORDER.find((id) => !isDone(id)) ?? LESSON_ORDER[0];
+export const trailProgress = () => ({ done: REQUIRED.filter(isDone).length, total: REQUIRED.length });
+export const nextLesson = () => REQUIRED.find((id) => !isDone(id)) ?? REQUIRED[0];
+const unitOf = (id) => TRAIL.findIndex((u) => u.steps.includes(id));
 
 /** Difficulty (1 to 5 dots) and kind of thinking: math, logic or both. */
 export function rateHtml(rate, { kind = true } = {}) {
@@ -51,56 +53,96 @@ export function renderTrail(root, id) {
   editor = null;
   current = LESSONS[id] ? id : null;
   root.innerHTML = current ? lessonHtml(current) : overviewHtml();
-  if (current) mountEditor(root);
+  if (current && LESSONS[current].optional) mountRead(root);
+  else if (current) mountEditor(root);
   window.scrollTo(0, 0);
 }
 
 // ---------- overview ----------
+// A winding path per unit (straight on phones): round lessons, diamond exercises,
+// big trophy tests and small dashed optional lessons.
+const ROW = 104; // px between stops (also in style.css)
+const wave = (i) => Math.round(Math.sin(i * 0.8) * 100) / 100;
+
+function stopHtml(step, i, next) {
+  const x = wave(i);
+  const side = x > 0.2 ? 'left' : 'right'; // the label goes on the roomier side
+  const pos = `style="--x:${x}"`;
+  if (step.startsWith('#')) {
+    const ex = step.slice(1);
+    const passed = !!store.get(`done:${ex}`);
+    return `<li class="stop goal ${passed ? 'done' : ''} ${side}" ${pos}><a href="#aprender/${ex}">
+      <span class="node"><span>${icon(passed ? 'check' : 'flag', 18)}</span></span>
+      <span class="label"><small>${t('trail.exercise')} · ${t('level', byId[ex].level)}</small><b><code>${ex}</code></b><span class="rates">${rateHtml(RATINGS[ex])}</span></span></a></li>`;
+  }
+  const lesson = LESSONS[step];
+  const ok = isDone(step);
+  const kind = lesson.checkpoint ? 'test' : lesson.optional ? 'extra' : 'lesson';
+  const glyph = ok ? icon('check', kind === 'test' ? 30 : 24)
+    : kind === 'test' ? icon('trophy', 30) : kind === 'extra' ? icon('book', 18) : icon(lesson.kind === 'program' ? 'terminal' : 'code', 22);
+  const kicker = kind === 'test' ? `<small>${lesson.final ? t('trail.final') : t('trail.test')}</small>`
+    : kind === 'extra' ? `<small>${t('trail.optional')}</small>` : '';
+  return `<li class="stop ${kind} ${ok ? 'done' : ''} ${step === next ? 'next' : ''} ${side}" ${pos}><a href="#trilha/${step}">
+    ${step === next ? `<span class="start">${t(isDone(REQUIRED[0]) ? 'trail.here' : 'trail.go')}</span>` : ''}
+    <span class="node"><span>${glyph}</span></span>
+    <span class="label">${kicker}<b>${L(lesson.title)}</b><span class="rates">${rateHtml(lesson.rate)}</span></span></a></li>`;
+}
+
+// the line between the stops: x from -1 to 1 (scaled by CSS to the path's width), y in px
+function pathSvg(steps) {
+  const pts = steps.map((_, i) => [wave(i), i * ROW + ROW / 2]);
+  const seg = (k) => {
+    const [[x0, y0], [x1, y1]] = [pts[k], pts[k + 1]];
+    return `M${x0} ${y0} C${x0} ${y0 + ROW / 2} ${x1} ${y1 - ROW / 2} ${x1} ${y1}`;
+  };
+  const done = (s) => (s.startsWith('#') ? store.get(`done:${s.slice(1)}`) : isDone(s));
+  const d = (filter) => pts.slice(0, -1).map((_, k) => (filter(k) ? seg(k) : '')).join(' ');
+  return `<svg class="wire" viewBox="-1 0 2 ${steps.length * ROW}" preserveAspectRatio="none" aria-hidden="true" style="height:${steps.length * ROW}px">
+    <path class="all" d="${d(() => true)}"/><path class="lit" d="${d((k) => done(steps[k]) && done(steps[k + 1]))}"/></svg>`;
+}
+
 function overviewHtml() {
   const { done, total } = trailProgress();
   const next = nextLesson();
-  let n = 0;
-  const levels = TRAIL.map(({ level, steps }) => {
-    const items = steps.map((s) => {
-      if (s.startsWith('#')) {
-        const ex = s.slice(1);
-        const passed = store.get(`done:${ex}`);
-        return `<li class="node goal ${passed ? 'done' : ''}"><a href="#aprender/${ex}">
-          <span class="dot">${icon(passed ? 'check' : 'flag', 15)}</span>
-          <span class="txt"><small>${t('trail.canDo')}</small><b><code>${ex}</code></b><span class="rates">${rateHtml(RATINGS[ex])}</span></span></a></li>`;
-      }
-      const lesson = LESSONS[s];
-      const ok = isDone(s);
-      if (lesson.checkpoint) {
-        return `<li class="node test ${ok ? 'done' : ''} ${s === next ? 'next' : ''}"><a href="#trilha/${s}">
-          <span class="dot">${icon(ok ? 'check' : 'trophy', 20)}</span>
-          <span class="txt"><small>${t('trail.test')}</small><b>${L(lesson.title)}</b><span class="rates">${rateHtml(lesson.rate)}</span></span></a></li>`;
-      }
-      n++;
-      return `<li class="node lesson ${ok ? 'done' : ''} ${s === next ? 'next' : ''}"><a href="#trilha/${s}">
-        <span class="dot">${ok ? icon('check', 15) : n}</span>
-        <span class="txt"><b>${L(lesson.title)}</b><span class="rates">${rateHtml(lesson.rate)}</span></span></a></li>`;
-    }).join('');
-    const ids = steps.filter((s) => !s.startsWith('#'));
+  const tests = LESSON_ORDER.filter((id) => LESSONS[id].checkpoint);
+  const extras = LESSON_ORDER.filter((id) => LESSONS[id].optional);
+  const exs = TRAIL.flatMap((u) => u.steps.filter((s) => s.startsWith('#')));
+  const units = TRAIL.map((u, n) => {
+    const ids = u.steps.filter((s) => !s.startsWith('#') && !LESSONS[s].optional);
     const d = ids.filter(isDone).length;
-    return `<section class="trail-level"><div class="section-head"><h2>${icon('layers', 19)}${t('level', level)}</h2><span>${d} / ${ids.length}</span></div>
-      <ol class="path">${items}</ol></section>`;
+    const pct = Math.round((100 * d) / ids.length);
+    return `<section class="unit" style="--uc:var(--u${n % 8})" id="unit-${u.id}">
+      <header class="unit-head">
+        <div><span class="unit-num">${t('trail.unit', n + 1)}</span><h2>${L(u.title)}</h2><p>${L(u.sub)}</p></div>
+        <div class="ring" style="--p:${pct}"><span>${d}/${ids.length}</span></div>
+      </header>
+      <ol class="wind">${pathSvg(u.steps)}${u.steps.map((s, i) => stopHtml(s, i, next)).join('')}</ol>
+    </section>`;
   }).join('');
   return `<div class="trail-inner">
     <section class="trail-hero">
       <span class="eyebrow">${icon('route', 13)}${t('trail.eyebrow')}</span>
       <h1>${t('trail.h1')}</h1>
       <p class="lead">${t('trail.lead')}</p>
-      <div class="trail-progress"><div class="bar"><i style="width:${(100 * done) / total}%"></i></div><span>${t('trail.progress', done, total)}</span></div>
+      <div class="trail-stats">
+        <div><b>${done}<small>/${total}</small></b><span>${t('trail.statLessons')}</span></div>
+        <div><b>${tests.filter(isDone).length}<small>/${tests.length}</small></b><span>${t('trail.statTests')}</span></div>
+        <div><b>${exs.filter((s) => store.get(`done:${s.slice(1)}`)).length}<small>/${exs.length}</small></b><span>${t('trail.statExercises')}</span></div>
+        <div><b>${extras.filter(isDone).length}<small>/${extras.length}</small></b><span>${t('trail.statExtras')}</span></div>
+      </div>
+      <div class="trail-progress"><div class="bar"><i style="width:${(100 * done) / total}%"></i></div></div>
       <div class="hero-buttons"><a class="btn primary big" href="#trilha/${next}">${t(done ? 'trail.continue' : 'trail.start')}${icon('arrow', 15)}</a></div>
       <div class="trail-legend">
+        <span class="lg"><i class="lg-node lesson"></i>${t('trail.lgLesson')}</span>
+        <span class="lg"><i class="lg-node goal"></i>${t('trail.lgGoal')}</span>
+        <span class="lg"><i class="lg-node test"></i>${t('trail.lgTest')}</span>
+        <span class="lg"><i class="lg-node extra"></i>${t('trail.lgExtra')}</span>
         <span class="legend-rate">${rateHtml([1, 'logic'], { kind: false })}<span class="to">→</span>${rateHtml([5, 'logic'], { kind: false })}</span>
         <span class="legend-kind"><span class="kind kind-math">${icon('sigma', 12)}${t('trail.k.math')}</span><small>${t('trail.k.mathSub')}</small></span>
         <span class="legend-kind"><span class="kind kind-logic">${icon('puzzle', 12)}${t('trail.k.logic')}</span><small>${t('trail.k.logicSub')}</small></span>
       </div>
     </section>
-    ${levels}
-    <p class="trail-soon">${icon('bulb', 14)}${t('trail.soon')}</p>
+    ${units}
   </div>`;
 }
 
@@ -110,29 +152,39 @@ function lessonHtml(id) {
   const i = LESSON_ORDER.indexOf(id);
   const prev = LESSON_ORDER[i - 1];
   const next = LESSON_ORDER[i + 1];
-  const level = TRAIL.find((l) => l.steps.includes(id)).level;
+  const n = unitOf(id);
+  const unit = TRAIL[n];
   // the exercises this lesson leads to: the milestones right after it
-  const steps = TRAIL.find((l) => l.steps.includes(id)).steps;
   const goals = [];
-  for (let j = steps.indexOf(id) + 1; j < steps.length && steps[j].startsWith('#'); j++) goals.push(steps[j].slice(1));
+  for (let j = unit.steps.indexOf(id) + 1; j < unit.steps.length && unit.steps[j].startsWith('#'); j++) goals.push(unit.steps[j].slice(1));
   const uses = lesson.uses ? `<div class="uses"><b>${t('trail.uses')}</b>${lesson.uses.map((u) => `<a class="chip ${isDone(u) ? 'done' : ''}" href="#trilha/${u}">${L(LESSONS[u].title)}</a>`).join('')}</div>` : '';
   const goalsHtml = goals.length ? `<div class="goals">${icon('flag', 14)}<span>${t('trail.unlocks')} ${goals.map((g) => `<a href="#aprender/${g}"><code>${g}</code></a>`).join(', ')}</span></div>` : '';
-  return `<div class="lesson-page ${lesson.checkpoint ? 'is-test' : ''}">
+  const what = lesson.checkpoint ? `${icon('trophy', 13)}${t(lesson.final ? 'trail.final' : 'trail.test')}`
+    : lesson.optional ? `${icon('book', 13)}${t('trail.optional')}` : t('trail.lesson');
+  const badge = isDone(id) ? `<span class="badge ok">${icon('check', 12)} ${t(lesson.optional ? 'trail.read' : 'tag.passed')}</span>` : '';
+  const nav = `<div class="lesson-nav">
+    ${prev ? `<a class="btn" href="#trilha/${prev}">${icon('back', 14)}${t('trail.prev')}</a>` : '<span></span>'}
+    ${lesson.optional ? `<button class="btn ${isDone(id) ? 'on' : 'primary'}" id="trail-read">${icon('check', 14)}${t(isDone(id) ? 'trail.read' : 'trail.markRead')}</button>` : ''}
+    ${next ? `<a class="btn ${isDone(id) && !lesson.optional ? 'primary' : ''}" id="trail-next" href="#trilha/${next}">${t('trail.next')}${icon('arrow', 14)}</a>` : `<a class="btn" href="#trilha">${t('trail.back')}</a>`}
+  </div>`;
+  const text = `<article class="lesson-text">
+        <span class="kicker"><a href="#trilha" class="unit-tag">${t('trail.unit', n + 1)} · ${L(unit.title)}</a><span>${what}</span>${badge}</span>
+        <h1>${L(lesson.title)}</h1>
+        <div class="rates">${rateHtml(lesson.rate)}</div>
+        <div class="lesson-body">${L(lesson.body)}</div>
+        ${uses}
+        ${lesson.optional ? '' : `<div class="task"><h3>${icon('target', 15)}${t('trail.task')}</h3><p>${L(lesson.task)}</p></div>`}
+        ${goalsHtml}
+        ${lesson.optional ? nav : ''}
+      </article>`;
+  return `<div class="lesson-page ${lesson.checkpoint ? 'is-test' : ''} ${lesson.optional ? 'is-extra' : ''}" style="--uc:var(--u${n % 8})">
     <nav class="lesson-top">
       <a class="btn ghost small" href="#trilha">${icon('back', 14)}${t('trail.back')}</a>
       <div class="bar"><i style="width:${(100 * (i + 1)) / LESSON_ORDER.length}%"></i></div>
       <span class="count">${i + 1} / ${LESSON_ORDER.length}</span>
     </nav>
-    <div class="lesson-grid">
-      <article class="lesson-text">
-        <span class="kicker">${lesson.checkpoint ? `${icon('trophy', 13)}${t('trail.test')}` : `${t('level', level)} · ${t('trail.lesson')}`}${isDone(id) ? `<span class="badge ok">${icon('check', 12)} ${t('tag.passed')}</span>` : ''}</span>
-        <h1>${L(lesson.title)}</h1>
-        <div class="rates">${rateHtml(lesson.rate)}</div>
-        <div class="lesson-body">${L(lesson.body)}</div>
-        ${uses}
-        <div class="task"><h3>${icon('target', 15)}${t('trail.task')}</h3><p>${L(lesson.task)}</p></div>
-        ${goalsHtml}
-      </article>
+    ${lesson.optional ? `<div class="lesson-solo">${text}</div>` : `<div class="lesson-grid">
+      ${text}
       <section class="lesson-work">
         <div class="toolbar">
           <div class="file-tab"><span class="filename">${fileOf(lesson)}</span></div>
@@ -142,13 +194,19 @@ function lessonHtml(id) {
         </div>
         <div id="trail-editor" class="editor trail-editor"></div>
         <div id="trail-result" class="trail-result" aria-live="polite">${hintHtml(lesson)}</div>
-        <div class="lesson-nav">
-          ${prev ? `<a class="btn" href="#trilha/${prev}">${icon('back', 14)}${t('trail.prev')}</a>` : '<span></span>'}
-          ${next ? `<a class="btn ${isDone(id) ? 'primary' : ''}" id="trail-next" href="#trilha/${next}">${t('trail.next')}${icon('arrow', 14)}</a>` : `<a class="btn" href="#trilha">${t('trail.back')}</a>`}
-        </div>
+        ${nav}
       </section>
-    </div>
+    </div>`}
   </div>`;
+}
+
+function mountRead(root) {
+  root.querySelector('#trail-read').onclick = (e) => {
+    store.set(`trail:${current}`, Date.now());
+    e.currentTarget.className = 'btn on';
+    e.currentTarget.innerHTML = `${icon('check', 14)}${t('trail.read')}`;
+    root.querySelector('#trail-next')?.classList.add('primary');
+  };
 }
 
 const hintHtml = (lesson) => `<p class="hint">${t(lesson.kind === 'function' ? 'trail.hintFn' : 'trail.hintProg', isMac() ? '⌘+Enter' : 'Ctrl+Enter')}</p>`;
@@ -193,8 +251,9 @@ async function check(root) {
   out.innerHTML = `<p class="hint">${t('trail.compiling')}</p>`;
   try {
     const file = fileOf(lesson);
-    const files = { [file]: editor.state.doc.toString() };
-    if (lesson.kind === 'function') files['main.c'] = lesson.testMain;
+    // toLP64: long is 64-bit, as on the exam machines (see lp64.js)
+    const files = { [file]: toLP64(editor.state.doc.toString()) };
+    if (lesson.kind === 'function') files['main.c'] = toLP64(lesson.testMain);
     const r = await compile(['clang', '-Wall', '-Wextra', '-Werror', '-Wno-deprecated-non-prototype', '-fsanitize=null', '-fsanitize-trap=null', ...Object.keys(files), '-o', 'a.out'], files);
     if (current !== id) return;
     if (r.code !== 0 || !r.produced?.['a.out']) {

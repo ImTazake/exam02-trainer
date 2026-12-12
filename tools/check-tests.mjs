@@ -4,7 +4,7 @@
 // Usage: node tools/check-tests.mjs   (needs gcc)
 import { exercises, loadSteps } from '../src/exercises/index.js';
 import { randomTests } from '../src/exercises/random.js';
-import { LESSONS, TRAIL } from '../src/trail/lessons.js';
+import { LESSONS, TRAIL, LESSON_ORDER } from '../src/trail/lessons.js';
 import { RATINGS } from '../src/trail/ratings.js';
 import { GUARD_H, GUARD_C, readGuard } from '../src/guard.js';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -81,16 +81,24 @@ for (const ex of exercises) {
 }
 // the concepts trail: every lesson's reference solution passes its own tests (and the
 // starter does not), the text exists in both languages, and the order names real things
-for (const { steps } of TRAIL) {
-  for (const s of steps) {
-    if (s.startsWith('#') ? !exercises.some((e) => e.id === s.slice(1)) : !LESSONS[s]) { console.log(`FAIL trilha: passo desconhecido ${s}`); bad++; }
-  }
+const placed = TRAIL.flatMap((u) => u.steps);
+for (const st of placed) {
+  if (st.startsWith('#') ? !exercises.some((e) => e.id === st.slice(1)) : !LESSONS[st]) { console.log(`FAIL trilha: passo desconhecido ${st}`); bad++; }
+}
+// every exercise once, and a test only uses lessons that come before it
+for (const e of exercises) {
+  const n = placed.filter((st) => st === `#${e.id}`).length;
+  if (n !== 1) { console.log(`FAIL trilha: ${e.id} aparece ${n} vezes`); bad++; }
+}
+for (const [i, id] of LESSON_ORDER.entries()) {
+  for (const u of LESSONS[id].uses ?? []) if (!LESSON_ORDER.slice(0, i).includes(u)) { console.log(`FAIL lição ${id}: usa ${u}, que vem depois`); bad++; }
 }
 for (const e of exercises) if (!RATINGS[e.id]) { console.log(`FAIL ${e.id}: falta a dificuldade em ratings.js`); bad++; }
 for (const [id, l] of Object.entries(LESSONS)) {
-  const missing = ['title', 'body', 'task'].filter((k) => !l[k]?.pt || !l[k]?.en);
+  const missing = (l.optional ? ['title', 'body'] : ['title', 'body', 'task']).filter((k) => !l[k]?.pt || !l[k]?.en);
   if (missing.length || !l.rate) { console.log(`FAIL lição ${id}: falta ${missing.join(', ') || 'rate'}`); bad++; }
   if (!TRAIL.some((x) => x.steps.includes(id))) { console.log(`FAIL lição ${id}: não está na trilha`); bad++; }
+  if (l.optional) { console.log(`ok   lição ${id} (opcional)`); continue; }
   const build = (code, name) => {
     const dir = mkdtempSync(join(tmpdir(), `lesson-${id}-`));
     const files = [join(dir, 'user.c')];

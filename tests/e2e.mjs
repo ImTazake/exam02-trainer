@@ -342,9 +342,9 @@ await test('computador: as barras mudam o tamanho das partes e ficam guardadas',
 await test('trilha: uma lição verifica o desafio e marca-o como feito', async (newPage) => {
   const p = await newPage({ viewport: { width: 1400, height: 900 } });
   await open(p, '#trilha');
-  const n = await p.$$eval('.node.lesson, .node.test', (els) => els.length);
+  const n = await p.$$eval('.stop.lesson, .stop.test, .stop.extra', (els) => els.length);
   assert(n === LESSON_ORDER.length, `a trilha mostra ${n} lições`);
-  assert(await p.$eval('.node.goal .rate', (e) => e.title.startsWith('Dificuldade')), 'falta a dificuldade nos exercícios');
+  assert(await p.$eval('.stop.goal .rate', (e) => e.title.startsWith('Dificuldade')), 'falta a dificuldade nos exercícios');
   await p.click('.hero-buttons a.primary');
   await p.waitForSelector('.trail-editor .cm-content');
   assert((await p.evaluate(() => location.hash)) === `#trilha/${LESSON_ORDER[0]}`, 'começar a trilha não abriu a primeira lição');
@@ -366,7 +366,7 @@ await test('trilha: uma lição verifica o desafio e marca-o como feito', async 
   await p.waitForSelector('.verdict.ok', { timeout: 60_000 });
   assert(await p.evaluate(() => !!localStorage['trail:putchar']), 'a lição não ficou feita');
   await open(p, '#trilha');
-  assert(await p.$eval('.node.lesson', (e) => e.classList.contains('done')), 'a lição não aparece feita na trilha');
+  assert(await p.$eval('.stop.lesson', (e) => e.classList.contains('done')), 'a lição não aparece feita na trilha');
 });
 
 await test('telemóvel: nada sai do ecrã', async (newPage) => {
