@@ -80,8 +80,10 @@ let theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark
 
 // escape sequences (\n, \t, \0, \\ …) stand out from the rest of the string: in C they are one
 // character, and missing a \n (or writing /n) is a common exam mistake
-const escapeStyle = (color) => Prec.highest(syntaxHighlighting(HighlightStyle.define([
-  { tag: tags.escape, color, fontWeight: '700' },
+const escapeStyle = (color, background) => Prec.highest(syntaxHighlighting(HighlightStyle.define([
+  background
+    ? { tag: tags.escape, color, fontWeight: '700', backgroundColor: background, borderRadius: '3px', boxShadow: `0 0 0 1px ${background}` }
+    : { tag: tags.escape, color, fontWeight: '700' },
 ])));
 
 const DARK_EDITOR = [oneDark, escapeStyle('#56b6c2'), Prec.highest(EditorView.theme({
@@ -133,7 +135,7 @@ function makeEditorTheme(c) {
     { tag: tags.variableName, color: c.fg },
     { tag: tags.propertyName, color: c.prop },
   ]);
-  return [syntaxHighlighting(style), escapeStyle(c.esc), Prec.highest(EditorView.theme({
+  return [syntaxHighlighting(style), escapeStyle(c.esc, c.escBg), Prec.highest(EditorView.theme({
     '&': { backgroundColor: c.bg, color: c.fg },
     '.cm-gutters': { backgroundColor: c.bg, color: c.gutter, border: 'none', paddingLeft: '6px' },
     '.cm-activeLine': { backgroundColor: c.active },
@@ -163,6 +165,12 @@ const EDITOR_PALETTES = {
     dark: true, bg: '#0d1526', fg: '#c8d3f5', gutter: '#4b5a85', active: 'rgba(130, 170, 255, 0.06)', sel: 'rgba(130, 170, 255, 0.25)', caret: '#ffc777',
     kw: '#c099ff', type: '#ffc777', str: '#c3e88d', num: '#ff966c', com: '#7a88cf', fn: '#82aaff', meta: '#86e1fc', op: '#89ddff', prop: '#4fd6be', esc: '#86e1fc',
   },
+  // calm colours everywhere so that \n, \t, \0 … (on an amber chip) stand out at once
+  focus: {
+    dark: true, bg: '#11141a', fg: '#c9ced8', gutter: '#4a515e', active: 'rgba(255, 255, 255, 0.04)', sel: 'rgba(120, 150, 200, 0.25)', caret: '#ffb020',
+    kw: '#9fb4d8', type: '#9fb4d8', str: '#7f9a86', num: '#b9a9d9', com: '#5f6775', fn: '#d6dbe4', meta: '#8c96a8', op: '#8c93a0', prop: '#c9ced8',
+    esc: '#1a1200', escBg: '#ffb020',
+  },
   paper: {
     dark: false, bg: '#f6f1e7', fg: '#3b3228', gutter: '#b3a893', active: 'rgba(120, 90, 40, 0.07)', sel: 'rgba(160, 110, 40, 0.2)', caret: '#a0522d',
     kw: '#8b3a62', type: '#a0522d', str: '#4a7a2c', num: '#b5651d', com: '#9a8f80', fn: '#2f5d8a', meta: '#8b3a62', op: '#5c5147', prop: '#2a7a78', esc: '#c0262d',
@@ -175,8 +183,9 @@ const EDITOR_THEMES = {
   green: makeEditorTheme(EDITOR_PALETTES.green),
   night: makeEditorTheme(EDITOR_PALETTES.night),
   paper: makeEditorTheme(EDITOR_PALETTES.paper),
+  focus: makeEditorTheme(EDITOR_PALETTES.focus),
 };
-const EDITOR_CHOICES = ['site', 'dark', 'light', 'exam', 'green', 'night', 'paper'];
+const EDITOR_CHOICES = ['site', 'dark', 'light', 'exam', 'green', 'night', 'paper', 'focus'];
 // 'site' follows the light/dark theme of the site
 const editorThemeKey = (th) => (EDITOR_THEMES[settings.editor] ? settings.editor : th === 'light' ? 'light' : 'dark');
 const editorTheme = (th) => EDITOR_THEMES[editorThemeKey(th)];
@@ -1654,7 +1663,7 @@ function renderSettings() {
         ${EDITOR_CHOICES.map((k) => {
           const c = EDITOR_PALETTES[k === 'site' ? (theme === 'light' ? 'light' : 'dark') : k];
           return `<button type="button" class="set-term ${settings.editor === k ? 'on' : ''}" role="radio" aria-checked="${settings.editor === k}" data-editor="${k}">
-            <span class="set-term-prev" style="background:${c.bg};color:${c.fg}"><span style="color:${c.type}">int</span> <span style="color:${c.fn}">main</span>(<span style="color:${c.type}">void</span>)<br><span style="color:${c.kw}">return</span> <span style="color:${c.str}">"a<b style="color:${c.esc}">\\n</b>"</span>;</span>
+            <span class="set-term-prev" style="background:${c.bg};color:${c.fg}"><span style="color:${c.type}">int</span> <span style="color:${c.fn}">main</span>(<span style="color:${c.type}">void</span>)<br><span style="color:${c.kw}">return</span> <span style="color:${c.str}">"a<b style="color:${c.esc}${c.escBg ? `;background:${c.escBg};border-radius:3px` : ''}">\\n</b>"</span>;</span>
             <span class="set-term-name">${t(`set.ed.${k}`)}</span>
           </button>`;
         }).join('')}
