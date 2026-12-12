@@ -280,6 +280,7 @@ await test('definições: letra, tema do terminal e ajudas ficam guardados', asy
   await p.fill('#set-font', '16');
   await p.dispatchEvent('#set-font', 'input');
   await p.click('.set-term[data-term="exam"]');
+  await p.click('.set-term[data-editor="paper"]');
   await p.click('.set-switch[data-key="format"]');
   await p.click('.set-switch[data-key="keybar"]');
   await p.click('#settings-close');
@@ -289,6 +290,8 @@ await test('definições: letra, tema do terminal e ajudas ficam guardados', asy
   assert(fs === '16.5px', `letra do editor: ${fs}`);
   const bg = await p.$eval('.term-wrap', (e) => getComputedStyle(e).backgroundColor);
   assert(bg === 'rgb(0, 0, 0)', `fundo do terminal: ${bg}`);
+  const ebg = await p.$eval('.cm-editor', (e) => getComputedStyle(e).backgroundColor);
+  assert(ebg === 'rgb(246, 241, 231)', `fundo do editor: ${ebg}`);
   assert(await p.evaluate(() => document.body.classList.contains('no-keybar')), 'a barra de teclas não foi desligada');
   // without "indent on grademe", grademe leaves the code as it is
   await setCode(p, 'int\tmain(void)\n{\n  return (0);\n}\n');

@@ -44,7 +44,7 @@ let sideMode = 'subject'; // training side panel: 'subject' | 'learn'
 let step = 0;
 const exam = new Exam();
 // settings from the ⚙ dialog (see renderSettings)
-const SETTINGS = { font: 13, term: 'site', format: true, marks: true, recheck: true, keybar: true };
+const SETTINGS = { font: 13, editor: 'site', term: 'site', format: true, marks: true, recheck: true, keybar: true };
 const settings = { ...SETTINGS, ...store.get('settings', {}) };
 
 // Placeholder shown in exam mode before an exam starts or after it ends.
@@ -119,7 +119,67 @@ const LIGHT_EDITOR = [syntaxHighlighting(LIGHT_HIGHLIGHT), escapeStyle('#0b62c4'
   '.cm-foldGutter span': { color: '#a0a8b5' },
   '&.cm-focused': { outline: 'none' },
 }, { dark: false }))];
-const editorTheme = (th) => (th === 'light' ? LIGHT_EDITOR : DARK_EDITOR);
+// More editor themes for the ⚙ dialog, built from a palette.
+function makeEditorTheme(c) {
+  const style = HighlightStyle.define([
+    { tag: [tags.keyword, tags.controlKeyword, tags.modifier, tags.operatorKeyword], color: c.kw },
+    { tag: [tags.typeName, tags.standard(tags.typeName)], color: c.type },
+    { tag: [tags.string, tags.character], color: c.str },
+    { tag: [tags.number, tags.bool, tags.null], color: c.num },
+    { tag: [tags.comment, tags.lineComment, tags.blockComment], color: c.com, fontStyle: 'italic' },
+    { tag: [tags.function(tags.variableName), tags.function(tags.definition(tags.variableName))], color: c.fn },
+    { tag: [tags.processingInstruction, tags.meta], color: c.meta },
+    { tag: [tags.operator, tags.punctuation, tags.bracket], color: c.op },
+    { tag: tags.variableName, color: c.fg },
+    { tag: tags.propertyName, color: c.prop },
+  ]);
+  return [syntaxHighlighting(style), escapeStyle(c.esc), Prec.highest(EditorView.theme({
+    '&': { backgroundColor: c.bg, color: c.fg },
+    '.cm-gutters': { backgroundColor: c.bg, color: c.gutter, border: 'none', paddingLeft: '6px' },
+    '.cm-activeLine': { backgroundColor: c.active },
+    '.cm-activeLineGutter': { backgroundColor: 'transparent', color: c.fg },
+    '.cm-content': { caretColor: c.caret, padding: '10px 0' },
+    '.cm-cursor': { borderLeftColor: c.caret, borderLeftWidth: '2px' },
+    '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': { backgroundColor: `${c.sel} !important` },
+    '.cm-matchingBracket, &.cm-focused .cm-matchingBracket': { backgroundColor: c.sel, color: 'inherit' },
+    '.cm-foldGutter span': { color: c.gutter },
+    '&.cm-focused': { outline: 'none' },
+  }, { dark: c.dark }))];
+}
+// palettes; dark and light are only used for the previews (their themes are above)
+const EDITOR_PALETTES = {
+  dark: { bg: '#0f1319', fg: '#d8dee9', kw: '#c678dd', type: '#e5c07b', str: '#98c379', num: '#d19a66', fn: '#61afef', esc: '#56b6c2' },
+  light: { bg: '#ffffff', fg: '#161b22', kw: '#a626a4', type: '#b25c00', str: '#2e7d32', num: '#b25c00', fn: '#1f5fbf', esc: '#0b62c4' },
+  // vim's default colours on a black terminal, as on the exam machines
+  exam: {
+    dark: true, bg: '#000000', fg: '#e5e5e5', gutter: '#6c6c6c', active: 'rgba(255, 255, 255, 0.05)', sel: 'rgba(255, 255, 255, 0.22)', caret: '#e5e5e5',
+    kw: '#ffff60', type: '#60ff60', str: '#ffa0a0', num: '#ffa0a0', com: '#80a0ff', fn: '#e5e5e5', meta: '#ff80ff', op: '#e5e5e5', prop: '#40ffff', esc: '#ffa500',
+  },
+  green: {
+    dark: true, bg: '#020a04', fg: '#4af27a', gutter: '#1f6b37', active: 'rgba(74, 242, 122, 0.06)', sel: 'rgba(74, 242, 122, 0.22)', caret: '#7dff9f',
+    kw: '#a6ffbe', type: '#7dff9f', str: '#d7f25c', num: '#d7f25c', com: '#2a9a50', fn: '#c2ffd3', meta: '#8affc1', op: '#3ccf68', prop: '#8affc1', esc: '#ffffff',
+  },
+  night: {
+    dark: true, bg: '#0d1526', fg: '#c8d3f5', gutter: '#4b5a85', active: 'rgba(130, 170, 255, 0.06)', sel: 'rgba(130, 170, 255, 0.25)', caret: '#ffc777',
+    kw: '#c099ff', type: '#ffc777', str: '#c3e88d', num: '#ff966c', com: '#7a88cf', fn: '#82aaff', meta: '#86e1fc', op: '#89ddff', prop: '#4fd6be', esc: '#86e1fc',
+  },
+  paper: {
+    dark: false, bg: '#f6f1e7', fg: '#3b3228', gutter: '#b3a893', active: 'rgba(120, 90, 40, 0.07)', sel: 'rgba(160, 110, 40, 0.2)', caret: '#a0522d',
+    kw: '#8b3a62', type: '#a0522d', str: '#4a7a2c', num: '#b5651d', com: '#9a8f80', fn: '#2f5d8a', meta: '#8b3a62', op: '#5c5147', prop: '#2a7a78', esc: '#c0262d',
+  },
+};
+const EDITOR_THEMES = {
+  dark: DARK_EDITOR,
+  light: LIGHT_EDITOR,
+  exam: makeEditorTheme(EDITOR_PALETTES.exam),
+  green: makeEditorTheme(EDITOR_PALETTES.green),
+  night: makeEditorTheme(EDITOR_PALETTES.night),
+  paper: makeEditorTheme(EDITOR_PALETTES.paper),
+};
+const EDITOR_CHOICES = ['site', 'dark', 'light', 'exam', 'green', 'night', 'paper'];
+// 'site' follows the light/dark theme of the site
+const editorThemeKey = (th) => (EDITOR_THEMES[settings.editor] ? settings.editor : th === 'light' ? 'light' : 'dark');
+const editorTheme = (th) => EDITOR_THEMES[editorThemeKey(th)];
 const readOnly = new Compartment();
 let vimOn = store.get('vim', false);
 let loading = false;
@@ -383,7 +443,6 @@ function setTheme(next) {
   theme = next;
   store.set('theme', theme);
   document.documentElement.dataset.theme = theme;
-  editor.dispatch({ effects: themeComp.reconfigure(editorTheme(theme)) });
   applySettings();
   renderThemeButton();
 }
@@ -1553,10 +1612,13 @@ setInterval(() => {
 
 // ---------- settings ----------
 // Font size (editor and terminal) and the editor helpers, each of which can be turned off.
+let editorShown = null; // the editor theme in use
 function applySettings() {
   document.documentElement.style.setProperty('--editor-fs', `${settings.font + 0.5}px`);
   editor.requestMeasure();
   if (term.options.fontSize !== settings.font) { term.options.fontSize = settings.font; fit.fit(); }
+  const ek = editorThemeKey(theme);
+  if (editorShown !== ek) { editorShown = ek; editor.dispatch({ effects: themeComp.reconfigure(EDITOR_THEMES[ek]) }); }
   term.options.theme = termTheme(theme);
   // the terminal pane takes the terminal's background
   $('.term-wrap').style.setProperty('--term-bg', settings.term === 'site' ? '' : termTheme(theme).background);
@@ -1585,6 +1647,18 @@ function renderSettings() {
         <output id="set-font-val">${settings.font} px</output>
       </div>
       <div class="set-sample" style="font-size:${settings.font + 0.5}px">write(1, "<b class="esc">\\n</b>", 1);</div>
+    </section>
+    <section class="set-group">
+      <h3>${t('set.editor')}</h3>
+      <div class="set-terms" role="radiogroup" aria-label="${t('set.editor')}">
+        ${EDITOR_CHOICES.map((k) => {
+          const c = EDITOR_PALETTES[k === 'site' ? (theme === 'light' ? 'light' : 'dark') : k];
+          return `<button type="button" class="set-term ${settings.editor === k ? 'on' : ''}" role="radio" aria-checked="${settings.editor === k}" data-editor="${k}">
+            <span class="set-term-prev" style="background:${c.bg};color:${c.fg}"><span style="color:${c.type}">int</span> <span style="color:${c.fn}">main</span>(<span style="color:${c.type}">void</span>)<br><span style="color:${c.kw}">return</span> <span style="color:${c.str}">"a<b style="color:${c.esc}">\\n</b>"</span>;</span>
+            <span class="set-term-name">${t(`set.ed.${k}`)}</span>
+          </button>`;
+        }).join('')}
+      </div>
     </section>
     <section class="set-group">
       <h3>${t('set.terminal')}</h3>
@@ -1627,10 +1701,11 @@ $('#settings-body').addEventListener('change', (e) => {
 $('#settings-body').addEventListener('click', (e) => {
   const pick = e.target.closest('.set-term');
   if (pick) {
-    settings.term = pick.dataset.term;
+    const key = pick.dataset.editor ? 'editor' : 'term';
+    settings[key] = pick.dataset[key];
     saveSettings();
     renderSettings();
-    $(`.set-term[data-term="${settings.term}"]`).focus();
+    $(`.set-term[data-${key}="${settings[key]}"]`).focus();
     return;
   }
   if (!e.target.closest('#set-reset')) return;
