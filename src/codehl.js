@@ -44,7 +44,7 @@ function exampleHtml(code) {
 const isExample = (code) => code.includes('→') || /^(gcc|cc|\.\/)/m.test(code);
 
 /** Colour every plain <pre> under root (those with markup inside are left alone). */
-export function highlightPres(root) {
+function highlightPres(root) {
   for (const pre of root.querySelectorAll('pre')) {
     if (pre.dataset.hl || pre.className || pre.children.length || pre.closest('.cmp, .tests, .mock')) continue;
     const code = pre.textContent;

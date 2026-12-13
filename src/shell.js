@@ -28,7 +28,7 @@ const NULL_CHECK = ['-fsanitize=null', '-fsanitize-trap=null'];
 const COMMANDS = ['help', 'ls', 'cat', 'cd', 'pwd', 'clear', 'echo', 'rm', 'gcc', 'cc', 'clang', 'grademe', 'examshell', 'man'];
 
 /** Split a command line into words and operators, honouring quotes like bash. */
-export function tokenize(line) {
+function tokenize(line) {
   const tokens = [];
   let cur = null;
   let i = 0;

@@ -292,7 +292,7 @@ function flood() {
   });
 }
 
-export const DIAGRAMS = {
+const DIAGRAMS = {
   walk, copy, pointer, reverse, fillback, tab, bits: readBits, setbit: setBit, list, ptrptr, removemid: removeMid, recur: flood,
 };
 

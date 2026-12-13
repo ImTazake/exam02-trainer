@@ -25,7 +25,7 @@ import { traceText, traceHtml, traceCommand } from './trace.js';
 import { icon } from './icons.js';
 import { onCompilerProgress, warmUp } from './toolchain.js';
 import { initTrail, renderTrail, trailTheme, rateHtml, exerciseRate, trailProgress, trailBarHtml, trailExamFor, trailExamPassed } from './trail.js';
-import { t, lang, setLang, onLangChange, LANGS } from './i18n.js';
+import { t, lang, setLang, onLangChange } from './i18n.js';
 import { Exam, EXAM_MS, PENALTY_MIN, POINTS, formatClock, formatDuration, examHistory } from './exam.js';
 
 // Reference solutions (src/solutions/*.c), shown in practice mode once the exercise has passed.

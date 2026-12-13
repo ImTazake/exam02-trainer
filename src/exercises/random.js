@@ -3,7 +3,7 @@
 // Inputs stay inside what the subject promises (ASCII text, values that fit in an int, small sizes).
 
 /** Small seeded PRNG (xorshift32), so a failing run can be reproduced from its seed. */
-export class Gen {
+class Gen {
   constructor(seed) { this.s = (seed >>> 0) || 0x9e3779b9; }
   next() {
     let s = this.s;
@@ -45,7 +45,7 @@ const LOWER = 'abcdefghijklmnopqrstuvwxyz';
 const UPPER = LOWER.toUpperCase();
 const DIGITS = '0123456789';
 const PUNCT = '.,;:!?-_\'*()#/';
-export const WORD = LOWER + LOWER + UPPER + DIGITS + PUNCT;
+const WORD = LOWER + LOWER + UPPER + DIGITS + PUNCT;
 
 const sentence1 = (g) => g.argc([g.sentence()]);
 const nums = (g, n, a, b) => Array.from({ length: n }, () => String(g.int(a, b)));
@@ -58,7 +58,7 @@ function hideIn(g, s, filler) {
   return out + g.str(g.int(0, 3), filler);
 }
 
-export const generators = {
+const generators = {
   // ---- level 1
   first_word: sentence1,
   ft_strlen: (g) => [g.sentence()],

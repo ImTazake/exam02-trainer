@@ -7,7 +7,7 @@ const MAX_OUT = 8000; // characters kept of each output
 const cut = (s) => (s && s.length > MAX_OUT ? s.slice(0, MAX_OUT) + '\n[...]\n' : s);
 
 /** Quote an argument so it can be typed back into the terminal. */
-export const quoteArg = (a) => `"${a.replace(/(["\\$`])/g, '\\$1')}"`;
+const quoteArg = (a) => `"${a.replace(/(["\\$`])/g, '\\$1')}"`;
 
 /**
  * A trace for one failed grademe.

@@ -657,7 +657,6 @@ body.trail-view .trail { display: block; }
 .stop.test.done .node, .stop.test.next .node { background: var(--gold); color: #2a1a00; }
 .stop.test.next .node::after { border-color: var(--gold); }
 .stop.test .start { left: 42px; border-color: var(--gold); color: var(--gold); }
-/* optional: small, dashed */
 /* the label beside the node, on the roomier side */
 .stop .label { position: absolute; top: 50%; transform: translateY(-50%); width: 230px; display: flex; flex-direction: column; gap: 3px; }
 .stop.right .label { left: calc(100% + 16px); }

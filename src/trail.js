@@ -36,7 +36,7 @@ function locked(s) {
   const f = frontier();
   return f !== null && STEPS.indexOf(s) > STEPS.indexOf(f);
 }
-export const stepHref = (s) => (s.startsWith('#') ? `#trilha-ex/${s.slice(1)}` : `#trilha/${s}`);
+const stepHref = (s) => (s.startsWith('#') ? `#trilha-ex/${s.slice(1)}` : `#trilha/${s}`);
 const examName = (s) => t(s === FINAL ? 'trail.finalExam' : 'trail.exam');
 const stepName = (s) => (s.startsWith('#') ? `<code>${s.slice(1)}</code>` : isExam(s) ? examName(s) : esc(L(LESSONS[s].title)));
 
@@ -50,7 +50,7 @@ export function initTrail(o) { opts = o; }
 /** Called by the settings when the editor theme changes. */
 export function trailTheme() { editor?.dispatch({ effects: themeComp.reconfigure(opts.theme()) }); }
 export const trailProgress = () => ({ done: STEPS.filter(stepDone).length, total: STEPS.length });
-export const nextStep = () => frontier() ?? STEPS[0];
+const nextStep = () => frontier() ?? STEPS[0];
 const unitOf = (id) => TRAIL.findIndex((u) => unitSteps(u).includes(id));
 
 /** Difficulty (1 to 5 dots) and kind of thinking: math, logic or both. */
