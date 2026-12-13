@@ -797,7 +797,12 @@ body.trail-view .trail { display: block; }
   header.top { gap: 8px; }
   .top-right { gap: 8px; }
   .status .short { display: none; } /* just the dot: amber and pulsing while loading, green when ready */
-  .sw-trail { display: none; } /* no room: the path is on the home page */
+  /* the three app buttons (Practice, Exam, Path) still fit on one row down to 360px */
+  .seg.switch button { padding: 0 6px; font-size: 12.5px; }
+  header.top { padding-left: 10px; padding-right: 10px; gap: 6px; }
+  .top-right { gap: 6px; }
+  header .theme-btn { width: 30px; }
+  .lang button { padding: 0 7px; }
   .filename .dir { display: none; }
   #vim { display: none; }
   .mock pre { font-size: 11px; }
@@ -807,13 +812,13 @@ body.trail-view .trail { display: block; }
 }
 @media (max-width: 380px) {
   header.top, .top-right { gap: 6px; }
-  .theme-btn { width: 28px; }
-  .seg.switch button { padding: 0 10px; }
-  .lang button { padding: 0 6px; }
+  header .theme-btn { width: 28px; }
+  .seg.switch button { padding: 0 4px; }
+  .lang button { padding: 0 5px; }
 }
 @media (max-width: 350px) {
-  .seg.switch button { padding: 0 7px; }
-  .lang button { padding: 0 5px; }
+  .seg.switch button { padding: 0 3px; font-size: 12px; }
+  .lang button { padding: 0 3px; }
 }
 
 /* ---------- light theme tweaks ---------- */
@@ -888,6 +893,7 @@ body.trail-view .trail { display: block; }
 .trace-pre { margin: 0; padding: 12px 14px; font: 12.5px/1.55 var(--mono); background: var(--term-bg); border: 1px solid var(--line); border-radius: var(--radius); overflow: auto; white-space: pre-wrap; }
 @media (max-width: 760px) { .trace-cols { grid-template-columns: 1fr; } .dlg-head .select { display: none; } }
 .legend-kind { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+@media (max-width: 360px) { .legend-kind { white-space: normal; } }
 
 .lesson-text .kicker > span { display: inline-flex; align-items: center; gap: 6px; }
 .lesson-body pre, .lesson-body code, .trail-result pre, .stop .label code { font-variant-ligatures: none; }
@@ -935,3 +941,10 @@ body.trail-view .trail { display: block; }
 .done-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .done-chips .chip { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 12.5px; }
 .trail-done .unit-num { color: var(--uc); opacity: 1; }
+.final-unit { margin-top: 56px; margin-bottom: 40px; }
+.final-unit .unit-head { color: #2a1a00; }
+.stop.test.exam.final-exam .node { width: 96px; height: 96px; border-radius: 50%; }
+.stop.test.exam.final-exam.next .node::after { border-radius: 50%; }
+.stop.test.exam.final-exam.done .node, .stop.test.exam.final-exam.next .node { color: #2a1a00; }
+.verdict .enter-hint { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+.verdict .enter-hint kbd { font: 600 11px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--surface); color: var(--text); }

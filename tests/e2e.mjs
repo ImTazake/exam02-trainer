@@ -344,7 +344,7 @@ await test('trilha: uma lição verifica o desafio e marca-o como feito', async 
   await open(p, '#trilha');
   const n = await p.$$eval('.stop.lesson, .stop.test:not(.exam)', (els) => els.length);
   assert(n === LESSON_ORDER.length, `a trilha mostra ${n} lições`);
-  assert((await p.$$('.stop.exam')).length === 8, 'falta um mini-exame por unidade');
+  assert((await p.$$('.stop.exam:not(.final-exam)')).length === 8 && (await p.$$('.stop.final-exam')).length === 1, 'falta um mini-exame por unidade');
   assert(await p.$eval('.stop.goal .rate', (e) => e.title.startsWith('Dificuldade')), 'falta a dificuldade nos exercícios');
   await p.click('.hero-buttons a.primary');
   await p.waitForSelector('.trail-editor .cm-content');

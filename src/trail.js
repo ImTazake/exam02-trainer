@@ -8,7 +8,7 @@ import { t, lang } from './i18n.js';
 import { icon } from './icons.js';
 import { compile, runCollect } from './toolchain.js';
 import { toLP64 } from './lp64.js';
-import { byId } from './exercises/index.js';
+import { byId, byLevel, LEVELS } from './exercises/index.js';
 import { LESSONS, TRAIL, LESSON_ORDER } from './trail/lessons.js';
 import { RATINGS } from './trail/ratings.js';
 
@@ -23,8 +23,9 @@ const isDone = (id) => !!store.get(`trail:${id}`);
 const exDone = (ex) => !!store.get(`trailex:${ex}`);
 // a unit's stops: its lessons and exercises, then its mini-exam ('@<unit>')
 const unitSteps = (u) => [...u.steps, `@${u.id}`];
-// every stop in order
-const STEPS = TRAIL.flatMap(unitSteps);
+// every stop in order, and the final exam at the very end
+const FINAL = '@final';
+const STEPS = [...TRAIL.flatMap(unitSteps), FINAL];
 const isExam = (s) => s.startsWith('@');
 const stepDone = (s) => (s.startsWith('#') ? exDone(s.slice(1)) : isExam(s) ? !!store.get(`texam:${s.slice(1)}`) : isDone(s));
 /** The first stop not done yet: everything after it that isn't done is locked. */
@@ -35,7 +36,8 @@ function locked(s) {
   return f !== null && STEPS.indexOf(s) > STEPS.indexOf(f);
 }
 export const stepHref = (s) => (s.startsWith('#') ? `#trilha-ex/${s.slice(1)}` : `#trilha/${s}`);
-const stepName = (s) => (s.startsWith('#') ? `<code>${s.slice(1)}</code>` : isExam(s) ? t('trail.exam') : esc(L(LESSONS[s].title)));
+const examName = (s) => t(s === FINAL ? 'trail.finalExam' : 'trail.exam');
+const stepName = (s) => (s.startsWith('#') ? `<code>${s.slice(1)}</code>` : isExam(s) ? examName(s) : esc(L(LESSONS[s].title)));
 
 let opts = { extensions: [], theme: () => [] }; // from main.js
 const themeComp = new Compartment();
@@ -70,9 +72,10 @@ export function renderTrail(root, id) {
   editor = null;
   clearInterval(clock);
   current = null;
-  const page = LESSONS[id] || (id && isExam(id) && TRAIL.some((u) => `@${u.id}` === id)) ? id : null;
+  const page = LESSONS[id] || id === FINAL || (id && isExam(id) && TRAIL.some((u) => `@${u.id}` === id)) ? id : null;
   // a unit just finished: its summary comes first, once
-  const finished = TRAIL.find((u) => unitSteps(u).every(stepDone) && !store.get(`tunit:${u.id}`));
+  const finished = TRAIL.find((u) => unitSteps(u).every(stepDone) && !store.get(`tunit:${u.id}`))
+    ?? (stepDone(FINAL) && !store.get('tunit:final') ? { id: 'final' } : null);
   if (finished) {
     root.innerHTML = celebrateHtml(finished);
     root.querySelector('#trail-celebrate-go').onclick = (e) => {
@@ -83,6 +86,7 @@ export function renderTrail(root, id) {
       else location.hash = to;
     };
     window.scrollTo(0, 0);
+    root.querySelector('#trail-celebrate-go').focus();
     return;
   }
   if (page && locked(page)) root.innerHTML = lockedHtml(page);
@@ -124,10 +128,11 @@ function stopHtml(step, i, next) {
   if (isExam(step)) {
     const ok = stepDone(step);
     const lock = locked(step);
-    return `<li class="stop test exam ${ok ? 'done' : ''} ${lock ? 'locked' : ''} ${step === next ? 'next' : ''} ${side}" ${pos}><a ${lock ? 'aria-disabled="true"' : `href="${stepHref(step)}"`}>
+    const spec = examSpec(step.slice(1));
+    return `<li class="stop test exam ${step === FINAL ? 'final-exam' : ''} ${ok ? 'done' : ''} ${lock ? 'locked' : ''} ${step === next ? 'next' : ''} ${side}" ${pos}><a ${lock ? 'aria-disabled="true"' : `href="${stepHref(step)}"`}>
     ${step === next ? `<span class="start">${t('trail.here')}</span>` : ''}
-    <span class="node"><span>${icon(ok ? 'check' : lock ? 'lock' : 'timer', ok ? 30 : 26)}</span></span>
-    <span class="label"><small>${t('trail.examKicker')}</small><b>${t('trail.exam')}</b><span class="exam-sub">${t('trail.examShort', EXAM_COUNT, EXAM_MIN)}</span></span></a></li>`;
+    <span class="node"><span>${icon(ok ? 'check' : lock ? 'lock' : step === FINAL ? 'trophy' : 'timer', ok ? 30 : 26)}</span></span>
+    <span class="label"><small>${t(step === FINAL ? 'trail.finalKicker' : 'trail.examKicker')}</small><b>${examName(step)}</b><span class="exam-sub">${t('trail.examShort', spec.count, spec.min)}</span></span></a></li>`;
   }
   const lesson = LESSONS[step];
   const ok = isDone(step);
@@ -198,6 +203,13 @@ function overviewHtml() {
       </div>
     </section>
     ${units}
+    <section class="unit final-unit ${stepDone(FINAL) ? 'complete' : ''}" style="--uc:var(--gold)" id="unit-final">
+      <header class="unit-head">
+        <div><span class="unit-num">${t('trail.finalKicker')}</span><h2>${t('trail.finalExam')}</h2><p>${t('trail.finalSub')}</p></div>
+        <div class="ring" style="--p:${stepDone(FINAL) ? 100 : 0}"><span>${icon(stepDone(FINAL) ? 'check' : 'trophy', 20)}</span></div>
+      </header>
+      <ol class="wind">${stopHtml(FINAL, 0, next)}</ol>
+    </section>
   </div>`;
 }
 
@@ -256,7 +268,7 @@ function lessonHtml(id) {
 // the button to the next stop: to the exercise when it comes next, locked while it can't be opened yet
 function nextBtn(next, primary) {
   const lock = locked(next);
-  const label = next.startsWith('#') ? t('trail.doEx', next.slice(1)) : isExam(next) ? t('trail.goExam') : t('trail.next');
+  const label = next.startsWith('#') ? t('trail.doEx', next.slice(1)) : next === FINAL ? t('trail.goFinal') : isExam(next) ? t('trail.goExam') : t('trail.next');
   return `<a class="btn ${primary ? 'primary' : ''} ${lock ? 'locked' : ''}" id="trail-next" data-step="${next}" ${lock ? `aria-disabled="true" title="${esc(t('trail.lockedNext'))}"` : `href="${stepHref(next)}"`}>${lock ? icon('lock', 13) : ''}${label}${icon('arrow', 14)}</a>`;
 }
 // once the lesson is done, the next stop may open
@@ -271,7 +283,7 @@ function lockedHtml(id) {
   const f = frontier();
   return `<div class="lesson-page"><div class="trail-locked">
     <span class="lock-big">${icon('lock', 30)}</span>
-    <h1>${isExam(id) ? t('trail.exam') : esc(L(LESSONS[id].title))}</h1>
+    <h1>${isExam(id) ? examName(id) : esc(L(LESSONS[id].title))}</h1>
     <p>${t('trail.lockedText')}</p>
     <a class="btn primary big" href="${stepHref(f)}">${t('trail.lockedGo')} ${stepName(f)}${icon('arrow', 15)}</a>
     <a class="btn ghost" href="#trilha">${icon('back', 14)}${t('trail.back')}</a>
@@ -347,10 +359,13 @@ async function check(root) {
     if (all) {
       store.set(`trail:${id}`, Date.now());
       unlockNext(root);
+      // Enter goes on: the next button takes the focus
+      const go = root.querySelector('#trail-next[href]');
+      if (go) setTimeout(() => go.focus(), 0);
       root.querySelector('.kicker .badge') || root.querySelector('.kicker').insertAdjacentHTML('beforeend', `<span class="badge ok">${icon('check', 12)} ${t('tag.passed')}</span>`);
     }
     const verdict = all
-      ? `<div class="verdict ok">${icon('check', 15)}${t(lesson.checkpoint ? 'trail.testOk' : 'trail.ok')}</div>`
+      ? `<div class="verdict ok">${icon('check', 15)}${t(lesson.checkpoint ? 'trail.testOk' : 'trail.ok')}${root.querySelector('#trail-next[href]') ? `<span class="enter-hint"><kbd>Enter</kbd> ${t('trail.enterNext')}</span>` : ''}</div>`
       : `<div class="verdict ko">${icon('x', 15)}${t('trail.ko', passed, lesson.tests.length)}</div>`;
     out.innerHTML = `${verdict}<ul class="tests">${rows.join('')}</ul>${helpHtml(lesson, id, all || isDone(id))}`;
   } finally {
@@ -401,15 +416,15 @@ function mountOverview(root) {
   else window.scrollTo(0, 0);
 }
 
-// ---------- mini-exam at the end of each unit ----------
-// EXAM_COUNT exercises of the unit picked at random, EXAM_MIN minutes, and grademe only says
-// SUCCESS or FAILURE (no tests shown, no hints, no solution). The run is kept in 'trun'.
-const EXAM_COUNT = 2;
-const EXAM_MIN = 40;
-const EXAM_MS = EXAM_MIN * 60 * 1000;
+// ---------- mini-exam at the end of each unit, and the final exam ----------
+// A few exercises picked at random, against the clock, and grademe only says SUCCESS or
+// FAILURE (no tests shown, no hints, no solution). The run is kept in 'trun'.
+// The final exam (FINAL) at the end of the path: one exercise of each level, picked from all of
+// them, with the time of a real exam.
+const examSpec = (key) => (key === 'final' ? { count: LEVELS.length, min: 180 } : { count: 2, min: 40 });
 let clock = null;
 const run = () => store.get('trun');
-const left = (r) => r.start + EXAM_MS - Date.now();
+const left = (r) => r.start + (r.ms ?? examSpec(r.unit).min * 60000) - Date.now();
 const mins = (ms) => Math.max(0, Math.ceil(ms / 60000));
 const clockText = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -430,45 +445,57 @@ export function trailExamPassed(ex) {
   return true;
 }
 
-function startExam(unit) {
-  const pool = unit.steps.filter((s) => s.startsWith('#')).map((s) => s.slice(1));
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+function startExam(key) {
+  const spec = examSpec(key);
+  let ids;
+  if (key === 'final') ids = LEVELS.map((lv) => pick(byLevel(lv)).id);
+  else {
+    const pool = TRAIL.find((u) => u.id === key).steps.filter((s) => s.startsWith('#')).map((s) => s.slice(1));
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    ids = pool.slice(0, spec.count);
   }
-  store.set('trun', { unit: unit.id, ids: pool.slice(0, EXAM_COUNT), start: Date.now(), passed: [] });
+  store.set('trun', { unit: key, ids, start: Date.now(), ms: spec.min * 60000, passed: [] });
 }
 
 function examPage(root, unitId) {
+  const final = unitId === 'final';
   const n = TRAIL.findIndex((u) => u.id === unitId);
   const unit = TRAIL[n];
+  const spec = examSpec(unitId);
   const r = run()?.unit === unitId ? run() : null;
   const done = stepDone(`@${unitId}`);
+  const count = final ? `${STEPS.length} / ${STEPS.length}` : `${unitSteps(unit).length} / ${unitSteps(unit).length}`;
   const head = `<nav class="lesson-top">
       <a class="btn ghost small" href="#trilha">${icon('back', 14)}${t('trail.back')}</a>
       <div class="bar"><i style="width:100%"></i></div>
-      <span class="count">${unitSteps(unit).length} / ${unitSteps(unit).length}</span>
+      <span class="count">${count}</span>
     </nav>`;
+  const name = examName(`@${unitId}`);
   let body;
   if (done) {
     body = `<span class="exam-big ok">${icon('check', 30)}</span><h1>${t('trail.examDone')}</h1>
       <p>${t('trail.examDoneText')}</p>
       <a class="btn primary big" href="${stepHref(nextStep())}">${t('trail.continueTrail')}${icon('arrow', 15)}</a>`;
   } else if (r && left(r) > 0) {
-    body = `<span class="exam-big">${icon('timer', 30)}</span><h1>${t('trail.exam')}</h1>
+    body = `<span class="exam-big">${icon('timer', 30)}</span><h1>${name}</h1>
       <p class="exam-clock" id="trail-clock">${clockText(left(r))}</p>
       <ul class="exam-list">${r.ids.map((ex) => `<li class="${r.passed.includes(ex) ? 'ok' : ''}">
         <span class="mark">${icon(r.passed.includes(ex) ? 'check' : 'flag', 15)}</span><code>${ex}</code><small>${t('level', byId[ex].level)}</small>
         ${r.passed.includes(ex) ? `<span class="badge ok">${t('tag.passed')}</span>` : `<a class="btn primary small" href="${stepHref(`#${ex}`)}">${t('trail.examOpen')}${icon('arrow', 13)}</a>`}</li>`).join('')}</ul>
-      <p class="exam-note">${t('trail.examNote')}</p>`;
+      <p class="exam-note">${t(final ? 'trail.finalNote' : 'trail.examNote')}</p>`;
   } else {
-    body = `<span class="exam-big">${icon('timer', 30)}</span><h1>${t('trail.exam')} · ${esc(L(unit.title))}</h1>
-      ${r ? `<p class="exam-over">${t('trail.examOver')}</p>` : ''}
-      <ul class="exam-rules"><li>${t('trail.examRule1', EXAM_COUNT)}</li><li>${t('trail.examRule2', EXAM_MIN)}</li><li>${t('trail.examRule3')}</li><li>${t('trail.examRule4')}</li></ul>
+    body = `<span class="exam-big">${icon(final ? 'trophy' : 'timer', 30)}</span><h1>${final ? name : `${name} · ${esc(L(unit.title))}`}</h1>
+      ${r ? `<p class="exam-over">${t(final ? 'trail.finalOver' : 'trail.examOver')}</p>` : ''}
+      <ul class="exam-rules"><li>${final ? t('trail.finalRule1', spec.count) : t('trail.examRule1', spec.count)}</li><li>${final ? t('trail.finalRule2', spec.min / 60) : t('trail.examRule2', spec.min)}</li><li>${t('trail.examRule3')}</li><li>${t(final ? 'trail.finalRule4' : 'trail.examRule4')}</li></ul>
       <button class="btn primary big" id="trail-exam-start">${icon('play', 13)}${t(r ? 'trail.examRetry' : 'trail.examStart')}</button>`;
   }
-  root.innerHTML = `<div class="lesson-page" style="--uc:var(--u${n % 8})">${head}<div class="trail-exam">${body}</div></div>`;
-  root.querySelector('#trail-exam-start')?.addEventListener('click', () => { startExam(unit); examPage(root, unitId); });
+  root.innerHTML = `<div class="lesson-page" style="--uc:${final ? 'var(--gold)' : `var(--u${n % 8})`}">${head}<div class="trail-exam">${body}</div></div>`;
+  root.querySelector('#trail-exam-start')?.addEventListener('click', () => { startExam(unitId); examPage(root, unitId); });
+  root.querySelector('.trail-exam .btn.primary.big')?.focus();
   if (r && left(r) > 0 && !done) {
     clock = setInterval(() => {
       const el = root.querySelector('#trail-clock');
@@ -486,8 +513,8 @@ export function trailBarHtml(ex) {
   if (r) {
     const n = TRAIL.findIndex((u) => u.id === r.unit);
     const passed = r.passed.includes(ex);
-    return `<div class="trail-bar exam" style="--uc:var(--u${n % 8})">${icon('timer', 14)}<span>${t('trail.barExam', n + 1, mins(left(r)))}</span>
-      <a class="btn small ${passed ? 'primary' : ''}" href="#trilha/@${r.unit}">${t('trail.backExam')}${icon('arrow', 13)}</a></div>`;
+    return `<div class="trail-bar exam" style="--uc:${n < 0 ? 'var(--gold)' : `var(--u${n % 8})`}">${icon('timer', 14)}<span>${n < 0 ? t('trail.barFinal', mins(left(r))) : t('trail.barExam', n + 1, mins(left(r)))}</span>
+      <a class="btn small ${passed ? 'primary' : ''}" href="#trilha/@${r.unit}">${t(n < 0 ? 'trail.backFinal' : 'trail.backExam')}${icon('arrow', 13)}</a></div>`;
   }
   const n = TRAIL.findIndex((u) => u.steps.includes(`#${ex}`));
   const done = exDone(ex);
@@ -497,8 +524,9 @@ export function trailBarHtml(ex) {
 
 // ---------- unit finished ----------
 function celebrateHtml(unit) {
+  if (unit.id === 'final') return finalDoneHtml();
   const n = TRAIL.indexOf(unit);
-  const last = n === TRAIL.length - 1;
+  const last = false; // the final exam still comes after the last unit
   const lessons = unit.steps.filter((s) => LESSONS[s]);
   const exs = unit.steps.filter((s) => s.startsWith('#')).map((s) => s.slice(1));
   const next = frontier();
@@ -517,5 +545,21 @@ function celebrateHtml(unit) {
     <h3>${t('trail.canDo')}</h3>
     <div class="done-chips">${exs.map((e) => `<code class="chip">${e}</code>`).join('')}</div>
     <a class="btn primary big" id="trail-celebrate-go" href="${next ? stepHref(next) : '#trilha'}">${t(next ? 'trail.celebrateGo' : 'trail.back')}${icon('arrow', 15)}</a>
+  </div></div>`;
+}
+
+function finalDoneHtml() {
+  const exs = TRAIL.flatMap((u) => u.steps.filter((s) => s.startsWith('#')));
+  return `<div class="lesson-page" style="--uc:var(--gold)"><div class="trail-done">
+    <span class="done-big">${icon('trophy', 38)}</span>
+    <span class="unit-num">${t('trail.finalExam')}</span>
+    <h1>${t('trail.allDone')}</h1>
+    <p>${t('trail.allDoneText')}</p>
+    <div class="done-stats">
+      <div><b>${LESSON_ORDER.length}</b><span>${t('trail.statLessons')}</span></div>
+      <div><b>${exs.length}</b><span>${t('trail.statExercises')}</span></div>
+      <div><b>${TRAIL.length + 1}</b><span>${t('trail.statExams')}</span></div>
+    </div>
+    <a class="btn primary big" id="trail-celebrate-go" href="#exame">${t('trail.tryExam')}${icon('arrow', 15)}</a>
   </div></div>`;
 }
