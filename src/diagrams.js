@@ -296,16 +296,135 @@ export const DIAGRAMS = {
   walk, copy, pointer, reverse, fillback, tab, bits: readBits, setbit: setBit, list, ptrptr, removemid: removeMid, recur: flood,
 };
 
+// ------------------------------------------------------------------ frames
+// The exercises' drawings (exdiagrams.js) are lists of frames: a snapshot of the program's
+// state, drawn top to bottom. A frame can have:
+//   vars: [{ name, value, cls }]                       variables, in a row of boxes
+//   rows: [{ name, s, hi: { i: cls }, ptrs: [{ at, name, cls }], end, idx }]
+//         a string (s: string or array of cells), with '\0' at the end unless end === false
+//   bits: [{ name, n, note, hi: { pos: cls } }]       8 bits of n
+//   list: { nodes: [{ v, cls }], ptrs: [{ at, name, cls }], begin, links: { from: to } }
+//   grid: { rows: [strings], hi: { 'y,x': cls } }
+//   tab:  [strings]                                   a char ** with its NULL
+//   out:  what the program has written (stdout, shown as cat -e)
+//   ret:  what the function returns
+//   cap:  { pt, en }
+
+const shown = (c) => (c === ' ' ? '·' : c === '\t' ? '⇥' : c === '\0' ? '\\0' : c);
+
+export function frameSvg(fr) {
+  let y = 8;
+  let body = '';
+  if (fr.vars?.length) {
+    y += 18;
+    let x = 10;
+    for (const v of fr.vars) {
+      const w = Math.max(56, String(v.value).length * 10 + 24, v.name.length * 7.5 + 12);
+      body += box(x, y, v.name, v.value, v.cls ?? '', w);
+      x += w + 14;
+    }
+    y += CH + 14;
+  }
+  for (const r of fr.rows ?? []) {
+    const cellsArr = Array.isArray(r.s) ? r.s.map(String) : [...r.s].concat(r.end === false ? [] : ['\0']);
+    const n = Math.max(cellsArr.length, 1);
+    const need = Math.max(...cellsArr.map((c) => c.length)) * 8 + 14;
+    const w = Math.min(Math.floor((W - 112) / n) - 4, Math.max(40, need));
+    const g = 4;
+    if (r.ptrs?.length) y += 46;
+    const cx = (i) => 110 + i * (w + g) + w / 2;
+    body += label(10, y + 23, r.name ?? '', 'name');
+    cellsArr.forEach((c, i) => {
+      const cls = r.hi?.[i] ?? (c === '\0' ? 'end' : c === '' ? 'empty' : '');
+      body += `<rect x="${110 + i * (w + g)}" y="${y}" width="${w}" height="36" rx="5" class="dg-cell ${cls}"/>`
+        + `<text x="${cx(i)}" y="${y + 23}" text-anchor="middle" class="dg-v ${cls} ${c === '\0' ? 'end' : ''}" ${w < 30 || c.length > 2 ? 'style="font-size:12px"' : ''}>${esc(shown(c))}</text>`;
+      if (r.idx) body += `<text x="${cx(i)}" y="${y + 50}" text-anchor="middle" class="dg-idx">${i}</text>`;
+    });
+    const seen = {};
+    for (const pt of r.ptrs ?? []) {
+      const k = pt.at;
+      const off = seen[k] = (seen[k] ?? -1) + 1;
+      const px = k >= cellsArr.length ? 110 + k * (w + g) + w / 2 : cx(k);
+      body += ptr(px + off * 16 - (r.ptrs.filter((q) => q.at === k).length - 1) * 8, y, pt.name, pt.cls ?? 'acc');
+    }
+    y += 36 + (r.idx ? 22 : 12);
+  }
+  (fr.bits ?? []).forEach((b, k) => {
+    if (k === 0) y += 14;
+    body += bits(120, y, b.n, b.name, { top: k === 0, note: b.note ?? String(b.n), cls: (pos) => b.hi?.[pos] ?? '' });
+    y += 44;
+  });
+  if (fr.list) {
+    const L = fr.list;
+    y += L.ptrs?.length ? 50 : 10;
+    const x0 = L.begin ? 100 : 20;
+    if (L.begin) body += box(10, y, L.begin, '•', '', 60) + arrow(`M70 ${y + 20} L ${x0 - 4} ${y + 20}`);
+    const step = Math.min(140, Math.floor((W - x0 - 70) / Math.max(1, L.nodes.length)));
+    const xs = L.nodes.map((_, k) => x0 + k * step);
+    L.nodes.forEach((nd, k) => {
+      const nn = node(xs[k], y, nd.v, nd.cls ?? '');
+      body += nn.svg;
+      const to = L.links?.[k] ?? (k + 1);
+      if (to === null) return;
+      if (to === k + 1 || to >= L.nodes.length) {
+        const end = to < L.nodes.length ? xs[to] - 4 : xs[k] + 96 + 34;
+        body += arrow(`M${nn.dot[0] + 4} ${nn.dot[1]} L ${end} ${nn.dot[1]}`, nd.link ?? 'mut', nd.dash);
+        if (to >= L.nodes.length) body += label(end + 4, y + 24, 'NULL', 'small');
+      } else body += arrow(`M${nn.dot[0]} ${nn.dot[1] - 4} C ${nn.dot[0] + 40} ${y - 34}, ${xs[to] + 20} ${y - 34}, ${xs[to] + 40} ${y - 4}`, 'acc');
+    });
+    for (const pt of L.ptrs ?? []) body += ptr(pt.at >= L.nodes.length ? xs[L.nodes.length - 1] + 140 : xs[pt.at] + 48, y, pt.name, pt.cls ?? 'acc');
+    y += CH + 14;
+  }
+  if (fr.grid) {
+    fr.grid.rows.forEach((row, gy) => [...row].forEach((ch, gx) => {
+      const cls = fr.grid.hi?.[`${gy},${gx}`] ?? '';
+      body += `<rect x="${140 + gx * 44}" y="${y + gy * 40}" width="40" height="36" rx="5" class="dg-cell ${cls}"/><text x="${160 + gx * 44}" y="${y + gy * 40 + 23}" text-anchor="middle" class="dg-v ${cls}">${esc(ch)}</text>`;
+    }));
+    for (let gy = 0; gy < fr.grid.rows.length; gy++) body += `<text x="126" y="${y + gy * 40 + 23}" text-anchor="middle" class="dg-idx">${gy}</text>`;
+    y += fr.grid.rows.length * 40 + 8;
+  }
+  if (fr.tab) {
+    fr.tab.concat([null]).forEach((wd, k) => {
+      body += label(10, y + 20, `tab[${k}]`, 'small');
+      if (wd === null) body += `<text x="110" y="${y + 20}" class="dg-v end" style="font-size:13px">NULL</text>`;
+      else [...wd, '\0'].forEach((c, i) => {
+        body += `<rect x="${110 + i * 30}" y="${y + 2}" width="26" height="26" rx="4" class="dg-cell ${c === '\0' ? 'end' : 'new'}"/><text x="${123 + i * 30}" y="${y + 20}" text-anchor="middle" class="dg-v ${c === '\0' ? 'end' : 'new'}" style="font-size:12px">${esc(shown(c))}</text>`;
+      });
+      y += 32;
+    });
+    y += 6;
+  }
+  if (fr.out !== undefined || fr.ret !== undefined) {
+    y += 4;
+    if (fr.out !== undefined) {
+      let txt = fr.out.replace(/\n/g, '$');
+      if (txt.length > 52) txt = '…' + txt.slice(-51);
+      body += `<rect x="10" y="${y}" width="${fr.ret !== undefined ? 360 : 540}" height="30" rx="6" class="dg-term"/>`
+        + `<text x="20" y="${y + 20}" class="dg-lab small">stdout</text><text x="76" y="${y + 20}" class="dg-out">${esc(txt.replace(/ /g, '·'))}<tspan class="dg-caret">▌</tspan></text>`;
+    }
+    if (fr.ret !== undefined) {
+      const x = fr.out !== undefined ? 380 : 10;
+      body += `<rect x="${x}" y="${y}" width="170" height="30" rx="6" class="dg-ret"/><text x="${x + 10}" y="${y + 20}" class="dg-lab code">return ${esc(String(fr.ret))}</text>`;
+    }
+    y += 38;
+  }
+  return { svg: scene(y + 4, body), cap: fr.cap };
+}
+
 const cache = new Map();
+const pos = new Map(); // the step each drawing was left on
+let EX = null; // the exercises' drawings, loaded when first needed
 function steps(id) {
-  if (!cache.has(id)) cache.set(id, DIAGRAMS[id]());
+  if (!cache.has(id)) cache.set(id, id.startsWith('ex:') ? EX[id.slice(3)]().map(frameSvg) : DIAGRAMS[id]());
   return cache.get(id);
 }
+const known = (id) => (id.startsWith('ex:') ? !!EX?.[id.slice(3)] : !!DIAGRAMS[id]);
 
 function draw(el) {
   const all = steps(el.dataset.diagram);
   const i = Math.max(0, Math.min(all.length - 1, Number(el.dataset.step ?? 0)));
   el.dataset.step = i;
+  pos.set(el.dataset.diagram, i);
   const st = all[i];
   const many = all.length > 1;
   el.innerHTML = `${st.svg}<div class="dg-cap"><span>${st.cap[lang] ?? st.cap.pt}</span>
@@ -317,8 +436,13 @@ function draw(el) {
 /** Draw the diagrams under root that are not drawn yet. */
 export function mountDiagrams(root) {
   for (const el of root.querySelectorAll('.diagram[data-diagram]')) {
-    if (el.dataset.lang === lang || !DIAGRAMS[el.dataset.diagram]) continue;
+    if (!EX && el.dataset.diagram.startsWith('ex:')) {
+      import('./exdiagrams.js').then((m) => { EX = m.EX_DIAGRAMS; mountDiagrams(root); });
+      continue;
+    }
+    if (el.dataset.lang === lang || !known(el.dataset.diagram)) continue;
     el.dataset.lang = lang;
+    if (el.dataset.step === undefined) el.dataset.step = pos.get(el.dataset.diagram) ?? 0;
     draw(el);
   }
 }
@@ -334,3 +458,5 @@ document.addEventListener('click', (e) => {
 
 /** The drawing's place in a lesson. */
 export const diagramHtml = (id) => (DIAGRAMS[id] ? `<div class="diagram" data-diagram="${id}"></div>` : '');
+/** The drawing of an exercise (in the learn view). */
+export const exDiagramHtml = (id) => `<div class="diagram ex-diagram" data-diagram="ex:${id}"></div>`;

@@ -30,6 +30,8 @@ Online: https://imtazake.github.io/exam02-trainer/
 
 **Página inicial:** além do progresso por nível, mostra os exercícios «para relembrar» (revisão espaçada: um exercício passado volta ao fim de 1, 3, 7, 14, 30 e 60 dias), os mais falhados (no treino e nos exames), o histórico de exames e botões para exportar e importar o progresso num ficheiro JSON.
 
+**A solução a correr (aprender):** no modo «Aprender passo a passo» de cada um dos 58 exercícios há uma secção «Ver a solução a correr, passo a passo». Mostra o algoritmo num exemplo curto: as strings com os índices e os ponteiros, as variáveis, os bits, as listas e grelhas, o que vai saindo no `stdout` e o `return`, com ◀ ▶ e uma frase por passo. Só existe fora dos exames: no modo exame e nos exames da trilha só há o enunciado. As simulações estão em `src/exdiagrams.js` e o desenho em `src/diagrams.js`.
+
 **Debaixo do enunciado (treino):** três testes do `grademe` com o comando e a saída esperada (com `cat -e`), o main de teste nos exercícios de função, e uma lista «Antes do grademe» para marcar. Não aparece nos exames.
 
 **Código a cores:** os blocos de código das lições, dos passos e das soluções têm as cores do editor (`src/codehl.js`, com o mesmo analisador de C); nos exemplos de terminal, o comando e o resultado destacam-se.

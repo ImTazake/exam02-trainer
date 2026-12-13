@@ -1066,3 +1066,9 @@ body.trail-view .trail { display: block; }
   .dg-cap { flex-direction: column; align-items: stretch; font-size: 13.5px; }
   .dg-nav { justify-content: flex-end; }
 }
+.dg-term { fill: var(--term-bg); stroke: var(--line); }
+.dg-out { fill: var(--text); font-size: 13.5px; white-space: pre; }
+.dg-caret { fill: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+.dg-ret { fill: var(--accent-soft); stroke: var(--accent); }
+.ex-run { margin-top: 14px; }
+.ex-run .diagram { margin: 8px 0 0; }

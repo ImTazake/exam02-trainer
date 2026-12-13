@@ -14,6 +14,7 @@ import { keymap } from '@codemirror/view';
 import { indentWithTab, indentMore, indentLess, insertNewlineAndIndent } from '@codemirror/commands';
 import { cpp } from '@codemirror/lang-cpp';
 import { watchCodeBlocks } from './codehl.js';
+import { exDiagramHtml } from './diagrams.js';
 import { setDiagnostics, lintGutter, forEachDiagnostic, diagnosticCount } from '@codemirror/lint';
 import { oneDark } from '@codemirror/theme-one-dark';
 
@@ -900,7 +901,10 @@ function renderTrainingSide(side) {
       ${!isLast
         ? `<button class="btn primary" id="next">${step === steps.length - 1 ? t('quiz.go') : t('step.next')}</button>`
         : nextEx ? `<button class="btn primary" id="next-exercise" title="${t('btn.next.title', nextEx.id)}">${t('step.nextEx', nextEx.id)}</button>` : ''}
-    </div>`;
+    </div>
+    ${trailExamNow() ? '' : `<details class="fold ex-run" ${store.get('runOpen', false) ? 'open' : ''}><summary>${t('run.title')}</summary>
+      <div class="fold-body"><p class="meta">${t('run.note')}</p>${exDiagramHtml(ex.id)}</div></details>`}`;
+  side.querySelector('.ex-run')?.addEventListener('toggle', (e) => store.set('runOpen', e.target.open));
   $('#prev').onclick = () => { step--; renderSide(); };
   if ($('#next')) $('#next').onclick = () => { step++; renderSide(); };
   if ($('#next-exercise')) $('#next-exercise').onclick = () => { location.hash = `aprender/${nextEx.id}`; };

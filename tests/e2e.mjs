@@ -160,6 +160,24 @@ await test('trilha: os desenhos andam passo a passo', async (newPage) => {
   assert(cap0 !== cap1 && /i = 1/.test(cap1), `o passo não mudou: ${cap1}`);
 });
 
+await test('aprender: cada exercício tem a solução a correr passo a passo (58), e o exame não', async (newPage) => {
+  const p = await newPage();
+  const { EX_DIAGRAMS } = await import('../src/exdiagrams.js');
+  const ids = exercises.map((e) => e.id);
+  const missing = ids.filter((id) => !EX_DIAGRAMS[id] || !EX_DIAGRAMS[id]().length);
+  assert(!missing.length, `sem desenho: ${missing.join(', ')}`);
+  await open(p, '#aprender/ft_strcmp');
+  await p.click('.ex-run summary');
+  await p.waitForSelector('.ex-diagram svg');
+  await p.click('.ex-diagram .dg-btn[data-dg="1"]');
+  await p.click('.ex-diagram .dg-btn[data-dg="1"]');
+  assert(/return -1/.test(await p.textContent('.ex-diagram svg')), 'o strcmp devia acabar com return -1');
+  await open(p, '#exame');
+  await p.click('#start');
+  await p.waitForTimeout(400);
+  assert(!(await p.$('.ex-run, .diagram, .practice')), 'o exame não pode mostrar desenhos nem testes');
+});
+
 await test('exame: o terminal diz o modo e o exame começa', async (newPage) => {
   const p = await newPage();
   await open(p, '#exame');
