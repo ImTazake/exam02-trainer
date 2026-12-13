@@ -1,6 +1,7 @@
 // The concepts trail page (#trilha, #trilha/<lesson>): a path through the exam's
 // exercises with a small lesson and a mini-challenge before each one, and checkpoint
 // tests that mix what was learned so far.
+import { diagramHtml } from './diagrams.js';
 import { EditorView } from 'codemirror';
 import { EditorState, Compartment, Prec } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
@@ -237,7 +238,7 @@ function lessonHtml(id) {
         <span class="kicker"><a href="#trilha" class="unit-tag">${t('trail.unit', n + 1)} · ${L(unit.title)}</a><span>${what}</span>${badge}</span>
         <h1>${L(lesson.title)}</h1>
         <div class="rates">${rateHtml(lesson.rate)}</div>
-        <div class="lesson-body">${L(lesson.body)}</div>
+        <div class="lesson-body">${L(lesson.body)}${diagramHtml(id)}</div>
         ${uses}
         <div class="task"><h3>${icon('target', 15)}${t('trail.task')}</h3><p>${L(lesson.task)}</p></div>
         ${goalsHtml}

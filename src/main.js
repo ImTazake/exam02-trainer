@@ -13,11 +13,12 @@ import { EditorState, Compartment, Prec } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
 import { indentWithTab, indentMore, indentLess, insertNewlineAndIndent } from '@codemirror/commands';
 import { cpp } from '@codemirror/lang-cpp';
+import { watchCodeBlocks } from './codehl.js';
 import { setDiagnostics, lintGutter, forEachDiagnostic, diagnosticCount } from '@codemirror/lint';
 import { oneDark } from '@codemirror/theme-one-dark';
 
 import { exercises, byId, LEVELS, loadSteps } from './exercises/index.js';
-import { Shell } from './shell.js';
+import { Shell, catE } from './shell.js';
 import { reindent, lineIndent } from './reindent.js';
 import { traceText, traceHtml, traceCommand } from './trace.js';
 import { icon } from './icons.js';
@@ -815,6 +816,32 @@ $('#side').addEventListener('click', (e) => {
 // the exercise on screen is part of a running trail mini-exam: no test details, hints or solution
 const trailExamNow = () => app === 'train' && !!trailExamFor(trainEx.id);
 
+// Under the subject, while training: a few of grademe's tests, how the test calls the
+// function, and a checklist to go through before grademe.
+const shArg = (a) => (/^[\w.,:+\-*/%=@]+$/.test(a) ? a : `"${a.replace(/(["\\$`])/g, '\\$1')}"`);
+function practiceHtml(ex) {
+  const fn = ex.kind === 'function';
+  const rows = ex.tests.slice(0, 3).map((args) => {
+    const out = catE(ex.ref(args)).split('\n').filter((l, i, a) => l || i < a.length - 1);
+    const shown = out.length > 5 ? [...out.slice(0, 5), '…'] : out;
+    return `<li><pre>./${fn ? 'test' : 'a.out'} ${args.map(shArg).join(' ')} | cat -e</pre><pre class="out">${escapeHtml(shown.join('\n'))}</pre></li>`;
+  }).join('');
+  const allowed = ex.allowed.startsWith('(') ? t('check.noFns') : t('check.fns', ex.allowed.split(/,\s*/).map((f) => `<code>${f}</code>`).join(', '));
+  const checks = [
+    t('check.flags'),
+    fn ? t('check.noMain', ex.file) : t('check.newline'),
+    t('check.edges'),
+    allowed,
+  ];
+  return `<div class="practice">
+    <section class="card-mini"><h3>${icon('terminal', 14)}${t('check.examples')}</h3>
+      ${fn ? `<p class="meta">${t('check.fnNote')}</p>` : ''}<ul class="ex-tests">${rows}</ul>
+      ${fn && ex.testMain ? `<details class="fold"><summary>${icon('code', 14)} ${t('check.testMain')}</summary><pre>${escapeHtml(ex.testMain)}</pre></details>` : ''}</section>
+    <section class="card-mini"><h3>${icon('check', 14)}${t('check.title')}</h3>
+      <ul class="checklist">${checks.map((c) => `<li><label><input type="checkbox"><span>${c}</span></label></li>`).join('')}</ul></section>
+  </div>`;
+}
+
 function solutionHtml(ex) {
   if (!SOLUTIONS[ex.id] || !store.get(`done:${ex.id}`) || trailExamNow()) return '';
   return `<details class="fold solution"><summary>${icon('code', 15)} ${t('solution.title')}</summary>
@@ -843,7 +870,7 @@ function renderTrainingSide(side) {
   const bar = trailEx === ex.id || trailExamNow() ? trailBarHtml(ex.id) : '';
   document.body.classList.toggle('trail-exam-on', trailExamNow());
   if (sideMode === 'subject') {
-    side.innerHTML = `${bar}${exHead(ex, { showDone: true, timer: true })}${subjectHtml(ex)}${solutionHtml(ex)}`;
+    side.innerHTML = `${bar}${exHead(ex, { showDone: true, timer: true })}${subjectHtml(ex)}${trailExamNow() ? '' : practiceHtml(ex)}${solutionHtml(ex)}`;
     renderTimer();
     return;
   }
@@ -1183,6 +1210,8 @@ function renderHome() {
   const history = examHistory();
   const best = history.length ? Math.max(...history.map((x) => x.points)) : null;
   const max = POINTS * LEVELS.length;
+  // nothing done yet anywhere: point the way in instead of showing empty counters
+  const fresh = !done && !history.length && !exam.running && !trailProgress().done;
 
   const levels = LEVELS.map((level) => {
     const list = exercises.filter((e) => e.level === level);
@@ -1225,7 +1254,12 @@ hello$
         </div>
       </section>
 
-      <section class="stats">
+      ${fresh ? `<section class="start-here">
+        <span class="icon-box">${icon('route', 22)}</span>
+        <div><h2>${t('home.start.title')}</h2><p>${t('home.start.text')}</p></div>
+        <div class="start-buttons"><a class="btn primary big" href="#trilha">${t('home.start.trail')}${icon('arrow', 15)}</a>
+          <a class="link" href="#treino/${trainEx.id}">${t('home.start.skip')}</a></div>
+      </section>` : `<section class="stats">
         <div class="stat"><div class="label">${icon('check', 14)}${t('home.stat.passed')}</div>
           <div class="value">${done}<small> / ${exercises.length}</small></div>
           <div class="bar"><i style="width:${(100 * done) / exercises.length}%"></i></div></div>
@@ -1233,7 +1267,7 @@ hello$
           <div class="value">${history.length}</div></div>
         <div class="stat"><div class="label">${icon('trophy', 14)}${t('home.stat.best')}</div>
           <div class="value">${best ?? '—'}${best === null ? '' : `<small> / ${max}</small>`}</div></div>
-      </section>
+      </section>`}
 
       <section class="features">
         <a class="feature" href="#treino/${trainEx.id}">
@@ -1797,6 +1831,7 @@ function renderStatus() {
 onCompilerProgress((pct) => { compilerPct = pct; renderStatus(); });
 renderStatus();
 warmUp().then(() => { compilerPct = 100; renderStatus(); });
+watchCodeBlocks();
 renderStaticText();
 applySettings();
 

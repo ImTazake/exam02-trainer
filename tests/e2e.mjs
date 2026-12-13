@@ -140,6 +140,26 @@ await test('terminal: man abre o manual, procura e sai com q', async (newPage) =
   assert(/Linux man-pages +WRITE\(2\)\$/.test(out), `depois de sair:\n${out}`);
 });
 
+await test('treino: testes de exemplo e lista antes do grademe; código das lições a cores', async (newPage) => {
+  const p = await newPage();
+  await open(p, '#treino/first_word');
+  const ex = await p.textContent('.practice');
+  assert(/\.\/a\.out "FOR PONY" \| cat -e/.test(ex) && /FOR\$/.test(ex) && /Antes do grademe/.test(ex), `testes de exemplo:\n${ex}`);
+  await open(p, '#trilha/putchar');
+  assert(await p.$('.lesson-body pre span.hl-fn'), 'o código da lição não tem cores');
+});
+
+await test('trilha: os desenhos andam passo a passo', async (newPage) => {
+  const p = await newPage();
+  await p.evaluate(() => { localStorage.setItem('trail:putchar', 'true'); localStorage.setItem('trail:argv', 'true'); });
+  await open(p, '#trilha/walk');
+  assert(await p.$('.diagram svg'), 'a lição walk não tem desenho');
+  const cap0 = await p.textContent('.dg-cap');
+  await p.click('.dg-btn[data-dg="1"]');
+  const cap1 = await p.textContent('.dg-cap');
+  assert(cap0 !== cap1 && /i = 1/.test(cap1), `o passo não mudou: ${cap1}`);
+});
+
 await test('exame: o terminal diz o modo e o exame começa', async (newPage) => {
   const p = await newPage();
   await open(p, '#exame');
