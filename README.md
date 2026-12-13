@@ -30,7 +30,7 @@ Online: https://imtazake.github.io/exam02-trainer/
 
 **Página inicial:** além do progresso por nível, mostra os exercícios «para relembrar» (revisão espaçada: um exercício passado volta ao fim de 1, 3, 7, 14, 30 e 60 dias), os mais falhados (no treino e nos exames), o histórico de exames e botões para exportar e importar o progresso num ficheiro JSON.
 
-**Terminal:** imita o do exame. O código fica em `~/rendu/<exercício>/` e o enunciado em `~/subjects/<exercício>/subject.en.txt` (e `subject.pt.txt`); há `cd`, `ls`, `cat`, `pwd`, e `examshell` mostra o estado do exame e onde estão os ficheiros.
+**Terminal:** imita o do exame. O código fica em `~/rendu/<exercício>/` e o enunciado em `~/subjects/<exercício>/subject.en.txt` (e `subject.pt.txt`); há `cd`, `ls`, `cat`, `pwd`, e `examshell` mostra o estado do exame e onde estão os ficheiros. `man` mostra os manuais, em inglês como no exame: as funções que os enunciados permitem (`write`, `malloc`/`free`/`realloc`, `atoi`, `printf`, `exit`), as que os exercícios imitam (`strlen`, `strcpy`, `strcmp`, `strdup`, `strspn`/`strcspn`, `strpbrk`), `ascii` e `operator` (precedência). Abre num paginador como o `less` (espaço e `b` mudam de página, `/` procura, `n` repete, `q` sai); `man 3 printf` escolhe a secção e `man write | cat -e` mostra tudo de uma vez. As páginas estão em `src/man.js`.
 
 **Tema:** escuro ou claro (botão ao lado de PT/EN); a primeira visita segue o tema do sistema.
 
@@ -41,7 +41,7 @@ Online: https://imtazake.github.io/exam02-trainer/
 Tudo corre no browser, sem servidor:
 - **Compilador:** clang compilado para WebAssembly ([@yowasp/clang](https://www.npmjs.com/package/@yowasp/clang)), num Web Worker.
 - **Programas:** o `a.out` é um módulo WebAssembly (WASI), corrido noutro Worker com [@bjorn3/browser_wasi_shim](https://www.npmjs.com/package/@bjorn3/browser_wasi_shim). Timeout de 5 s; Ctrl+C pára.
-- **Terminal:** xterm.js com uma shell simulada (`src/shell.js`): `gcc`, `./a.out`, `| cat -e`, `&&`, `ls`, `cat`, `rm`, `grademe`, histórico e Tab.
+- **Terminal:** xterm.js com uma shell simulada (`src/shell.js`): `gcc`, `./a.out`, `| cat -e`, `&&`, `ls`, `cat`, `rm`, `grademe`, `man`, histórico e Tab.
 - **Editor:** CodeMirror 6 com modo vim opcional. O código é guardado no `localStorage`.
 
 ## Correr

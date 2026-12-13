@@ -8,6 +8,7 @@ import { GUARD_H, GUARD_C, readGuard } from './guard.js';
 import { randomTests } from './exercises/random.js';
 import { hintsFor } from './hints.js';
 import { makeTrace } from './trace.js';
+import { findPage, renderPage, MAN_NAMES } from './man.js';
 
 // Random tests added to the fixed ones on every grademe (see exercises/random.js).
 const RANDOM_TESTS = 15;
@@ -24,7 +25,7 @@ const GCC_COMPAT = ['-Wno-deprecated-non-prototype'];
 // Linux it is a segmentation fault: make clang check every dereference for NULL and trap
 // (the trap is reported as a segfault, see crashText).
 const NULL_CHECK = ['-fsanitize=null', '-fsanitize-trap=null'];
-const COMMANDS = ['help', 'ls', 'cat', 'cd', 'pwd', 'clear', 'echo', 'rm', 'gcc', 'cc', 'clang', 'grademe', 'examshell'];
+const COMMANDS = ['help', 'ls', 'cat', 'cd', 'pwd', 'clear', 'echo', 'rm', 'gcc', 'cc', 'clang', 'grademe', 'examshell', 'man'];
 
 /** Split a command line into words and operators, honouring quotes like bash. */
 export function tokenize(line) {
@@ -215,6 +216,7 @@ export class Shell {
   }
 
   input(data) {
+    if (this.pager) return this.pagerKey(data);
     if (this.busy) {
       if (data === '\x03') { this.write('^C'); this.killCurrent?.(); }
       return;
@@ -273,7 +275,8 @@ export class Shell {
       return base + n + (child?.dir ? '/' : '');
     });
     const execs = this.inRendu ? [...this.workspace().files].filter(([, f]) => f.exec).map(([n]) => './' + n) : [];
-    const pool = isFirst && !base ? [...COMMANDS, ...execs] : isFirst && base === './' ? execs : names;
+    const manArg = /^\s*man\s+(\d\s+)?\S*$/.test(before);
+    const pool = manArg ? MAN_NAMES : isFirst && !base ? [...COMMANDS, ...execs] : isFirst && base === './' ? execs : names;
     const hits = pool.filter((n) => n.startsWith(prefix));
     if (hits.length === 1) {
       const add = hits[0].slice(prefix.length) + (hits[0].endsWith('/') ? '' : ' ');
@@ -427,6 +430,8 @@ export class Shell {
         return this.gcc(args);
       case 'grademe':
         return this.grademe();
+      case 'man':
+        return this.man(args, filter);
       default:
         if (name.startsWith('./')) {
           if (!this.inRendu) { this.println(t('sh.notInRendu', exercise.id)); return 127; }
@@ -435,6 +440,113 @@ export class Shell {
         this.println(`bash: ${name}: command not found`);
         return 127;
     }
+  }
+
+  // ---------- man, with a pager like less ----------
+
+  async man(args, filter) {
+    const words = args.filter((a) => !a.startsWith('-'));
+    if (!words.length) {
+      this.println('What manual page do you want?\nFor example, try \'man man\'.');
+      return 1;
+    }
+    const section = /^\d$/.test(words[0]) && words.length > 1 ? words.shift() : null;
+    let status = 0;
+    for (const name of words) {
+      const page = findPage(name, section);
+      if (!page) {
+        this.println(section ? `No manual entry for ${name} in section ${section}` : `No manual entry for ${name}`);
+        status = 16;
+        continue;
+      }
+      const lines = renderPage(page, this.term.cols);
+      if (filter) { this.out(lines.map((l) => l.text).join('\n') + '\n', filter); continue; }
+      await new Promise((done) => {
+        this.pager = { page, lines, top: 0, search: null, typing: null, msg: '', done };
+        this.write('\x1b[?1049h\x1b[?25l');
+        this.drawPager();
+      });
+    }
+    return status;
+  }
+
+  drawPager() {
+    const pg = this.pager;
+    const rows = this.term.rows - 1;
+    const max = Math.max(0, pg.lines.length - rows);
+    pg.top = Math.max(0, Math.min(pg.top, max));
+    const mark = (text) => {
+      if (!pg.search) return text;
+      const re = new RegExp(pg.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+      return text.replace(re, (m) => `\x1b[7m${m}\x1b[27m`);
+    };
+    let out = '\x1b[H\x1b[2J';
+    for (let i = 0; i < rows; i++) {
+      const l = pg.lines[pg.top + i];
+      if (!l) { out += '\r\n'; continue; }
+      out += (l.bold ? `${C.bold}${mark(l.text)}${C.reset}` : mark(l.text)) + '\r\n';
+    }
+    let status;
+    if (pg.typing !== null) status = '/' + pg.typing;
+    else if (pg.msg) status = `\x1b[7m${pg.msg}\x1b[27m`;
+    else {
+      const end = pg.top >= max ? ' (END)' : '';
+      status = `\x1b[7m Manual page ${pg.page.name}(${pg.page.section}) line ${pg.top + 1}${end} (press h for help or q to quit)\x1b[27m`;
+    }
+    this.write(out + `\x1b[${rows + 1};1H\x1b[K` + status + (pg.typing !== null ? '\x1b[?25h' : '\x1b[?25l'));
+  }
+
+  findInPager(from, dir) {
+    const pg = this.pager;
+    const q = pg.search.toLowerCase();
+    for (let i = from; i >= 0 && i < pg.lines.length; i += dir) {
+      if (pg.lines[i].text.toLowerCase().includes(q)) { pg.top = i; return; }
+    }
+    pg.msg = 'Pattern not found';
+  }
+
+  pagerKey(data) {
+    const pg = this.pager;
+    const rows = this.term.rows - 1;
+    pg.msg = '';
+    if (pg.typing !== null) {
+      if (data === '\r') {
+        if (pg.typing) { pg.search = pg.typing; pg.typing = null; this.findInPager(pg.top + 1, 1); }
+        else pg.typing = null;
+      } else if (data === '\x7f') {
+        if (pg.typing) pg.typing = pg.typing.slice(0, -1); else pg.typing = null;
+      } else if (data === '\x1b' || data === '\x03') pg.typing = null;
+      else if (data.length === 1 && data >= ' ') pg.typing += data;
+      else if (data.length > 1 && !data.startsWith('\x1b')) pg.typing += data.replace(/[\r\n]/g, '');
+      return this.drawPager();
+    }
+    switch (data) {
+      case 'q': case 'Q': case '\x03':
+        if (pg.back && data !== '\x03') { this.pager = pg.back; break; }
+        this.write('\x1b[?1049l\x1b[?25h');
+        this.pager = null;
+        return (pg.back ?? pg).done();
+      case ' ': case 'f': case '\x1b[6~': case '\x06': case 'z': pg.top += rows; break;
+      case 'b': case '\x1b[5~': case '\x02': case 'w': pg.top -= rows; break;
+      case 'd': case '\x04': pg.top += Math.floor(rows / 2); break;
+      case 'u': case '\x15': pg.top -= Math.floor(rows / 2); break;
+      case '\r': case 'j': case 'e': case '\x1b[B': case '\x0e': pg.top += 1; break;
+      case 'k': case 'y': case '\x1b[A': case '\x10': pg.top -= 1; break;
+      case 'g': case '<': case '\x1b[H': pg.top = 0; break;
+      case 'G': case '>': case '\x1b[F': pg.top = pg.lines.length; break;
+      case '/': pg.typing = ''; break;
+      case 'n': if (pg.search) this.findInPager(pg.top + 1, 1); break;
+      case 'N': if (pg.search) this.findInPager(pg.top - 1, -1); break;
+      case 'h': case 'H': {
+        const help = findPage('man');
+        if (pg.page.name !== 'man') this.pager = { ...pg, page: help, lines: renderPage(help, this.term.cols), top: 0, search: null, back: pg };
+        else if (pg.back) this.pager = pg.back;
+        break;
+      }
+      default:
+        if (data.length > 1 && !data.startsWith('\x1b')) { for (const ch of data) if (this.pager) this.pagerKey(ch); return; }
+    }
+    if (this.pager) this.drawPager();
   }
 
   sources() {

@@ -121,6 +121,25 @@ await test('treino: escrever num ponteiro NULL dá segmentation fault, como no e
   assert(/Segmentation fault/.test(out), `esperava um segfault:\n${out}`);
 });
 
+await test('terminal: man abre o manual, procura e sai com q', async (newPage) => {
+  const p = await newPage();
+  await open(p, '#treino/ft_strcmp');
+  await p.click('.xterm');
+  await p.keyboard.type('man strcmp\n');
+  await p.waitForTimeout(300);
+  let out = await terminal(p);
+  assert(/strcmp, strncmp - compare two strings/.test(out) && /Manual page strcmp\(3\)/.test(out), `man strcmp:\n${out}`);
+  await p.keyboard.type('q');
+  await p.waitForTimeout(200);
+  await p.keyboard.type('man 2 printf\n');
+  await p.waitForTimeout(200);
+  assert(/No manual entry for printf in section 2/.test(await terminal(p)), 'man 2 printf devia não existir');
+  await p.keyboard.type('man write | cat -e\n');
+  await p.waitForTimeout(300);
+  out = await terminal(p);
+  assert(/Linux man-pages +WRITE\(2\)\$/.test(out), `depois de sair:\n${out}`);
+});
+
 await test('exame: o terminal diz o modo e o exame começa', async (newPage) => {
   const p = await newPage();
   await open(p, '#exame');
