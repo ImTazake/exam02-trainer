@@ -731,7 +731,7 @@ body.trail-view .trail { display: block; }
 .lesson-nav { display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--line); }
 @media (max-width: 900px) {
   .lesson-page { padding: 14px 14px 32px; }
-  .lesson-grid { grid-template-columns: 1fr; gap: 20px; }
+  .lesson-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .lesson-work { position: static; }
   .trail-editor { height: 300px; }
   .trail-result { max-height: none; }
@@ -1006,7 +1006,7 @@ body.trail-view .trail { display: block; }
 
 /* ---------- step-by-step diagrams in the lessons (diagrams.js) ---------- */
 .diagram { margin: 14px 0 6px; padding: 14px 14px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-.diagram svg { display: block; width: 100%; height: auto; font-family: var(--mono); font-variant-ligatures: none; overflow: visible; }
+.diagram svg { display: block; width: 100%; height: auto; font-family: var(--mono); font-variant-ligatures: none; overflow: visible; margin: 0 auto; }
 .dg-cell { fill: var(--bg-2); stroke: var(--line); stroke-width: 1.4; }
 .dg-cell.empty { fill: none; stroke-dasharray: 4 3; }
 .dg-cell.hi { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
@@ -1071,3 +1071,7 @@ body.trail-view .trail { display: block; }
 .dg-ret { fill: var(--accent-soft); stroke: var(--accent); }
 .ex-run { margin-top: 14px; }
 .ex-run .diagram { margin: 8px 0 0; }
+@media (max-width: 520px) {
+  /* settings: two theme previews per row, so their code is not cut */
+  .set-terms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -420,6 +420,27 @@ function steps(id) {
 }
 const known = (id) => (id.startsWith('ex:') ? !!EX?.[id.slice(3)] : !!DIAGRAMS[id]);
 
+// The horizontal extent of a drawing's content over all its steps, so the drawing can be
+// cropped to it (bigger on a phone) with the same scale on every step.
+const fits = new Map();
+function fit(id, all) {
+  if (fits.has(id)) return fits.get(id);
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:560px;visibility:hidden';
+  probe.className = 'diagram';
+  probe.innerHTML = all.map((st) => st.svg).join('');
+  document.body.append(probe);
+  let x0 = Infinity; let x1 = -Infinity;
+  for (const svg of probe.querySelectorAll('svg')) {
+    const b = svg.getBBox();
+    if (b.width) { x0 = Math.min(x0, b.x); x1 = Math.max(x1, b.x + b.width); }
+  }
+  probe.remove();
+  const f = Number.isFinite(x0) ? { x: Math.max(0, Math.floor(x0) - 8), w: Math.min(W, Math.ceil(x1) + 8) - Math.max(0, Math.floor(x0) - 8) } : null;
+  fits.set(id, f);
+  return f;
+}
+
 function draw(el) {
   const all = steps(el.dataset.diagram);
   const i = Math.max(0, Math.min(all.length - 1, Number(el.dataset.step ?? 0)));
@@ -431,6 +452,13 @@ function draw(el) {
     ${many ? `<span class="dg-nav"><button type="button" class="dg-btn" data-dg="-1" ${i === 0 ? 'disabled' : ''} aria-label="◀">◀</button>
       <span class="dg-dots">${all.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span>
       <button type="button" class="dg-btn ${i < all.length - 1 ? 'primary' : ''}" data-dg="1" ${i === all.length - 1 ? 'disabled' : ''} aria-label="▶">▶</button></span>` : ''}</div>`;
+  const f = fit(el.dataset.diagram, all);
+  const svg = el.querySelector('svg');
+  if (f && svg) {
+    const h = svg.viewBox.baseVal.height;
+    svg.setAttribute('viewBox', `${f.x} 0 ${f.w} ${h}`);
+    svg.style.maxWidth = `${Math.round(f.w * 1.3)}px`; // not much bigger than drawn on a computer
+  }
 }
 
 /** Draw the diagrams under root that are not drawn yet. */
