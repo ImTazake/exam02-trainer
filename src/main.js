@@ -385,7 +385,12 @@ const shell = new Shell(term, {
     if (exam.finished) return t('grade.finished');
     return null;
   },
-  onGrade: (ex, ok) => { recordActivity(ok); return app === 'exam' ? examGraded(ok) : trainingGraded(ex, ok); },
+  onGrade: (ex, ok) => {
+    recordActivity(ok);
+    // on a phone the page scrolls: bring the end of the terminal (SUCCESS / FAILURE) into view
+    if (matchMedia('(max-width: 900px)').matches) setTimeout(() => $('.term-wrap').scrollIntoView({ behavior: 'smooth', block: 'end' }), 100);
+    return app === 'exam' ? examGraded(ok) : trainingGraded(ex, ok);
+  },
   status: examshellStatus,
   beforeGrade: () => { if (settings.format) formatCode(); },
   onCompile: (stderr) => { if (settings.marks) showDiagnostics(stderr); },

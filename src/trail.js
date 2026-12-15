@@ -372,7 +372,14 @@ async function check(root) {
   } finally {
     checking = false;
     btn.disabled = false;
+    if (current === id) reveal(out);
   }
+}
+
+// on a phone the result lands below the screen: scroll to it, or the button seems to do nothing
+function reveal(el) {
+  const r = el.getBoundingClientRect();
+  if (r.top < 0 || r.top > innerHeight - 80) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // the reference solution, folded: after a failed try or once solved
