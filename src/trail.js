@@ -238,6 +238,7 @@ function lessonHtml(id) {
         <span class="kicker"><a href="#trilha" class="unit-tag">${t('trail.unit', n + 1)} · ${L(unit.title)}</a><span>${what}</span>${badge}</span>
         <h1>${L(lesson.title)}</h1>
         <div class="rates">${rateHtml(lesson.rate)}</div>
+        <div class="task"><h3>${icon('target', 15)}${t('trail.task')}</h3><p>${L(lesson.task)}</p></div>
         <div class="lesson-body">${L(lesson.body)}${diagramHtml(id)}</div>
         ${uses}
         ${goalsHtml}
@@ -257,7 +258,6 @@ function lessonHtml(id) {
           <button class="btn ghost small" id="trail-reset">${icon('reset', 13)}<span>${t('btn.reset')}</span></button>
           <button class="btn primary" id="trail-check">${icon('play', 12)}${t('trail.check')}</button>
         </div>
-        <div class="task"><h3>${icon('target', 15)}${t('trail.task')}</h3><p>${L(lesson.task)}</p></div>
         <div id="trail-editor" class="editor trail-editor"></div>
         <div id="trail-result" class="trail-result" aria-live="polite">${hintHtml(lesson)}</div>
         ${nav}
