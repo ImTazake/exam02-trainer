@@ -854,12 +854,14 @@ function practiceHtml(ex) {
     t('check.edges'),
     allowed,
   ];
+  // on a phone they start folded, so the editor is not far down the page
+  const open = matchMedia('(max-width: 900px)').matches ? '' : 'open';
   return `<div class="practice">
-    <section class="card-mini"><h3>${icon('terminal', 14)}${t('check.examples')}</h3>
+    <details class="card-mini" ${open}><summary><h3>${icon('terminal', 14)}${t('check.examples')}</h3></summary>
       ${fn ? `<p class="meta">${t('check.fnNote')}</p>` : ''}<ul class="ex-tests">${rows}</ul>
-      ${fn && ex.testMain ? `<details class="fold"><summary>${icon('code', 14)} ${t('check.testMain')}</summary><pre>${escapeHtml(ex.testMain)}</pre></details>` : ''}</section>
-    <section class="card-mini"><h3>${icon('check', 14)}${t('check.title')}</h3>
-      <ul class="checklist">${checks.map((c) => `<li><label><input type="checkbox"><span>${c}</span></label></li>`).join('')}</ul></section>
+      ${fn && ex.testMain ? `<details class="fold"><summary>${icon('code', 14)} ${t('check.testMain')}</summary><pre>${escapeHtml(ex.testMain)}</pre></details>` : ''}</details>
+    <details class="card-mini" ${open}><summary><h3>${icon('check', 14)}${t('check.title')}</h3></summary>
+      <ul class="checklist">${checks.map((c) => `<li><label><input type="checkbox"><span>${c}</span></label></li>`).join('')}</ul></details>
   </div>`;
 }
 
@@ -891,7 +893,9 @@ function renderTrainingSide(side) {
   const bar = trailEx === ex.id || trailExamNow() ? trailBarHtml(ex.id) : '';
   document.body.classList.toggle('trail-exam-on', trailExamNow());
   if (sideMode === 'subject') {
-    side.innerHTML = `${bar}${exHead(ex, { showDone: true, timer: true })}${subjectHtml(ex)}${trailExamNow() ? '' : practiceHtml(ex)}${solutionHtml(ex)}`;
+    side.innerHTML = `${bar}${exHead(ex, { showDone: true, timer: true })}<button class="btn small jump-code">${icon('code', 13)}${t('btn.toCode')}</button>${subjectHtml(ex)}${trailExamNow() ? '' : practiceHtml(ex)}${solutionHtml(ex)}`;
+    // phones only (CSS): the editor is below the subject
+    side.querySelector('.jump-code').onclick = () => $('#file-tab').closest('.toolbar').scrollIntoView({ behavior: 'smooth', block: 'start' });
     renderTimer();
     return;
   }

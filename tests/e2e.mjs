@@ -487,6 +487,21 @@ await test('trilha: um exercício já feito no treino abre limpo na trilha', asy
   assert((await p.$eval('#editor .cm-content', (e) => e.innerText)).includes('resolvido'), 'o separador Treino não voltou ao código do treino');
 });
 
+await test('telemóvel: testes e lista fechados, botão para o código; lição sem mexer não conta', async (newPage) => {
+  const p = await newPage({ ...devices['iPhone 13'] });
+  await open(p, '#treino/ft_strlen');
+  assert((await p.$$eval('.practice details.card-mini', (els) => els.filter((e) => e.open).length)) === 0, 'os cartões não começam fechados no telemóvel');
+  await p.click('.jump-code');
+  await p.waitForTimeout(900);
+  const top = await p.$eval('#file-tab', (e) => e.getBoundingClientRect().top);
+  assert(top >= 0 && top < 100, `«Ir para o código» não levou ao editor (topo em ${top}px)`);
+  await open(p, `#trilha/${LESSON_ORDER[0]}`);
+  await p.click('#trail-check');
+  await p.waitForSelector('.verdict.idle');
+  assert(!(await p.evaluate((id) => localStorage.getItem(`tfail:${id}`), LESSON_ORDER[0])), 'verificar sem mexer contou como tentativa falhada');
+  assert(!(await p.$('.trail-result details')), 'verificar sem mexer deu uma dica');
+});
+
 await test('telemóvel: nada sai do ecrã', async (newPage) => {
   const p = await newPage({ ...devices['iPhone 13'] });
   for (const hash of ['', '#treino/inter', '#aprender/flood_fill', '#exame', '#trilha', '#trilha/cp1a']) {

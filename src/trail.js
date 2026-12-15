@@ -332,6 +332,12 @@ async function check(root) {
   btn.disabled = true;
   out.innerHTML = `<p class="hint">${t('trail.compiling')}</p>`;
   try {
+    // the code as it started: not a try (no failure counted, no hint given)
+    const bare = (c) => c.replace(/\s+/g, '');
+    if (bare(editor.state.doc.toString()) === bare(lesson.starter)) {
+      out.innerHTML = `<div class="verdict idle">${icon('bulb', 15)}${t('trail.untouched')}</div>`;
+      return;
+    }
     const file = fileOf(lesson);
     // toLP64: long is 64-bit, as on the exam machines (see lp64.js)
     const files = { [file]: toLP64(editor.state.doc.toString()) };
