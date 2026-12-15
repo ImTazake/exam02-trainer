@@ -65,8 +65,25 @@ function run(text) {
   return { out, comment: state.comment };
 }
 
+// Every ( and { closed in order (strings, chars and comments skipped). With one missing,
+// the indentation can't be worked out: a lost ) would push every line below to the right.
+function balanced(text) {
+  const state = { comment: false };
+  const open = [];
+  let ok = true;
+  for (const line of text.split('\n')) {
+    scan(line, state, (c) => {
+      if (c === '(' || c === '{') open.push(c);
+      else if (c === ')' || c === '}') { if (open.pop() !== (c === ')' ? '(' : '{')) ok = false; }
+    });
+    if (!ok) return false;
+  }
+  return open.length === 0;
+}
+
+/** The code re-indented; unchanged when its brackets don't match (it won't compile anyway). */
 export function reindent(text) {
-  return run(text).out.join('\n');
+  return balanced(text) ? run(text).out.join('\n') : text;
 }
 
 // The indentation (in tabs) the Norm wants for a line, given the code above it.

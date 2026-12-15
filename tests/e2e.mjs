@@ -308,6 +308,14 @@ await test('grademe indenta o código antes de corrigir', async (newPage) => {
   const code = await p.evaluate(() => JSON.parse(localStorage['code:first_word'] ?? 'null'));
   const want = FIRST_WORD.replace(/^( {4})+/gm, (m) => '\t'.repeat(m.length / 4));
   assert(code === want, `código depois do grademe:\n${code}`);
+  // a missing ) must not push the lines below to the right: the code is left as written
+  const broken = want.replace(/\)\n/, '\n');
+  await setCode(p, broken);
+  await p.keyboard.press('Control+Enter');
+  await p.waitForFunction(() => (document.querySelector('.xterm-rows').textContent.match(/FAILURE/g) || []).length >= 1, null, { timeout: 60_000 });
+  await p.waitForTimeout(300);
+  const after = await p.evaluate(() => JSON.parse(localStorage['code:first_word'] ?? 'null'));
+  assert(after === broken, `com um ) em falta, o grademe mexeu na indentação:\n${after}`);
 });
 
 await test('telemóvel: Enter indenta e a barra de teclas escreve no editor', async (newPage) => {
