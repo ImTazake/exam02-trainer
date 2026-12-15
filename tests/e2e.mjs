@@ -454,6 +454,23 @@ await test('trilha: vai por ordem e os exercícios só contam feitos a partir da
   assert(await p.$eval(goal, (e) => e.classList.contains('done')), 'o exercício não ficou feito na trilha');
 });
 
+await test('trilha: o mini-exame começa com o código limpo, não com o da prática', async (newPage) => {
+  const p = await newPage();
+  await p.evaluate(() => {
+    localStorage.setItem('code:ft_putstr', JSON.stringify('/* resolvido na prática */'));
+    localStorage.setItem('trun', JSON.stringify({ unit: 'basics', ids: ['ft_putstr', 'ft_strcpy'], start: Date.now(), ms: 40 * 60000, passed: [] }));
+  });
+  await open(p, '#treino/ft_putstr');
+  await p.waitForSelector('.cm-content');
+  const text = await p.$eval('.cm-content', (e) => e.innerText);
+  assert(!text.includes('resolvido'), 'o mini-exame abriu com o código da prática');
+  await p.click('.cm-content');
+  await p.keyboard.insertText('// rascunho do exame');
+  await p.waitForTimeout(200);
+  const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('code:ft_putstr')));
+  assert(saved === '/* resolvido na prática */', 'o rascunho do exame apagou o código da prática');
+});
+
 await test('telemóvel: nada sai do ecrã', async (newPage) => {
   const p = await newPage({ ...devices['iPhone 13'] });
   for (const hash of ['', '#treino/inter', '#aprender/flood_fill', '#exame', '#trilha', '#trilha/cp1a']) {

@@ -459,6 +459,7 @@ function startExam(key) {
     }
     ids = pool.slice(0, spec.count);
   }
+  for (const k of Object.keys(localStorage)) if (k.startsWith('tecode:')) localStorage.removeItem(k);
   store.set('trun', { unit: key, ids, start: Date.now(), ms: spec.min * 60000, passed: [] });
 }
 

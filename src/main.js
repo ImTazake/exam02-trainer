@@ -59,10 +59,16 @@ function currentExercise() {
 }
 
 const workspaces = new Map(); // `${app}:${id}` -> Map(name -> {data, exec})
-const codeKey = (ex) => `${app === 'exam' ? 'examcode' : 'code'}:${ex.id}`;
+// A trail mini-exam gets its own draft for each attempt, so it never opens with the code
+// already written (and maybe solved) while practising the exercise.
+const trailRun = (ex) => (app === 'train' && !ex.lobby ? trailExamFor(ex.id) : null);
+const codeKey = (ex) => {
+  const r = trailRun(ex);
+  return r ? `tecode:${r.start}:${ex.id}` : `${app === 'exam' ? 'examcode' : 'code'}:${ex.id}`;
+};
 
 function workspaceFor(ex) {
-  const key = `${app}:${ex.id}`;
+  const key = `${app}:${trailRun(ex)?.start ?? ''}:${ex.id}`;
   if (!workspaces.has(key)) {
     const files = new Map();
     if (!ex.lobby) {
@@ -1484,7 +1490,7 @@ function historyHtml() {
 }
 
 // ---------- export / import ----------
-const OUR_KEY = /^(app|current|vim|lang|theme|settings|subjectLang|exam|examHistory|traces|activity|pane:side|pane:term|trun)$|^(code|examcode|done|fails|best|rev|passes|trail|trailex|tcode|tfail|texam|tunit):/;
+const OUR_KEY = /^(app|current|vim|lang|theme|settings|subjectLang|exam|examHistory|traces|activity|pane:side|pane:term|trun)$|^(code|examcode|done|fails|best|rev|passes|trail|trailex|tcode|tecode|tfail|texam|tunit):/;
 
 function exportProgress() {
   const data = {};
