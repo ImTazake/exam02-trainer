@@ -59,16 +59,25 @@ function currentExercise() {
 }
 
 const workspaces = new Map(); // `${app}:${id}` -> Map(name -> {data, exec})
-// A trail mini-exam gets its own draft for each attempt, so it never opens with the code
-// already written (and maybe solved) while practising the exercise.
+// The trail keeps its own drafts, so an exercise never opens there with the code already written
+// (and maybe solved) while practising it: one per mini-exam attempt, one for an exercise step.
 const trailRun = (ex) => (app === 'train' && !ex.lobby ? trailExamFor(ex.id) : null);
+// opened from the trail (trailEx, read from sessionStorage: this runs before it is declared)
+const fromTrail = (ex) => app === 'train' && !ex.lobby && sessionStorage.getItem('trailEx') === ex.id;
 const codeKey = (ex) => {
   const r = trailRun(ex);
-  return r ? `tecode:${r.start}:${ex.id}` : `${app === 'exam' ? 'examcode' : 'code'}:${ex.id}`;
+  if (r) return `tecode:${r.start}:${ex.id}`;
+  if (fromTrail(ex)) return `trcode:${ex.id}`;
+  return `${app === 'exam' ? 'examcode' : 'code'}:${ex.id}`;
+};
+// "done" as seen where the exercise is open: on the trail, only what was passed there counts
+const doneHere = (ex) => {
+  const r = trailRun(ex);
+  return r ? r.passed.includes(ex.id) : !!store.get(fromTrail(ex) ? `trailex:${ex.id}` : `done:${ex.id}`);
 };
 
 function workspaceFor(ex) {
-  const key = `${app}:${trailRun(ex)?.start ?? ''}:${ex.id}`;
+  const key = `${app}:${trailRun(ex)?.start ?? (fromTrail(ex) ? 'trail' : '')}:${ex.id}`;
   if (!workspaces.has(key)) {
     const files = new Map();
     if (!ex.lobby) {
@@ -855,7 +864,7 @@ function practiceHtml(ex) {
 }
 
 function solutionHtml(ex) {
-  if (!SOLUTIONS[ex.id] || !store.get(`done:${ex.id}`) || trailExamNow()) return '';
+  if (!SOLUTIONS[ex.id] || !doneHere(ex) || trailExamNow()) return '';
   return `<details class="fold solution"><summary>${icon('code', 15)} ${t('solution.title')}</summary>
     <div class="fold-body"><p class="meta">${t('solution.note')}</p><pre>${escapeHtml(SOLUTIONS[ex.id])}</pre></div></details>`;
 }
@@ -864,7 +873,7 @@ function solutionHtml(ex) {
 function exHead(ex, { showDone = false, timer = false } = {}) {
   const fns = ex.allowed.startsWith('(') ? `<span class="tag">${t('tag.noFunctions')}</span>`
     : ex.allowed.split(/,\s*/).map((f) => `<span class="tag"><code>${f}</code></span>`).join('');
-  const done = showDone && store.get(`done:${ex.id}`) ? `<span class="badge ok">${icon('check', 12)} ${t('tag.passed')}</span>` : '';
+  const done = showDone && doneHere(ex) ? `<span class="badge ok">${icon('check', 12)} ${t('tag.passed')}</span>` : '';
   return `<div class="ex-head">
     <div class="ex-title"><h1>${ex.id}</h1>${done}</div>
     <div class="tags"><span class="tag level">${t('level', ex.level)}</span>
@@ -1151,7 +1160,11 @@ function setApp(next) {
 }
 
 document.querySelectorAll('.sw').forEach((b) => {
-  b.onclick = () => { location.hash = b.dataset.app === 'exam' ? 'exame' : b.dataset.app === 'trail' ? 'trilha' : `treino/${trainEx.id}`; };
+  b.onclick = () => {
+    // the Treino tab leaves the trail: the exercise opens with the practice code again
+    if (b.dataset.app === 'train' && trailEx) { setTrailEx(null); if (location.hash === `#treino/${trainEx.id}`) return route(); }
+    location.hash = b.dataset.app === 'exam' ? 'exame' : b.dataset.app === 'trail' ? 'trilha' : `treino/${trainEx.id}`;
+  };
 });
 
 // ---------- home page & routing ----------
@@ -1495,7 +1508,7 @@ function historyHtml() {
 }
 
 // ---------- export / import ----------
-const OUR_KEY = /^(app|current|vim|lang|theme|settings|subjectLang|exam|examHistory|traces|activity|pane:side|pane:term|trun)$|^(code|examcode|done|fails|best|rev|passes|trail|trailex|tcode|tecode|tfail|texam|tunit):/;
+const OUR_KEY = /^(app|current|vim|lang|theme|settings|subjectLang|exam|examHistory|traces|activity|pane:side|pane:term|trun)$|^(code|examcode|done|fails|best|rev|passes|trail|trailex|tcode|tecode|trcode|tfail|texam|tunit):/;
 
 function exportProgress() {
   const data = {};

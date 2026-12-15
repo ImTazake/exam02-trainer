@@ -471,6 +471,22 @@ await test('trilha: o mini-exame começa com o código limpo, não com o da prá
   assert(saved === '/* resolvido na prática */', 'o rascunho do exame apagou o código da prática');
 });
 
+await test('trilha: um exercício já feito no treino abre limpo na trilha', async (newPage) => {
+  const p = await newPage();
+  await p.evaluate(() => {
+    localStorage.setItem('code:ft_strlen', JSON.stringify('/* resolvido no treino */'));
+    localStorage.setItem('done:ft_strlen', 'true');
+  });
+  await open(p, '#trilha-ex/ft_strlen');
+  await p.waitForSelector('#editor .cm-content');
+  assert(!(await p.$eval('#editor .cm-content', (e) => e.innerText)).includes('resolvido'), 'a trilha abriu com o código do treino');
+  assert(!(await p.$('.ex-title .badge.ok')), 'a trilha diz «concluído» por causa do treino');
+  assert(!(await p.$('.fold.solution')), 'a trilha mostra a solução sem o exercício estar feito lá');
+  await p.click('.sw[data-app="train"]');
+  await p.waitForTimeout(300);
+  assert((await p.$eval('#editor .cm-content', (e) => e.innerText)).includes('resolvido'), 'o separador Treino não voltou ao código do treino');
+});
+
 await test('telemóvel: nada sai do ecrã', async (newPage) => {
   const p = await newPage({ ...devices['iPhone 13'] });
   for (const hash of ['', '#treino/inter', '#aprender/flood_fill', '#exame', '#trilha', '#trilha/cp1a']) {
