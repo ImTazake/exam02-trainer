@@ -377,9 +377,27 @@ const fit = new FitAddon();
 term.loadAddon(fit);
 term.open($('#terminal'));
 new ResizeObserver(() => fit.fit()).observe($('#terminal'));
-fit.fit();
+// On a phone the screen fits only ~45 columns: the terminal gets 80, as at the exam, and
+// scrolls sideways (following the cursor while you type), so long lines don't wrap.
+const TERM_COLS = 80;
+const narrowTerm = matchMedia('(max-width: 900px)');
+const cellWidth = () => term._core?._renderService?.dimensions?.css?.cell?.width || 0;
+function sizeTerm() {
+  const cell = narrowTerm.matches ? cellWidth() : 0;
+  // + the left padding of #terminal and room for xterm's scrollbar
+  $('#terminal').style.minWidth = cell ? `${Math.ceil(TERM_COLS * cell) + 12 + 16}px` : '';
+  fit.fit();
+}
+narrowTerm.addEventListener('change', sizeTerm);
+term.onCursorMove(() => {
+  const box = $('.term-scroll');
+  if (box.scrollWidth <= box.clientWidth) return;
+  const x = 12 + term.buffer.active.cursorX * cellWidth();
+  if (x < box.scrollLeft + 24 || x > box.scrollLeft + box.clientWidth - 32) box.scrollLeft = Math.max(0, x - box.clientWidth * 0.6);
+});
+sizeTerm();
 // Switch to the bundled mono font once it has loaded (xterm measures the font when it is set).
-document.fonts.load(`13px ${TERM_FONT}`).then(() => { term.options.fontFamily = TERM_FONT; fit.fit(); });
+document.fonts.load(`13px ${TERM_FONT}`).then(() => { term.options.fontFamily = TERM_FONT; sizeTerm(); });
 
 const shell = new Shell(term, {
   workspace: () => {
@@ -817,7 +835,8 @@ function subjectHtml(ex) {
 }
 function subjectBoxHtml(ex) {
   if (!ex.original) return ex.subject;
-  const both = lang === 'pt' && ex.originalPt;
+  // the exams show only the original, as the real one does
+  const both = lang === 'pt' && ex.originalPt && app !== 'exam' && !trailExamNow();
   const sl = both ? store.get('subjectLang', 'pt') : 'en';
   const btn = (v, label) => `<button class="${sl === v ? 'active' : ''}" data-subject-lang="${v}">${label}</button>`;
   // the box looks like the file in ~/subjects, with the language toggle in its header
@@ -1223,7 +1242,7 @@ function route() {
   document.querySelectorAll('.sw[data-app="trail"]').forEach((b) => b.classList.toggle('active', view === 'trail'));
   if (view === 'work') {
     applyPaneSizes();
-    requestAnimationFrame(() => fit.fit());
+    requestAnimationFrame(sizeTerm);
     // say the mode whenever the terminal is shown in a different one than it last said
     // (the exam never mentions the practice exercise)
     const line = (s) => `${ANSI.dim}${s}${ANSI.reset}`;
@@ -1753,7 +1772,7 @@ let editorShown = null; // the editor theme in use
 function applySettings() {
   document.documentElement.style.setProperty('--editor-fs', `${settings.font + 0.5}px`);
   editor.requestMeasure();
-  if (term.options.fontSize !== settings.font) { term.options.fontSize = settings.font; fit.fit(); }
+  if (term.options.fontSize !== settings.font) { term.options.fontSize = settings.font; sizeTerm(); }
   const ek = editorThemeKey(theme);
   if (editorShown !== ek) { editorShown = ek; editor.dispatch({ effects: themeComp.reconfigure(EDITOR_THEMES[ek]) }); trailTheme(); }
   term.options.theme = termTheme(theme);

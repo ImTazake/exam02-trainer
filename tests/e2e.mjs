@@ -186,6 +186,8 @@ await test('exame: o terminal diz o modo e o exame começa', async (newPage) => 
   await p.click('#start');
   await p.waitForTimeout(500);
   assert(/~\/rendu\//.test(await terminal(p)), 'o exame não começou');
+  assert(!(await p.$('.subject-bar .seg')), 'o exame tem a escolha de idioma do enunciado');
+  assert((await p.$eval('.subject-bar .name', (e) => e.textContent)).includes('subject.en.txt'), 'o exame não mostra o enunciado original');
 });
 
 await test('aprender: os passos carregam e o último leva ao próximo exercício', async (newPage) => {
@@ -508,6 +510,21 @@ await test('telemóvel: testes e lista fechados, botão para o código; lição 
   await p.waitForSelector('.verdict.idle');
   assert(!(await p.evaluate((id) => localStorage.getItem(`tfail:${id}`), LESSON_ORDER[0])), 'verificar sem mexer contou como tentativa falhada');
   assert(!(await p.$('.trail-result details')), 'verificar sem mexer deu uma dica');
+});
+
+await test('telemóvel: o terminal tem 80 colunas e anda para o lado atrás do cursor', async (newPage) => {
+  const p = await newPage({ ...devices['iPhone 13'] });
+  await open(p, '#treino/ft_strlen');
+  const box = () => p.$eval('.term-scroll', (e) => ({ sw: e.scrollWidth, cw: e.clientWidth, sl: e.scrollLeft }));
+  const b0 = await box();
+  assert(b0.sw > b0.cw * 1.4, `o terminal não é mais largo que o ecrã (${b0.sw} / ${b0.cw})`);
+  await p.click('#terminal');
+  await p.keyboard.type('echo 1234567890123456789012345678901234567890 fim');
+  await p.waitForTimeout(200);
+  assert((await box()).sl > 0, 'o terminal não seguiu o cursor para a direita');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(200);
+  assert((await box()).sl === 0, 'depois do Enter o terminal não voltou ao início da linha');
 });
 
 await test('telemóvel: nada sai do ecrã', async (newPage) => {

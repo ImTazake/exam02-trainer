@@ -277,6 +277,7 @@ body.resizing .editor, body.resizing #terminal { pointer-events: none; }
 }
 .pane-head .ic { color: var(--accent); }
 .pane-head .hint { margin-left: auto; text-transform: none; letter-spacing: 0; font: 400 11.5px var(--mono); color: var(--faint); }
+.term-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #terminal { flex: 1; min-height: 0; padding: 6px 0 0 12px; }
 .xterm .xterm-viewport { background: transparent !important; }
 
@@ -780,6 +781,7 @@ body.trail-view .trail { display: block; }
   .work { display: flex; flex-direction: column; }
   .editor { height: 55vh; }
   .term-wrap { height: 45vh; }
+  .term-scroll { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
   .toolbar { position: sticky; top: 0; z-index: 2; }
   .keybar { position: sticky; top: 44px; z-index: 2; }
   .file-tab { padding: 0 12px; }
