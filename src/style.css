@@ -268,6 +268,7 @@ body.resizing.col { cursor: col-resize; }
 body.resizing.row { cursor: row-resize; }
 body.resizing .editor, body.resizing #terminal { pointer-events: none; }
 .editor .cm-editor { height: 100%; }
+.editor .cm-content { padding-right: 56px; } /* room after the longest line (see scrollMargins) */
 .editor .cm-scroller { font-family: var(--mono); font-size: var(--editor-fs, 13.5px); line-height: 1.6; font-variant-ligatures: none; }
 
 .term-wrap { position: relative; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); background: var(--term-bg); }

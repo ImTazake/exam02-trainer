@@ -525,6 +525,14 @@ await test('telemóvel: o terminal tem 80 colunas e anda para o lado atrás do c
   await p.keyboard.press('Enter');
   await p.waitForTimeout(200);
   assert((await box()).sl === 0, 'depois do Enter o terminal não voltou ao início da linha');
+  // the editor: a long line scrolls sideways with room left after the cursor
+  await p.tap('#editor .cm-content');
+  await p.keyboard.press('Control+End');
+  await p.keyboard.press('Enter');
+  await p.keyboard.type("if ((c >= 'a' && c <= 'y') || (c >= 'A' && c <= 'Y'))");
+  await p.waitForTimeout(300);
+  const [x, w] = await p.evaluate(() => [document.querySelector('#editor .cm-cursor').getBoundingClientRect().left, innerWidth]);
+  assert(x < w - 40, `no editor o cursor ficou encostado à borda (${Math.round(x)} de ${w}px)`);
 });
 
 await test('telemóvel: nada sai do ecrã', async (newPage) => {

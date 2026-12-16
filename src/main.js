@@ -248,6 +248,9 @@ const codeExtensions = [
     return tabs === null ? null : tabs * cx.unit;
   }),
   EditorState.languageData.of(() => [{ indentOnInput: /^\s*(?:\{|\}|else)$/ }]),
+  // a long line scrolls sideways with the cursor kept clear of the edge, so the end of the
+  // line is easy to see and to tap (on a phone the editor is only ~40 columns wide)
+  EditorView.scrollMargins.of(() => ({ left: 24, right: 56 })),
 ];
 const editor = new EditorView({
   parent: $('#editor'),
